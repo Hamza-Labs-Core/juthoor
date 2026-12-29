@@ -1,7 +1,7 @@
 // Where every root stands in the forest. Roots keep the order of the alphabet; in each few, the ones with most words stand in front.
 export const LETTERS = 'ءبتثجحخدذرزسشصضطظعغفقكلمنهوي', CLEARING = 360;
 // words: how many words of the root are known; books: how many times the dictionaries open it. A root with no known word is a sapling.
-export const sizeOf = (words, books) => words ? .4 + .6 * Math.sqrt(Math.min(words, 40) / 40) : .17 + .12 * Math.min(books, 14) / 14;
+export const sizeOf = (words, books) => words ? .3 + .7 * Math.sqrt(Math.min(words, 80) / 80) : .17 + .12 * Math.min(books, 14) / 14;
 export const TALL = [450, 330, 235];
 export function layout(list) {                       // list: [root, words, books] -> { w, items: [{ root, words, row, x, size }] }, x from the start of the grove
   const items = []; let x = CLEARING;

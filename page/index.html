@@ -42,11 +42,13 @@
  <section id="rock"></section>
 </main>
 <article id="read"><h1>جذور: معجم عربي على الجذور</h1><p>اكتب أي كلمة عربية لترى جذرها ووزنها وأجزاءها، ومعانيها كما وردت في أربعة عشر معجما، من كتاب العين إلى تاج العروس، بالجزء والصفحة، ومعها المترادف والضد والأمثلة من القرآن والحديث والشعر والعامية. الموقع مجاني وبلا إعلانات.</p><p>ابدأ من جذر: <a href="/جذر/كتب">ك ت ب</a>، <a href="/جذر/علم">ع ل م</a>، <a href="/جذر/سلم">س ل م</a>، <a href="/جذر/رحم">ر ح م</a>، <a href="/جذر/نور">ن و ر</a>، <a href="/جذر/صبر">ص ب ر</a>، <a href="/جذر/حكم">ح ك م</a>، <a href="/جذر/قلب">ق ل ب</a>، <a href="/جذر/شكر">ش ك ر</a>، <a href="/جذر/سمع">س م ع</a>، <a href="/جذر/جمل">ج م ل</a>، <a href="/جذر/نفس">ن ف س</a></p></article>
-<div id="sorry" role="alert" hidden><p>لم تكتمل الصفحة. أحاول مرة أخرى.</p><button type="button" onclick="location.reload()">أعد التحميل</button></div>
+<div id="sorry" role="alert" hidden><p>لم تكتمل الصفحة. أحاول مرة أخرى.</p><button type="button" onclick="again()">أعد التحميل</button></div>
 <dialog id="pair"></dialog><dialog id="all"></dialog><dialog id="report" aria-labelledby="report-t"></dialog>
 <i id="lit" aria-hidden="true" hidden></i>
 <p id="tip" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V10l5.3 1.1a2 2 0 0 1 1.6 2.2l-.6 4.2A4 4 0 0 1 14.3 21h-2.5a4 4 0 0 1-3.1-1.5L5 15.2a1.4 1.4 0 0 1 2-1.9l2 1.7z"/></svg><span>كل كلمة هنا تفتح. المس أي كلمة.</span><button type="button" aria-label="إخفاء التلميح">فهمت</button></p>
 <script>
 // A piece of the page did not come: say so, show the plain text, and try again by itself, four times at most
-function failed() { const n = +sessionStorage.getItem('again') || 0; document.documentElement.classList.remove('js'); document.getElementById('sorry').hidden = false; if (n < 4) { sessionStorage.setItem('again', n + 1); setTimeout(() => location.reload(), 2500 * (n + 1)); } else document.querySelector('#sorry p').textContent = 'لم تكتمل الصفحة. تحقق من الاتصال ثم أعد التحميل.'; }
+// before the next try every file of the page is asked for anew, past whatever the browser has kept
+function again() { const go = () => location.reload(); setTimeout(go, 6000); Promise.allSettled([...document.querySelectorAll('link[rel=modulepreload],script[src],link[rel=stylesheet]')].map(n => fetch(n.href || n.src, { cache: 'reload' }).then(r => r.blob()))).then(go); }
+function failed() { const n = +sessionStorage.getItem('again') || 0; document.documentElement.classList.remove('js'); document.getElementById('sorry').hidden = false; if (n < 4) { sessionStorage.setItem('again', n + 1); setTimeout(again, 2500 * (n + 1)); } else document.querySelector('#sorry p').textContent = 'لم تكتمل الصفحة. تحقق من الاتصال ثم أعد التحميل.'; }
 </script><script type="module" src="main.js" onerror="failed()"></script></body></html>

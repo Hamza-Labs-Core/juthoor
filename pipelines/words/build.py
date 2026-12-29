@@ -1,0 +1,28 @@
+"""The words of every root, from the entries. usage: build.py TEXT_DIR OUT.jsonl [root ...]"""
+import glob, json, os, sys, time
+from multiprocessing import Pool
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from extract import Reader, gather, finish
+HERE = os.path.dirname(os.path.abspath(__file__))
+RD = Reader({(int(k[0]), k[2:]): v for k, v in json.load(open(HERE + '/shapes.json', encoding='utf-8')).items()})
+def pack(root, W, ws, occ):
+    out = []
+    for w in ws:
+        at = []
+        for b, (x, r) in w['at'].items(): at.append([b, x['v'], x['p'], x['n'], x['j'], x['w'], x['start'], x['end'], x['raw'], x['h'], int(bool(r.get('infl')))])
+        out.append({**{k: v for k, v in w.items() if k != 'at'}, 'at': at})
+    return {'root': root, 'seen': len(occ), 'lost': [[y, x['raw'], x['b']] for x, y in W.lost], 'words': out}
+def job(a):
+    f, books, only = a; by = {}
+    for r in json.load(open(f, encoding='utf-8')): by.setdefault(r[0], []).append(r)
+    out = []
+    for k, es in by.items():
+        if only and k not in only: continue
+        occ, W = gather(RD, k, es, books); out.append(pack(k, W, finish(W), occ))
+    return out
+if __name__ == '__main__':
+    t = time.time(); src, dst, *only = sys.argv[1:]; books = json.load(open(src + '/index.json', encoding='utf-8'))['books']; n = 0
+    with Pool() as p, open(dst, 'w', encoding='utf-8') as o:
+        for rs in p.imap(job, [(f, books, set(only)) for f in sorted(glob.glob(src + '/e-*.json'), key=lambda f: -os.path.getsize(f))]):
+            for r in rs: o.write(json.dumps(r, ensure_ascii=False, separators=(',', ':')) + '\n'); n += len(r['words'])
+    print(n, 'words', round(time.time() - t), 's')

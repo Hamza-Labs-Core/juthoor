@@ -33,7 +33,7 @@ export function lettersOf(a) {
   best?.got.forEach((k, i) => { if (k >= 0) out[k].r = i; });
   return out;
 }
-const words = l => l.map(([word, kind, form, en, common]) => ({ word, kind, form, en, common }));
+const words = l => l.map(([word, kind, form, en, common, sure = 0, books = 0, note = '']) => ({ word, kind, form, en, common, sure, books, note }))      // sure 3: a book explains it; books: a bit for each of them; note: pl, place, person;
 // A word the list does not know but the books have: the root of the article it stands in, the books that have it, and its marks as a book prints them
 const flatten = s => bare(s).replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي');
 async function attested(w) {
