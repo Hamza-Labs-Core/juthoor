@@ -1,5 +1,6 @@
 // Everything the designs know: a search becomes one model. No drawing here.
 import { aim } from './kin.js';
+import { sounds } from './names.js';
 import { Morph, dediac, rootKey } from '../morph.js';
 import { articleOf } from './small.js';
 import { clean, readings, keysOf, textFile, noteFile, volumeOf } from '../lookup.js';
@@ -33,7 +34,9 @@ export function lettersOf(a) {
   best?.got.forEach((k, i) => { if (k >= 0) out[k].r = i; });
   return out;
 }
-const words = l => l.map(([word, kind, form, en, common, sure = 0, books = 0, note = '']) => ({ word, kind, form, en, common, sure, books, note }))      // sure 3: a book explains it; books: a bit for each of them; note: pl, place, person;
+// A word that only the books have gives way to one that is said the same: it would stand on the tree twice and open the same page
+const once = l => { const known = w => w.en || w.form || w.common, seen = new Set(l.filter(known).map(w => sounds(w.word))); return l.filter(w => { if (known(w)) return true; const s = sounds(w.word); return !seen.has(s) && seen.add(s); }); };
+const words = l => once(l.map(([word, kind, form, en, common, sure = 0, books = 0, note = '']) => ({ word, kind, form, en, common, sure, books, note })));      // sure 3: a book explains it; books: a bit for each of them; note: pl, place, person;
 // A word the list does not know but the books have: the root of the article it stands in, the books that have it, and its marks as a book prints them
 const flatten = s => bare(s).replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي');
 async function attested(w) {

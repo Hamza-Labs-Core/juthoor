@@ -6,7 +6,7 @@ import { nameOf, isTool } from './lib/small.js';
 import { seeded, strand, laterals, mix, stops, luma, fit, lerp, clamp } from './lib/roots.js';
 import { land, grow, grown, growing, forget, clear, hurry, earth, stretch, LOOK } from './scene.js';
 import * as T from './trail.js';
-import { titleOf } from './lib/names.js';
+import { titleOf, sounds } from './lib/names.js';
 import { explain } from './lib/sarf.js';
 import * as Touch from './touch.js';
 const $ = i => document.getElementById(i), html = document.documentElement, ZWJ = '\u200d', still = () => matchMedia('(prefers-reduced-motion: reduce)').matches, dark = () => html.dataset.theme === 'dark';
@@ -54,7 +54,7 @@ const SAY = 452; let rooted = '';
 // every word of the root, verbs first. The word that is open hangs at the top, and its own place stays empty
 // A rich root has more words than a tree can carry in letters that can be read: the best known hang on it, and the button under it opens them all
 const MOST = 50, many = b => { let n = 0; for (; b; b &= b - 1) n++; return n; }, known_ = k => k.common * 100 + many(k.books) - (/place|person/.test(k.note) ? 50 : 0);
-const kinOf = most => { const me = bare(model.a?.lex || ''), by = (a, b) => b.common - a.common || !!a.form - !!b.form || known_(b) - known_(a), l = model.family.length > most ? [...model.family].sort((a, b) => known_(b) - known_(a)).slice(0, most) : model.family, v = l.filter(k => k.kind === 'v').sort(by), o = l.filter(k => k.kind !== 'v').sort(by); let gone = false; return [...v, ...o].map(k => [k, !gone && bare(k.word) === me ? (gone = true, null) : k]); };
+const kinOf = most => { const me = bare(model.a?.lex || ''), by = (a, b) => b.common - a.common || !!a.form - !!b.form || known_(b) - known_(a), on = new Set(), all = [...model.family].sort((a, b) => b.common - a.common).filter(k => !on.has(sounds(k.word)) && on.add(sounds(k.word))), l = all.length > most ? all.sort((a, b) => known_(b) - known_(a)).slice(0, most) : all, v = l.filter(k => k.kind === 'v').sort(by), o = l.filter(k => k.kind !== 'v').sort(by); let gone = false; return [...v, ...o].map(k => [k, !gone && bare(k.word) === me ? (gone = true, null) : k]); };
 /* where each fruit hangs: rows from the lowest limbs up, as large as the crown has room for. A root with more words gets smaller fruit, and on a phone a taller tree */
 function orchard(words, seed, { crown, half, small, low }) {
   const n = words.length, r = seeded('hang' + seed), sizes = small ? [21, 20, 19, 18] : [28, 26, 24, 22, 20, 18.5, 17, 15.5]; if (!n) return { list: [], fz: sizes[0], h: 0, last: crown + (small ? 118 : 200) };

@@ -8,3 +8,5 @@ export function wordAt(path) {
   return m[1] === 'جذر' ? [...m[2].replace(MARKS, '').replace(/[ _-]/g, '')].join(' ') : m[2].replace(/_/g, ' ').trim();
 }
 export const titleOf = w => !w ? 'جذور: معجم عربي على الجذور' : isRoot(w) ? `معنى ${slug(w.replace(/ /g, ''))} في المعاجم العربية: الجذر ${slug(w)} وكلماته` : `معنى ${w} في المعاجم العربية | جذور`;
+// One spelling for words that are said the same: أَنْجَى and أَنْجى, نَجَا and نَجا. What is written only by habit is left out, and so is the last vowel
+export const sounds = w => w.normalize('NFC').replace(/\u064e(?=[اىةٰ])/g, '').replace(/\u064f(?=و(?![\u064b-\u0650]))/g, '').replace(/\u0650(?=ي(?![\u064b-\u0650]))/g, '').replace(/\u0652/g, '').replace(/[\u064b-\u0650]+$/, '').replace(/^ا[\u064e-\u0650]/, 'ا');
