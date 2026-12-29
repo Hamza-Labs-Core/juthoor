@@ -1,0 +1,15 @@
+#!/bin/sh
+# Makes everything under page/data that is not in the repository, from the unpacked data in .data (build/get_data.sh) and the settings in site.json.
+# usage: build/site.sh [DATA_DIR]        about 2 minutes and 5 GB of memory
+set -eu
+cd "$(dirname "$0")/.."
+from=${1:-.data}; tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
+hidden=$(node -p "JSON.parse(require('fs').readFileSync('site.json','utf8')).hidden_books.join()")
+rm -rf page/data/s page/data/said page/data/found page/data/forest page/data/check
+python3 build/site_text.py "$from/text" "$tmp/text"            # the settings: hidden books, notes, contact
+python3 build/shards.py "$tmp/text" "$from/family" page/data/s
+python3 build/check_split.py "$from/check" page/data/check
+node --max-old-space-size=5000 build/said.mjs "$from/relations" "$from/spoken" page/data/said "$hidden"
+node build/forest.mjs page/data
+node --max-old-space-size=5000 build/found.mjs page
+node build/home.mjs page

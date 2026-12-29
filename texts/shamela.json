@@ -1,0 +1,25 @@
+{
+  "id": "shamela",
+  "vowel_marks": "as full as the source has them",
+  "credit": "Text from al-Maktaba al-Shamela 4, split into entries by root, without the modern editors' footnotes. Each entry names its author and printed edition.",
+  "source_url": null,
+  "licence": "None. The authors' words are old; rights in the modern editions, if any, stay with their holders",
+  "licence_url": null,
+  "page": {
+    "ar": {
+      "about": "النصوص داخل المداخل منقولة من المكتبة الشاملة بتشكيلها، من غير حواشي المحققين وأرقامها. وبعض الكتب قليل التشكيل في الشاملة نفسها، مثل أساس البلاغة ومجمل اللغة والصحاح. أما تقسيم الكلمة ووزنها وجذرها فتحليل آلي قد يخطئ.",
+      "credit": "النصوص: من المكتبة الشاملة 4، وكل كتاب منسوب إلى مؤلفه وطبعته في قائمة الكتب. حقوق الطبعات الحديثة لأصحابها، ولم يجز أحد منهم هذا الموقع أو يراجعه. الموقع مجاني وبلا إعلانات."
+    },
+    "en": {
+      "about": "The text inside each entry is copied from al-Maktaba al-Shamela with its vowel marks, without the modern editors’ footnotes and their numbers. Some books have few vowel marks in Shamela itself, such as أساس البلاغة, مجمل اللغة and الصحاح. The word’s pieces, pattern and root come from automatic analysis, which can be wrong.",
+      "credit": "Texts: from al-Maktaba al-Shamela 4. The list of books credits each author and printed edition. Rights in the modern editions stay with their holders, none of whom has approved or reviewed this site. The site is free and has no ads."
+    }
+  },
+  "with_notes": {
+    "credit": "Text from al-Maktaba al-Shamela 4, split into entries by root, with the modern editors' footnotes kept apart. Each entry names its author and printed edition.",
+    "about": {
+      "ar": "النصوص داخل المداخل منقولة من المكتبة الشاملة بتشكيلها. وحواشي المحققين كلام محقق كل طبعة لا كلام المؤلف، فهي معروضة منفصلة عنه. وبعض الكتب قليل التشكيل في الشاملة نفسها، مثل أساس البلاغة ومجمل اللغة والصحاح. أما تقسيم الكلمة ووزنها وجذرها فتحليل آلي قد يخطئ.",
+      "en": "The text inside each entry is copied from al-Maktaba al-Shamela with its vowel marks. The footnotes are the words of each edition’s modern editor, not of the author, and are shown apart from the text. Some books have few vowel marks in Shamela itself, such as أساس البلاغة, مجمل اللغة and الصحاح. The word’s pieces, pattern and root come from automatic analysis, which can be wrong."
+    }
+  }
+}

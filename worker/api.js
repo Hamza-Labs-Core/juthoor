@@ -1,0 +1,72 @@
+// Word lookup for AI agents: GET /api/lookup, /api/books and /api/check, and the same three as MCP tools (worker/mcp.js).
+// It runs the page's own lookup on the page's own files.
+import { Morph } from '../page/morph.js';
+import { MAX_LENGTH, clean, readings, keysOf, textFile, noteFile, entriesOf, volumeOf } from '../page/lookup.js';
+import { aim } from '../page/lib/kin.js';
+import { setup } from './check.js';
+import { BadRequest } from './refuse.js';
+import core from '../page/data/morph/core.json' with { type: 'json' };
+import fixes from '../page/data/root_fixes.json' with { type: 'json' };
+import index from '../page/data/s/index.json' with { type: 'json' };
+import lists from '../page/data/check/worker.json' with { type: 'json' };
+
+export const DEFAULT_CHARS = 800, MAX_CHARS = 50_000;
+export { BadRequest };
+
+const roots = new Map(index.r.map(r => [r[0], r])), books = index.books, shown = books.filter(b => b.n);
+const ANALYSIS = { credit: 'Camel Morph MSA v1.0, New York University Abu Dhabi, with additions and corrections', licence: 'CC BY 4.0', licence_url: 'https://creativecommons.org/licenses/by/4.0/' };
+const { page: _, notes: NOTES, ...TEXT } = index.about;  // the page's own wording stays out of the answers
+const EDITORS = 'editor_notes are the words of the modern editor of that printed edition, not of the author of the dictionary.';
+export const credits = { text: TEXT, analysis: ANALYSIS, ...(NOTES && { editor_notes: EDITORS }) };
+
+const asset = async (env, path) => { const r = await env.ASSETS.fetch(`https://assets.local/${path}`); if (!r.ok) throw Error(`${path}: ${r.status}`); return r; };
+// Set up while the Worker starts, which has a second of its own, so that a request spends its 10 ms on the lookup alone.
+const morph = new Morph(async () => core, roots, fixes.fix); await morph.init();
+let ASSETS; await setup(morph, async n => lists[n] ?? (await asset(ASSETS, 'data/check/' + n)).text(), lists['top.txt']);
+export function lexicon(env) {
+  ASSETS = env; morph.load = async n => (await asset(env, 'data/morph/' + n)).json();
+  while (morph.b.size > 60) morph.b.delete(morph.b.keys().next().value);   // keeps memory well under the 128 MB limit
+  return morph;
+}
+
+const bookOf = b => ({ id: b.id, title: b.title, author: b.author, died_ah: b.died, ...(b.ed && { edition: b.ed }) });
+export const listBooks = () => ({ books: shown.map(b => ({ ...bookOf(b), entries: b.n })), credits });
+
+function reading(a) {
+  if (a.asRoot) return { root: a.root };
+  const note = { guess: 'A guess: this form is not in the word lexicon, so the root comes from removing added letters.', deriv: `Formed from the verb ${a.from}; the form itself is not in the lexicon.` }[a.x];
+  return {
+    word: a.diac, root: a.root || null, ...(a.also && { also_filed_under: a.also }), ...(a.lex && { base_word: a.lex }), ...(a.wazn && { pattern: a.wazn }), ...(a.form && { verb_form: a.form }), ...(a.gloss && { english: a.gloss.split(';').join(', ') }),
+    ...(a.x !== 'guess' && { type: a.segs.find(s => s.k === 'stem').en, features: a.feats.en, pieces: a.segs.map(s => ({ text: s.t, role: s.en })) }), ...(note && { note }),
+  };
+}
+
+export async function lookup(env, { q, reading: at = 0, book, chars = DEFAULT_CHARS }) {
+  if (typeof q !== 'string' || !(q = clean(q))) throw new BadRequest('Give a word or a root in q, such as q=استقاموا or q=س ق ي.');
+  if (q.length > MAX_LENGTH) throw new BadRequest(`q is longer than ${MAX_LENGTH} characters. Send one word at a time.`);
+  if (!/[\u0621-\u064a]/.test(q)) throw new BadRequest('q has no Arabic letters. This dictionary looks up Arabic words and roots.');
+  at = Number(at); chars = Number(chars);
+  if (!Number.isInteger(at) || at < 0) throw new BadRequest('reading is a whole number from 0, a place in the readings list.');
+  if (!Number.isInteger(chars) || chars < 1 || chars > MAX_CHARS) throw new BadRequest(`chars is a whole number from 1 to ${MAX_CHARS}.`);
+  const want = book ? String(book).split(',').map(s => s.trim()) : null, unknown = want?.filter(id => !shown.some(b => b.id === id));
+  if (unknown?.length) throw new BadRequest(`Unknown book: ${unknown.join(', ')}. The ids are ${shown.map(b => b.id).join(', ')}.`);
+
+  const read_ = await readings(lexicon(env), roots, q), list = aim(read_.one, read_.list);
+  if (list.length && at >= list.length) throw new BadRequest(`This word has ${list.length} readings, so reading goes from 0 to ${list.length - 1}.`);
+  const a = list[at], entries = [];
+  for (const key of a ? keysOf(a) : []) {
+    const place = roots.get(key); if (!place) continue;
+    const read = async file => entriesOf(await (await asset(env, file(place[1]))).text(), key), [texts, notes] = await Promise.all([read(textFile), NOTES ? read(noteFile) : []]), seen = {};
+    for (const [, b, heading, v, page, inferred, paragraphs] of texts) {
+      const bk = books[b], nth = seen[b] = (seen[b] ?? -1) + 1; if (want && !want.includes(bk.id)) continue;
+      const all = paragraphs.join('\n'), vol = volumeOf(bk, v), text = cut(all, chars), end = all.length > chars ? text.length - 2 : text.length;
+      const editors = notes.find(n => n[1] === b && n[2] === nth)?.[3].map(([p, i, label, text]) => ({ label, at: paragraphs.slice(0, p).reduce((n, s) => n + s.length + 1, i), text })).filter(n => n.at <= end);
+      entries.push({ book: bookOf(bk), heading, ...(vol && { volume: vol }), page, ...(inferred && { root_inferred: true }), text, ...(all.length > chars && { truncated: true, full_length: all.length }), ...(editors?.length && { editor_notes: editors }) });
+    }
+  }
+  return { query: q, reading: a ? at : null, readings: list.map(reading), entries, credits };
+}
+function cut(s, n) {                                // at a space, never between a letter and its vowel mark
+  if (s.length <= n) return s; const t = s.slice(0, n), sp = t.lastIndexOf(' ');
+  return (sp > n / 2 ? t.slice(0, sp) : t.replace(/.[\u064b-\u065f\u0670]*$/, '')) + ' …';
+}

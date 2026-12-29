@@ -1,0 +1,20 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "juthoor",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "juthoor.hamzalabs.dev", "custom_domain": true }],
+  "assets": {
+    "directory": "./page",
+    "binding": "ASSETS",
+    // The page and its data are plain files: free, unlimited, and served without running any code.
+    "run_worker_first": ["/api/*", "/mcp"]
+  },
+  // How often one caller may ask, per 60 seconds, for /api and /mcp together. Change "limit" here and in
+  // page/llms.txt; the tests check that they agree. period can only be 10 or 60.
+  // namespace_id must stay unique in the Cloudflare account, or two sites would share one count.
+  "ratelimits": [{ "name": "CALLER", "namespace_id": "20261229", "simple": { "limit": 20, "period": 60 } }],
+  "observability": { "enabled": true }
+}

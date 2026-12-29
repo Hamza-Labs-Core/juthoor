@@ -1,0 +1,27 @@
+# Credits
+
+Names and licences of everything here that others made. The page shows the credits its sources ask for, under "عن الموقع والنصوص", "مصادر القرآن والعامية" and "الكتب والطبعات". Keep them there.
+
+## In this repository
+
+| What | From | Licence |
+|---|---|---|
+| Word lexicon, `page/data/morph/` | [Camel Morph](https://github.com/CAMeL-Lab/camel_morph) MSA v1.0, New York University Abu Dhabi | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Lookup method in `page/morph.js` | follows [camel_tools](https://github.com/CAMeL-Lab/camel_tools) | MIT |
+| Fonts, `page/fonts/` | Noto Naskh Arabic, Rakkas, Readex Pro | SIL Open Font License 1.1, texts beside the fonts |
+| `pipelines/relations/QURAN_NOTICE.txt` | the notices of the two Quran sources below, word for word | |
+
+**Changes to the lexicon**, which CC BY asks us to state: converted to JSON and packed smaller, names collected from Wikipedia and guessed entries left out, the verb أَرَى added, and some roots corrected in `page/data/root_fixes.json`.
+
+## On the site, not in this repository
+
+| What | From | Terms |
+|---|---|---|
+| Text of 14 dictionaries and their editors' notes | al-Maktaba al-Shamela 4. Each edition is named in `build/books.json` | No licence. See [docs/DATA.md](docs/DATA.md) |
+| Quran text | [Tanzil Project](https://tanzil.net), Uthmani | CC BY 3.0, unchanged copies only |
+| Where each root stands in the Quran | [Quranic Arabic Corpus](https://corpus.quran.com) 0.4, Kais Dukes | GNU GPL. Kept as files of its own, with its notice at `/data/said/quran-notice.txt` |
+| Spoken words | Maknuune, Gahwa, Derja.Ninja, Wiktionary, Wikidata, VICAV, DODa, and speakers on Lingua Libre | CC BY-SA, CC BY-NC, CC BY-NC-SA, CC0. Each is listed in [pipelines/spoken/LICENCES.md](pipelines/spoken/LICENCES.md), served at `/data/said/ammiya-licences.txt` |
+
+Some spoken sources forbid commercial use, so **the site has to stay free and without ads** while it shows them. The combined spoken data is offered under CC BY-SA 4.0, except those parts, which keep their own licence.
+
+The code in this repository is Hamza Labs's, under the [MIT licence](LICENSE). That licence does not cover anything in the two tables above.

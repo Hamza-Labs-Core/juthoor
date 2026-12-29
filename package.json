@@ -1,0 +1,21 @@
+{
+  "name": "juthoor",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Arabic dictionary by root (معجم الجذور)",
+  "type": "module",
+  "scripts": {
+    "start": "wrangler dev",
+    "test": "node tests/run_cases.mjs && node tests/page_dom.mjs && node tests/page_dom.mjs 390 && node tests/api.mjs && node tests/data.mjs && node tests/live.mjs",
+    "deploy:check": "wrangler deploy --dry-run"
+  },
+  "devDependencies": {
+    "@napi-rs/canvas": "1.2.1",
+    "jsdom": "^31.3.0",
+    "wrangler": "4.177.0"
+  },
+  "engines": {
+    "node": ">=22.19"
+  },
+  "license": "MIT"
+}

@@ -1,0 +1,309 @@
+# Everyday formal words and the exact English meaning a spoken word must carry to stand for them. Chosen by hand; the spoken words themselves come only from the sources.
+v ذهب go
+v أراد want|wish for
+v جاء come
+v رأى see
+v نظر look|look at
+v تكلم speak|talk
+v تحدث speak|talk
+v قال say
+v أعطى give
+v أخذ take
+v وضع put|place
+v فعل do
+v صنع make
+v جلس sit|sit down
+v نام sleep|go to sleep
+v أكل eat
+v خرج go out|exit
+v دخل enter|go in|come in
+v عاد return|come back|go back
+v رجع return|come back|go back
+v أغلق close|shut
+v سأل ask
+v أجاب answer|reply
+v أحب love|like
+v عرف know
+v فهم understand
+v نسي forget
+v وجد find
+v بحث look for|search for|search
+v انتظر wait|wait for
+v أرسل send
+v حمل carry
+v سقط fall|fall down
+v وقع fall|fall down
+v ركض run
+v جرى run
+v مشى walk
+v بكى cry|weep
+v ضحك laugh
+v لعب play
+v عمل work
+v طبخ cook
+v اشترى buy
+v باع sell
+v سرق steal
+v ضرب hit|beat
+v كسر break
+v قطع cut
+v رمى throw|throw away
+v أمسك catch|hold|grab|grasp
+v ترك leave
+v بدأ start|begin
+v انتهى finish|end|be finished
+v أنهى finish|end
+v استيقظ wake up
+v لبس wear|put on|get dressed
+v ارتدى wear|put on
+v خلع take off
+v سكن live|dwell|reside
+v مات die
+v صرخ shout|scream|yell
+v غضب get angry|be angry|become angry
+v تعب get tired|be tired|become tired
+v خاف be afraid|fear|be scared
+v ظن think|believe
+v حاول try|attempt
+v استطاع be able to|be able
+v ساعد help
+v فتح open
+v نزل go down|descend|come down
+v صعد go up|climb|ascend
+v سمع hear
+v استمع listen|listen to
+v تشاجر quarrel|fight
+v اختبأ hide
+v سبح swim
+v قفز jump
+v رقص dance
+v غنى sing
+v كنس sweep
+v أسرع hurry|hurry up
+v لمس touch
+v دفع push|pay
+v سحب pull|drag
+v حفر dig
+v خاط sew
+v شم smell
+v عض bite
+v بصق spit
+v تقيأ vomit
+v سعل cough
+v عطس sneeze
+o غدا tomorrow
+o أمس yesterday
+o اليوم today
+o الآن now
+o جدا very
+o كثيرا a lot|much
+a كثير many|a lot|much
+a قليل few|a little|little
+o هنا here
+o هناك there
+o أين where
+o متى when
+o كيف how
+o لماذا why
+o ماذا what
+o مَنْ who
+o كم how much|how many
+o نعم yes
+o لا no
+o ليس not
+o أيضا also|too
+o فقط only|just
+o هكذا like this|thus|so
+o هذا this
+o ذلك that
+o هؤلاء these
+o نحن we
+o هم they
+o مع with
+o لكن but
+o لأن because
+o إذا if
+o ربما maybe|perhaps
+o دائما always
+o أبدا never
+o قليلا a little|a bit
+o جيدا well
+n طفل child
+n رجل man
+n امرأة woman
+n أب father|dad
+n أم mother|mom
+n فتاة girl
+n زوجة wife
+n زوج husband
+n صديق friend
+n جد grandfather
+n جَدَّة grandmother
+n بيت house
+n منزل house|home
+n غرفة room
+n نافذة window
+n سرير bed
+n كرسي chair
+n طاولة table
+n ملعقة spoon
+n شوكة fork
+n سكين knife
+n كوب cup
+n كأس glass|cup
+n صحن plate|dish
+n ثلاجة refrigerator|fridge
+n هاتف telephone|phone
+n سيارة car
+n دراجة bicycle|bike
+n حافلة bus
+n قطار train
+n طريق road|way
+n شارع street
+n سوق market
+n مال money
+n نقود money
+n ملابس clothes|clothing
+n قميص shirt
+n حذاء shoe|shoes|pair of shoes
+n سروال pants|trousers
+n قبعة hat
+n نظارة glasses|eyeglasses
+n جورب sock|socks
+n معطف coat|overcoat
+n طعام food
+n خبز bread
+n لحم meat
+n دجاج chicken|chickens
+n سمك fish
+n حليب milk
+n لبن yoghurt|yogurt|milk
+n جبن cheese
+n زبدة butter
+n شاي tea
+n قهوة coffee
+n طماطم tomato|tomatoes
+n بطاطس potato|potatoes
+n بصل onion|onions
+n ثوم garlic
+n جزر carrot|carrots
+n خيار cucumber|cucumbers
+n فلفل pepper
+n برتقال orange|oranges
+n تفاح apple|apples
+n عنب grape|grapes
+n بطيخ watermelon|watermelons
+n موز banana|bananas
+n فراولة strawberry|strawberries
+n خوخ peach|peaches
+n قط cat
+n فأر mouse|rat
+n ديك rooster|cock
+n دجاجة hen|chicken
+n بقرة cow
+n خروف sheep|lamb
+n حمار donkey
+n ضفدع frog
+n ذبابة fly
+n بعوضة mosquito
+n عنكبوت spider
+n نملة ant
+n عصفور bird|sparrow
+n طائر bird
+n أنف nose
+n فم mouth
+n رقبة neck
+n عنق neck
+n بطن belly|stomach
+n شعر hair
+a جميل beautiful|pretty
+a قبيح ugly
+a جيد good
+a حسن good
+a سيئ bad
+a سريع fast|quick
+a بطيء slow
+a ساخن hot
+a حار hot
+a كبير big|large
+a صغير small|little
+a قديم old|ancient
+a جائع hungry
+a مريض sick|ill
+a متعب tired
+a سعيد happy
+a حزين sad
+a غاضب angry
+a غبي stupid|dumb
+a مجنون crazy|mad|insane
+a غالي expensive
+a رخيص cheap
+a قذر dirty
+a وسخ dirty
+a نظيف clean
+a فارغ empty
+a مبلل wet
+a مستقيم straight
+a واسع wide
+a سمين fat
+a نحيف thin|skinny
+n طبيب doctor|physician
+n شرطي policeman|police officer
+n مصعد elevator|lift
+n مفتاح key
+n صندوق box
+n حقيبة bag|suitcase
+n قلم pen|pencil
+n مقص scissors|pair of scissors
+n مسمار nail
+n منشفة towel
+n مرآة mirror
+n مظلة umbrella
+n صنبور faucet|tap
+n حنفية faucet|tap
+n قمامة garbage|trash|rubbish
+n مكنسة broom
+n حفرة hole
+n مطر rain
+n ريح wind
+n ضجيج noise
+n مشكلة problem
+n شيء thing
+n وقت time
+n أسبوع week
+n ساعة hour|clock|watch
+n قصة story
+n كذبة lie
+n لص thief
+n وسادة pillow
+n بطانية blanket
+n سجادة carpet|rug
+n ستارة curtain
+n حائط wall
+n جدار wall
+n سقف ceiling|roof
+n مطبخ kitchen
+n حمام bathroom|toilet
+n مرحاض toilet
+n مستشفى hospital
+n مدرسة school
+n سماء sky
+n غبار dust
+n طين mud
+n حجر stone|rock
+n نار fire
+n دخان smoke
+n سيجارة cigarette
+n فستان dress
+n خاتم ring
+n إناء pot|vessel
+n قدر pot|cooking pot
+n مقلاة frying pan|pan
+n زجاجة bottle
+n دلو bucket
+n حبل rope
+n عصا stick
+n فطور breakfast
+n غداء lunch
+n عشاء dinner|supper
+n قبلة kiss

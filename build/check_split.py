@@ -1,0 +1,17 @@
+"""juthoor-check's word lists cut finer, so that checking one word brings little. usage: check_split.py CHECK_DATA OUT"""
+import json, os, sys, glob, shutil
+src, out = sys.argv[1:3]; shutil.rmtree(out, ignore_errors=True); os.makedirs(out + '/w'); os.makedirs(out + '/p')
+for d in 'wp':
+    ix = json.load(open(f'{src}/{d}/index.json')); L = [l for f in sorted(glob.glob(f'{src}/{d}/*.txt')) for l in open(f, encoding='utf-8').read().split('\n') if l]; frm, cur, z, n = [], [], 0, 0
+    def flush():
+        global cur, z, n
+        open(f'{out}/{d}/{n:03}.txt', 'w', encoding='utf-8').write('\n'.join(cur)); frm.append(cur[0].split('\t')[0]); n += 1; cur, z = [], 0
+    for l in L:
+        s = len(l.encode()) + 1
+        if cur and z + s > 34000: flush()
+        cur.append(l); z += s
+    flush(); assert frm == sorted(frm) and n < 1000; ix['from'] = frm; json.dump(ix, open(f'{out}/{d}/index.json', 'w'), ensure_ascii=False, separators=(',', ':')); print(d, len(L), n, {k: v for k, v in ix.items() if k != 'from'})
+for f in ('common.txt', 'quran.txt'): shutil.copy(f'{src}/{f}', out)
+# what the API needs in memory from its first moment, in one file
+J = lambda p: open(p, encoding='utf-8').read()
+json.dump({n: J(f'{out}/{n}') for n in ('w/index.json', 'p/index.json', 'common.txt', 'quran.txt')} | {'top.txt': J(f'{src}/top.txt')}, open(out + '/worker.json', 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))

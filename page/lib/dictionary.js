@@ -1,0 +1,92 @@
+// Everything the designs know: a search becomes one model. No drawing here.
+import { aim } from './kin.js';
+import { Morph, dediac, rootKey } from '../morph.js';
+import { clean, readings, keysOf, textFile, noteFile, volumeOf } from '../lookup.js';
+const cache = new Map(), base = new URL('../', import.meta.url);
+const get = u => { if (!cache.has(u)) cache.set(u, fetch(new URL(u, base)).then(r => { if (!r.ok) throw Error(u); return u.endsWith('.txt') ? r.text() : r.json(); }).catch(e => { cache.delete(u); throw e; })); return cache.get(u); };
+export { get };
+export const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.append(x); return e; };
+export const FORM = { I: 'فَعَل', II: 'فَعَّل', III: 'فاعَل', IV: 'أَفْعَل', V: 'تَفَعَّل', VI: 'تَفاعَل', VII: 'اِنْفَعَل', VIII: 'اِفْتَعَل', IX: 'اِفْعَلّ', X: 'اِسْتَفْعَل' };
+export const MARK = /[\u064b-\u065f\u0670]/, bare = s => s.replace(/[\u064b-\u065f\u0670]/g, '');
+let M, R, books, about, order, full;
+export const lexicon = () => M;
+const headFile = n => textFile(n).replace('/e-', '/h-');
+// The page itself needs the books and the first word. The list of roots and the rules of words come when a word is asked for.
+export async function open() { const p = await get('data/s/page.json'); books = p.books; about = p.about; return p; }
+export const ready = () => full ??= Promise.all([get('data/s/roots.txt'), get('data/root_fixes.json')]).then(([t, fx]) => { R = new Map(); order = []; t.split('\n').forEach((l, n) => l.split(' ').forEach(k => { R.set(k, [k, n]); order.push(k); })); M = new Morph(n => get('data/morph/' + n), R, fx.fix); return M.init(); }).catch(e => { full = null; throw e; });
+const WEAK = 'ويء', SEAT = 'اوىيءئؤأإآ';
+// Which letters of the word are the root's own. Letters are given with their marks: [{t, r: 0..3 or -1, part: pre|stem|suf}]
+export function lettersOf(a) {
+  const out = []; for (const s of a.segs) for (const c of s.t) if (MARK.test(c) && out.length) out.at(-1).t += c; else if (!MARK.test(c)) out.push({ t: c, r: -1, part: s.k }); else out.push({ t: c, r: -1, part: s.k });
+  const root = [...(a.root || '')], stem = out.map((l, i) => [l, i]).filter(([l]) => l.part === 'stem'); let best = null;
+  const walk = (i, from, got, exact) => {
+    if (i === root.length) { const score = exact * 10 + got.filter(x => x >= 0).length; if (!best || score > best.score) best = { score, got }; return; }
+    for (let k = from; k < stem.length; k++) { const c = stem[k][0].t[0], same = c === root[i] || (c === 'آ' && root[i] === 'أ'); if (same || (WEAK.includes(rootKey('بب' + root[i]).at(-1) || root[i]) && SEAT.includes(c)) || (SEAT.includes(root[i]) && SEAT.includes(c))) walk(i + 1, k + 1, [...got, stem[k][1]], exact + (same ? 1 : 0)); }
+    walk(i + 1, from, [...got, -1], exact);
+  };
+  if (root.length <= 5) walk(0, 0, [], 0);
+  best?.got.forEach((k, i) => { if (k >= 0) out[k].r = i; });
+  return out;
+}
+const words = l => l.map(([word, kind, form, en, common]) => ({ word, kind, form, en, common }));
+// A word the list does not know but the books have: the root of the article it stands in, the books that have it, and its marks as a book prints them
+const flatten = s => bare(s).replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي');
+async function attested(w) {
+  const { canon, shardOf } = await import('./found.js'), look = async c => c.length < 3 ? '' : (await get(`data/found/${String(shardOf(c)).padStart(3, '0')}.json`))[c]; let c = canon(w), hit = await look(c); if (!hit && /^[بكل]/.test(c) && c.length > 4) hit = await look(c = c.slice(1)); if (!hit) return null; const [key, hex, t = ''] = hit.split('|'), bits = parseInt(hex, 16);
+  const cut = s => { const n = [...bare(s)].length - c.length; let i = 0, k = 0; for (; i < s.length && k < n; i++) if (!MARK.test(s[i])) k++; while (MARK.test(s[i] || '') && i) i++; return [s.slice(0, i), s.slice(i)]; }, [pre, core] = cut(w), own = (core.match(/[\u064b-\u0652]/g) || []).length >= (bare(core).length - 1) * .6 ? core.normalize('NFC').replace(/[\u064b\u064c\u064d\u064e\u064f\u0650]+$/, '') : flatten(cut(t)[1]) === flatten(core) && t ? cut(t)[1].normalize('NFC').replace(/[\u064b\u064c\u064d\u064e\u064f\u0650]+$/, '') : core;
+  const segs = [], b = bare(pre), al = /[اأ]?ل$/.exec(b), said = al ? own : own.replace(/^(.[\u064b-\u0650]?)\u0651/, '$1'); if (b) { const j = al ? b.slice(0, al.index) : b; for (const x of j) segs.push({ k: 'pre', t: x, ar: 'وف'.includes(x) ? 'حرف عطف' : 'حرف جر' }); if (al) segs.push({ k: 'pre', t: al[0], ar: 'أداة تعريف' }); } segs.push({ k: 'stem', t: said, ar: '' });
+  return { root: key.replace(/ء/g, 'أ'), key, x: 'book', exact: 1, in: books.map((x, i) => bits >> i & 1 ? i : -1).filter(i => i >= 0), diac: segs.map(s => s.t).join(''), lex: own.replace(/^(.[\u064b-\u0650]?)\u0651/, '$1'), gloss: '', pos: '', pat: '', wazn: '', form: '', segs, feats: { ar: [], en: [] }, alts: [], marks: (own.match(/[\u064b-\u0652]/g) || []).length >= (bare(own).length - 1) * .6 };
+}
+export async function search(q, at = 0) {
+  q = clean(q); await ready(); let { one, list } = await readings(M, R, q); list = aim(one, list); const first = list[0]; if (!first || first.x === 'guess' || first.x === 'obj' || first.x === 'obj2') { const f = await attested(one).catch(() => null); if (f && first?.x !== 'guess' && first?.key === f.key) ; else if (f) list = [f, ...list.filter(x => x.x !== 'guess' && x.key !== f.key)]; }
+  const a = list[at], m = { q, one, list, at, a, key: a?.key || '', entries: [], family: [], near: [], guess: a?.x === 'guess' };
+  if (!a) return m;
+  m.word = a.asRoot ? a.root : a.diac; m.root = [...(a.root || '')]; m.letters = a.asRoot ? [...a.root].map((t, r) => ({ t, r, part: 'stem' })) : a.x === 'guess' ? [...a.diac].map(t => ({ t, r: m.root.indexOf(t), part: 'stem' })) : lettersOf(a);
+  if (!m.key) return m;
+  for (const k of keysOf(a)) {
+    const at = R.get(k); if (!at) { if (k === m.key) m.family = words((await get('data/s/family.json'))[k] || []); continue; }
+    const seen = {}; for (const row of await get(headFile(at[1]))) { if (row[0] !== k) continue; if (row[1] === 'words') { if (k === m.key) m.family = words(row[2]); continue; } const [, b, head, v, page, inferred, start, size, verses, noted = 0] = row, n = seen[b] = (seen[b] ?? -1) + 1; m.entries.push({ key: k, file: at[1], b, n, book: books[b], head, vol: volumeOf(books[b], v), page, inferred, start, size, verses, noted }); }
+  }
+  const i = order.indexOf(m.key); m.near = i < 0 ? [] : [...order.slice(Math.max(0, i - 4), i), ...order.slice(i + 1, i + 5)];
+  const L = [...m.key]; m.turns = L.length === 3 ? [[1, 2, 0], [2, 0, 1], [0, 2, 1], [1, 0, 2], [2, 1, 0]].map(p => rootKey(p.map(i => L[i]).join(''))).filter((k, i, s) => k && k !== m.key && R.has(k) && s.indexOf(k) === i) : [];   // the same letters in another order, as al-Khalil arranged his book
+  return m;
+}
+// The whole text of some entries, and the editors' notes on them where there are any. Loaded when a reader opens a book.
+export async function fill(entries) {
+  await Promise.all([...new Set(entries.filter(e => !e.paras).map(e => e.file))].map(async f => { const mine = entries.filter(e => e.file === f && !e.paras), [rows, notes] = await Promise.all([get(textFile(f)), about.notes && mine.some(e => e.noted) ? get(noteFile(f)).catch(() => []) : []]), seen = {}; for (const [k, b, , , , , paras] of rows) { const id = k + b, n = seen[id] = (seen[id] ?? -1) + 1, e = mine.find(e => e.key === k && e.b === b && e.n === n); if (e) { e.notes = notes.find(x => x[0] === k && x[1] === b && x[2] === n)?.[3] || []; e.paras = paras; } } })); return entries;
+}
+export const wsp = r => [...r].join(' ');
+export const ar = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
+export const cite = e => `${e.vol ? `ج ${ar(e.vol)}، ` : ''}ص ${ar(e.page)}`;
+
+// The word's own forms inside an entry, to mark them.
+export function matcher(a) {
+  if (!a?.lex) return null; const f = s => dediac(s).replace(/[إأآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه');
+  const c = [...new Set([f(a.lex), f(a.segs.find(s => s.k === 'stem')?.t || '')])].map(s => s.length > 3 ? s.replace(/[ياوه]$/, '') : s).filter(s => s.length > 1); if (!c.length) return null;
+  const re = new RegExp(`^[وف]?[بكل]?(ال|ل)?(${c.join('|')})[ياوه]?(ت|تا|ه|ها|هم|هن|ك|كم|نا|ني|ي|ون|ين|ان|ات|وا|ا|ته|تها|تهم)?$`); return w => re.test(f(w));
+}
+const TOKEN = /(⟦\d+:\d+⟧)|([ء-ي\u064b-\u065f\u0670]+)/g;
+let noteId = 0;
+// An entry's text as elements: page turns, the word marked, lines of poetry in halves, and each editor's note behind its number.
+export function draw(entry, a, short = false) {
+  const paras = short ? entry.start : entry.paras, notes_ = short ? [] : entry.notes, limit = Infinity;
+  const hit = matcher(a), box = el('div', 'text'); let left = limit;
+  paras.forEach((p, pi) => {
+    if (left <= 0) return; let end = p.length;
+    if (bare(p).length > left) { let n = 0, i = 0; for (; i < p.length && n < left; i++) if (!MARK.test(p[i])) n++; end = p.lastIndexOf(' ', i); if (end < 20) { if (box.lastChild) { box.lastChild.append(' …'); left = 0; return; } end = i; } }
+    left -= bare(p).length; const P = el('p'), notes = notes_.filter(n => n[0] === pi && n[1] <= end), dots = p.indexOf(' ... ');
+    const put = (to, from, till) => {
+      const cuts = notes.filter(n => n[1] > from && n[1] <= till || (n[1] === from && from === 0)); let i = from;
+      const run = z => { const s = p.slice(i, z); let last = 0; for (const m of s.matchAll(TOKEN)) { if (m.index > last) to.append(s.slice(last, m.index)); last = m.index + m[0].length; if (m[1]) to.append(el('span', 'turn', `ص ${ar(m[1].match(/:(\d+)/)[1])}`)); else if (hit?.(m[2])) to.append(el('mark', '', m[2])); else to.append(m[2]); } if (last < s.length) to.append(s.slice(last)); i = z; };
+      for (const n of cuts) { run(n[1]); to.append(note(n)); } run(till);
+    };
+    const halves = dots > 0 && p.indexOf(' ... ', dots + 1) < 0 && [bare(p.slice(0, dots)), bare(p.slice(dots + 5))].every(h => h.length > 9 && h.length < 60) && end === p.length;
+    if (halves) { P.className = 'verse'; const A = el('span'), B = el('span'); put(A, 0, dots); put(B, dots + 5, p.length); P.append(A, el('i', '', ' ... '), B); } else { put(P, 0, end); if (end < p.length) P.append(' …'); }
+    box.append(P);
+  });
+  return box;
+}
+function note([, , label, text]) {
+  const w = el('span', 'fn'), b = el('button', '', ar(label)), n = el('span', 'fn-text'), id = 'fn' + ++noteId; b.type = 'button'; b.ariaExpanded = 'false'; b.ariaLabel = `حاشية المحقق ${ar(label)}`; b.setAttribute('aria-controls', id); n.id = id; n.hidden = true; n.setAttribute('role', 'note');
+  n.append(el('b', '', 'حاشية المحقق'), ' ' + text); b.onclick = () => { n.hidden = !n.hidden; b.ariaExpanded = String(!n.hidden); }; w.append(b, n); return w;
+}

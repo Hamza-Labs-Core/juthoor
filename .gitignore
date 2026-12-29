@@ -1,0 +1,27 @@
+# The books' text and everything made from it. Kept out of git on purpose: see docs/DATA.md
+/.data
+/page/data/s/
+/page/data/said/
+/page/data/found/
+/page/data/forest/
+/page/data/check/
+/page/data/home.json
+/dump/
+/blocks/
+/entries/
+/lexicon/
+
+# Written by the tests
+/tests/results.json
+/tests/verbatim.json
+
+# Never commit keys
+.env*
+.dev.vars*
+*.pem
+
+__pycache__/
+*.pyc
+node_modules/
+.DS_Store
+.wrangler/

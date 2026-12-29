@@ -1,0 +1,37 @@
+# Publishing
+
+Every push to `main` runs the tests and then publishes to **juthoor.hamzalabs.dev** on Cloudflare, once the site is open. If anything below is missing, it publishes nothing and says what is missing.
+
+## What it needs once
+
+1. **The Cloudflare secrets.** `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`, the same two that the other Hamza Labs sites use. In the GitHub organization: Settings, Secrets and variables, Actions, open each one and add this repository to its access list. (An organization secret for "private repositories" does not reach a public one.) Never put a token in a file, an issue or a chat.
+2. **The rights contact.** An email address in `site.json`, under `contact`. The page shows it to rights holders.
+3. **The data.** A draft release in this repository with the file named in `site.json` under `data`. See [DATA.md](DATA.md).
+4. **The word to open.** `"open": true` in `site.json`. Until then nothing is published, whatever else is there.
+
+If a new token is ever needed, use Cloudflare's "Edit Cloudflare Workers" template, limited to the Hamza Labs account and the hamzalabs.dev zone. The first publish creates the address and its certificate by itself. It fails if a CNAME record named `juthoor` already exists.
+
+## Settings
+
+| To change | Edit |
+|---|---|
+| The rights contact | `contact` in `site.json` |
+| Remove a book, or only its editors' notes | see [DATA.md](DATA.md). For a book, add its id to `hidden_books` in `site.json`, such as `["taj"]`. The ids are in `build/books.json` |
+| How often one caller may use the API | `limit` in `wrangler.jsonc`, and the number in `page/llms.txt` and `page/main.js`. The tests fail if they differ |
+| The address | `pattern` in `wrangler.jsonc`, then the addresses in `page/main.js` and `page/llms.txt` |
+
+Push the change to `main`, and the site follows.
+
+**What strangers can see.** The repository is public, and so are the logs of its Actions, so the tests print no more than a few words of any book. The data stays in the draft release. A pull request from a fork gets neither the data nor the Cloudflare secrets.
+
+## What it costs
+
+The page and its data are plain files. Cloudflare serves those free and without a cap on every plan.
+
+The API runs code, so it counts. On the free plan (checked December 2026):
+
+- **Requests:** 100,000 a day, shared by every Worker in the Cloudflare account. Refused calls count too. At 20 a minute, one caller that never stops makes 28,800 a day; past its limit it is refused, but its calls still count.
+- **Time:** 10 ms of processing per call. A lookup is built to stay under it, and Cloudflare's own figures will show after the first publish.
+- **If the day's requests run out:** the API stops until midnight UTC. The page goes on working. Other Workers in the same account would stop too, if the account is on the free plan.
+
+The limit is counted in each Cloudflare location separately and is approximate. To stop a flood before it reaches the code, add one rate limiting rule for the zone in Cloudflare's dashboard: path starts with `/api/` or equals `/mcp`, more than 15 requests in 10 seconds from one IP, block for 10 seconds. The free plan allows one such rule per zone, so check that hamzalabs.dev isn't using it already.

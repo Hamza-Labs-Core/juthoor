@@ -1,0 +1,93 @@
+{
+ "maknuune": {
+  "name": "Maknuune, Palestinian Arabic lexicon",
+  "credit": "Maknuune: a large open Palestinian Arabic lexicon, Dibas, Khairallah, Habash, Sadi, Sairafy, Sarabta and Ardah, NYU Abu Dhabi, 2022",
+  "url": "https://www.palestine-lexicon.org",
+  "licence": "CC BY-SA 4.0",
+  "tier": "open"
+ },
+ "gahwa": {
+  "name": "Gahwa, Emirati Arabic lexicon",
+  "credit": "Gahwa: a computational lexicon for Emirati Arabic, Alzaabi, Khalifa, Saeed, Dibas, Aldarmaki and Habash, 2026",
+  "url": "https://github.com/CAMeL-Lab/Gahwa",
+  "licence": "CC BY-SA 4.0",
+  "tier": "open"
+ },
+ "derja-ninja": {
+  "name": "Derja.Ninja",
+  "credit": "Derja.Ninja, Tunisian Arabic dictionary",
+  "url": "https://derja.ninja/",
+  "licence": "CC BY-SA 4.0 (text only)",
+  "tier": "open"
+ },
+ "wiktionary": {
+  "name": "Wiktionary",
+  "credit": "Wiktionary contributors (English, French and Arabic editions)",
+  "url": "https://en.wiktionary.org/",
+  "licence": "CC BY-SA 4.0",
+  "tier": "open"
+ },
+ "darija-lexemes": {
+  "name": "Darija Lexemes",
+  "credit": "Darija Lexemes, Anass Sedrati and contributors, Wikidata",
+  "url": "https://github.com/anassedrati/darija-lexeme-evaluation",
+  "licence": "CC0 1.0",
+  "tier": "open"
+ },
+ "wikidata": {
+  "name": "Wikidata Lexemes",
+  "credit": "Wikidata contributors",
+  "url": "https://www.wikidata.org/wiki/Wikidata:Lexicographical_data",
+  "licence": "CC0 1.0",
+  "tier": "open"
+ },
+ "vicav-cairo": {
+  "name": "VICAV Dictionary of Egyptian Arabic (Cairo)",
+  "credit": "Karlheinz Mörth and Tarek Eltayeb, VICAV, Austrian Academy of Sciences",
+  "url": "https://vicav.acdh.oeaw.ac.at",
+  "licence": "CC BY-NC-SA 3.0 in the file; CC BY 4.0 in the academy's archive",
+  "tier": "nc"
+ },
+ "vicav-damascus": {
+  "name": "Digital Dictionary of Damascus Arabic",
+  "credit": "Carmen Berlinches Ramos and Stephan Procházka, VICAV, Austrian Academy of Sciences",
+  "url": "https://vicav.acdh.oeaw.ac.at",
+  "licence": "CC BY-NC-SA 3.0 in the file; CC BY 4.0 for the collection in the academy's archive",
+  "tier": "nc"
+ },
+ "vicav-tunis": {
+  "name": "TUNICO Dictionary (Tunis)",
+  "credit": "Stephan Procházka, Ines Dallaji, Ines Gabsi, Karlheinz Mörth, VICAV, Austrian Academy of Sciences",
+  "url": "https://vicav.acdh.oeaw.ac.at",
+  "licence": "CC BY-NC-SA 3.0 in the file; CC BY 4.0 in the academy's archive",
+  "tier": "nc"
+ },
+ "vicav-baghdad": {
+  "name": "VICAV Dictionary of Baghdad Arabic",
+  "credit": "Stephan Procházka and Fady Yousuf, VICAV, University of Vienna",
+  "url": "https://vicav.acdh.oeaw.ac.at",
+  "licence": "CC BY-NC-SA 3.0",
+  "tier": "nc"
+ },
+ "doda": {
+  "name": "Darija Open Dataset (DODa)",
+  "credit": "Darija Open Dataset, Aissam Outchakoucht and Hamza Es-Samaali",
+  "url": "https://github.com/darija-open-dataset/dataset",
+  "licence": "CC BY-NC 4.0",
+  "tier": "nc"
+ },
+ "swadesh": {
+  "name": "Wiktionary, core words of the Arabic varieties",
+  "credit": "Wiktionary contributors, Appendix: Varieties of Arabic Swadesh lists",
+  "url": "https://en.wiktionary.org/wiki/Appendix:Varieties_of_Arabic_Swadesh_lists",
+  "licence": "CC BY-SA 4.0",
+  "tier": "open"
+ },
+ "commons": {
+  "name": "Lingua Libre recordings",
+  "credit": "the speakers named with each recording, Lingua Libre, Wikimedia Commons",
+  "url": "https://commons.wikimedia.org/wiki/Category:Lingua_Libre_pronunciation",
+  "licence": "CC BY-SA 4.0, CC BY 4.0 or CC0, given with each recording",
+  "tier": "open"
+ }
+}

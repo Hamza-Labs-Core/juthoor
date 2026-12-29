@@ -1,0 +1,16 @@
+[
+{"id":"ayn","title":"كتاب العين","author":"الخليل بن أحمد الفراهيدي","died":170,"ed":"مهدي المخزومي وإبراهيم السامرائي، دار ومكتبة الهلال","shamela":1682,"order":"abc","rule":"ayn"},
+{"id":"tahdhib","title":"تهذيب اللغة","author":"أبو منصور الأزهري","died":370,"ed":"محمد عوض مرعب، دار إحياء التراث العربي","shamela":7031,"order":"none","rule":"tahdhib"},
+{"id":"sihah","title":"الصحاح","author":"الجوهري","died":393,"ed":"أحمد عبد الغفور عطار، دار العلم للملايين","shamela":23235,"order":"rhyme","rule":"bracket"},
+{"id":"maqayis","title":"مقاييس اللغة","author":"ابن فارس","died":395,"ed":"عبد السلام محمد هارون، دار الفكر","shamela":21710,"order":"none","rule":"paren"},
+{"id":"mujmal","title":"مجمل اللغة","author":"ابن فارس","died":395,"ed":"زهير عبد المحسن سلطان، مؤسسة الرسالة","shamela":9252,"order":"none","rule":"mujmal"},
+{"id":"muhkam","title":"المحكم والمحيط الأعظم","author":"ابن سيده","died":458,"ed":"عبد الحميد هنداوي، دار الكتب العلمية","shamela":9757,"order":"none","rule":"muhkam"},
+{"id":"mufradat","title":"المفردات في غريب القرآن","author":"الراغب الأصفهاني","died":502,"ed":"صفوان عدنان الداودي، دار القلم","shamela":23636,"order":"none","rule":"mufradat"},
+{"id":"asas","title":"أساس البلاغة","author":"الزمخشري","died":538,"ed":"محمد باسل عيون السود، دار الكتب العلمية","shamela":21568,"order":"abc","rule":"spaced"},
+{"id":"nihaya","title":"النهاية في غريب الحديث والأثر","author":"ابن الأثير","died":606,"ed":"طاهر الزاوي ومحمود الطناحي، المكتبة العلمية","shamela":23691,"order":"none","rule":"paren"},
+{"id":"mukhtar","title":"مختار الصحاح","author":"زين الدين الرازي","died":666,"ed":"يوسف الشيخ محمد، المكتبة العصرية والدار النموذجية","shamela":23193,"order":"abc","rule":"spaced"},
+{"id":"lisan","title":"لسان العرب","author":"ابن منظور","died":711,"ed":"دار صادر، الطبعة الثالثة","shamela":1687,"order":"rhyme","rule":"lisan"},
+{"id":"misbah","title":"المصباح المنير","author":"الفيومي","died":770,"ed":"المكتبة العلمية، بيروت","shamela":12145,"order":"none","rule":"spaced"},
+{"id":"qamus","title":"القاموس المحيط","author":"الفيروزآبادي","died":817,"ed":"مكتب تحقيق التراث، مؤسسة الرسالة","shamela":7283,"order":"none","rule":"qamus"},
+{"id":"taj","title":"تاج العروس","author":"مرتضى الزبيدي","died":1205,"ed":"جماعة من المختصين، وزارة الإرشاد والأنباء والمجلس الوطني للثقافة والفنون والآداب، الكويت","shamela":7030,"order":"rhyme","rule":"bare"}
+]

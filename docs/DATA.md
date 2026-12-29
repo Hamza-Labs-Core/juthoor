@@ -1,0 +1,94 @@
+# The data
+
+This repository holds the code, the word lexicon and nothing of the books. Git keeps everything ever committed, so book text in it would be public for good.
+
+## Where it is
+
+In a **draft release** of this repository named in `site.json` under `data`. Only people who can push here can see a draft, also while the repository is public. **Leave it a draft:** publishing the release would share the file.
+
+| Folder in the file | Holds | Made by |
+|---|---|---|
+| `text/` | the 14 books, entry by entry, and their editors' notes | `importers/`, `build/split.py`, `build/page_data.py` |
+| `family/` | the words of each root | `build/family.py` |
+| `relations/` | meanings, examples, synonyms, dialects and the rest, each once with its places | `pipelines/relations/` |
+| `spoken/` | today's spoken words | `pipelines/spoken/` |
+| `check/` | word lists for checking a spelling | `pipelines/words/` |
+| `sources/` | small hand-made inputs of `pipelines/spoken/` | |
+
+With GitHub's `gh` signed in:
+
+```
+GITHUB_REPOSITORY=Hamza-Labs-Core/juthoor build/get_data.sh     # into .data/, ignored by git
+build/site.sh                                                   # what the site serves, by site.json. About a minute
+```
+
+To change the data: pack the folders again, attach the file to a new draft release, and put its name and checksum in `site.json`.
+
+## What the site serves, under `page/data/`
+
+| Folder | Holds |
+|---|---|
+| `morph/`, `root_fixes.json` | the word lexicon. The only part in git |
+| `s/` | `index.json` for the API, `page.json` and `roots.txt` for the page, `h-` the words and first lines of some roots, `e-` their entries whole, `n-` the editors' notes on them |
+| `said/` | what the tabs show, by kind: see the first lines of `build/said.mjs` |
+| `found/` | words that stand in the books and that the lexicon lacks, each with the root of its article |
+| `forest/` | the first page |
+| `check/` | word lists for the search box and `/api/check` |
+
+An entry in `e-NNN.json` is one line:
+
+```
+[root, book number, heading as printed, volume, page, 1 if the root was inferred, [paragraphs]]
+```
+
+A page turn inside a paragraph is written `⟦volume:page⟧`. A line of notes in `n-NNN.json` is:
+
+```
+[root, book number, place of the entry, [[paragraph, place in it, number as printed, note], ...]]
+```
+
+- **Place of the entry:** its place among the entries of that root and book, from 0.
+- **Paragraph and place in it:** where the number belongs, as a JavaScript string index into that paragraph. `[0, 0]` can also mean that the number stands on the heading.
+
+## Settings that change it
+
+| In `site.json` | What it does |
+|---|---|
+| `"hidden_books": ["taj"]` | the book leaves the page, the API and every data file: its entries and notes, what was quoted from it, and its name beside what other books say too |
+| `"notes": {"show": false}` | no editors' notes anywhere |
+| `"notes": {"hidden_books": ["lisan"]}` | those books keep their text and lose their notes |
+| `"contact"` | the address for rights holders, shown on the page |
+
+`tests/data.mjs` hides two books and checks that nothing quotes or names them. The ids are in `build/books.json`.
+
+## Rights in the books
+
+This is a reading of public facts, not legal advice.
+
+- **The words** are by authors who died centuries ago and are out of copyright. A modern edition's vowel marks, corrections and notes may be protected, and those rights stay with their holders.
+- **Nobody has approved the site**, and Shamela grants no reuse. The site says so, names every edition and gives rights holders a contact.
+- **If a rights holder asks:** add the book to `hidden_books`, or its notes to `notes.hidden_books`, and push. Earlier versions kept by Cloudflare can be deleted in its dashboard.
+- **If the site ever charges or runs ads:** get advice first. Some of the spoken sources forbid it as well.
+
+## The books
+
+Numbers are Shamela's own book numbers. Editions are as Shamela lists them, and the page shows them.
+
+| Book | Id | Author | Number | Edition |
+|---|---|---|---|---|
+| كتاب العين | `ayn` | الخليل بن أحمد الفراهيدي (d. 170 AH) | 1682 | مهدي المخزومي وإبراهيم السامرائي، دار ومكتبة الهلال |
+| تهذيب اللغة | `tahdhib` | أبو منصور الأزهري (d. 370 AH) | 7031 | محمد عوض مرعب، دار إحياء التراث العربي |
+| الصحاح | `sihah` | الجوهري (d. 393 AH) | 23235 | أحمد عبد الغفور عطار، دار العلم للملايين |
+| مقاييس اللغة | `maqayis` | ابن فارس (d. 395 AH) | 21710 | عبد السلام محمد هارون، دار الفكر |
+| مجمل اللغة | `mujmal` | ابن فارس (d. 395 AH) | 9252 | زهير عبد المحسن سلطان، مؤسسة الرسالة |
+| المحكم والمحيط الأعظم | `muhkam` | ابن سيده (d. 458 AH) | 9757 | عبد الحميد هنداوي، دار الكتب العلمية |
+| المفردات في غريب القرآن | `mufradat` | الراغب الأصفهاني (d. 502 AH) | 23636 | صفوان عدنان الداودي، دار القلم |
+| أساس البلاغة | `asas` | الزمخشري (d. 538 AH) | 21568 | محمد باسل عيون السود، دار الكتب العلمية |
+| النهاية في غريب الحديث والأثر | `nihaya` | ابن الأثير (d. 606 AH) | 23691 | طاهر الزاوي ومحمود الطناحي، المكتبة العلمية |
+| مختار الصحاح | `mukhtar` | زين الدين الرازي (d. 666 AH) | 23193 | يوسف الشيخ محمد، المكتبة العصرية والدار النموذجية |
+| لسان العرب | `lisan` | ابن منظور (d. 711 AH) | 1687 | دار صادر، الطبعة الثالثة |
+| المصباح المنير | `misbah` | الفيومي (d. 770 AH) | 12145 | المكتبة العلمية، بيروت |
+| القاموس المحيط | `qamus` | الفيروزآبادي (d. 817 AH) | 7283 | مكتب تحقيق التراث، مؤسسة الرسالة |
+| تاج العروس | `taj` | مرتضى الزبيدي (d. 1205 AH) | 7030 | جماعة من المختصين، وزارة الإرشاد والأنباء والمجلس الوطني للثقافة والفنون والآداب، الكويت |
+
+جمهرة اللغة is left out: it groups every order of the same letters under one heading, so it needs its own splitter.

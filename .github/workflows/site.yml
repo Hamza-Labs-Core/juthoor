@@ -1,0 +1,81 @@
+name: Site
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write # only so that build/get_data.sh can see the draft release that holds the data. A pull request from a fork gets a read-only token and can't
+
+concurrency:
+  group: juthoor-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+env:
+  WRANGLER_SEND_METRICS: "false"
+
+jobs:
+  test-and-publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: 22
+          cache: npm
+
+      # A pull request from a fork can't see the data, so only the word analysis is tested there.
+      - name: Get the data and make the site
+        id: data
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if build/get_data.sh; then
+            build/site.sh
+            echo "here=yes" >> "$GITHUB_OUTPUT"
+          elif [ "${{ github.event_name }}" = pull_request ] || [ "$(node -p "JSON.parse(require('fs').readFileSync('site.json','utf8')).open === true")" != true ]; then
+            echo "::notice::The data is not available here, so only the word analysis is tested."
+          else
+            echo "::error::The data is missing. See docs/PUBLISHING.md."; exit 1
+          fi
+
+      - run: npm ci
+      - name: Test the word analysis
+        run: node tests/run_cases.mjs
+      - name: Test the page, the API, the settings and the rate limit
+        if: steps.data.outputs.here == 'yes'
+        run: |
+          node tests/page_dom.mjs
+          node tests/page_dom.mjs 390
+          node tests/api.mjs
+          node tests/data.mjs
+          node tests/live.mjs
+
+      # Nothing goes public until "open" in site.json is true and every piece is there. Until then main stays green and says what is missing.
+      - name: Check that the site is ready to publish
+        id: ready
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          missing=""
+          [ "${{ steps.data.outputs.here }}" = yes ] || missing="$missing data(draft release)"
+          [ -n "$CLOUDFLARE_API_TOKEN" ] || missing="$missing CLOUDFLARE_API_TOKEN"
+          [ -n "$CLOUDFLARE_ACCOUNT_ID" ] || missing="$missing CLOUDFLARE_ACCOUNT_ID"
+          [ -n "$(node -p "JSON.parse(require('fs').readFileSync('site.json','utf8')).contact")" ] || missing="$missing contact(site.json)"
+          [ "$(node -p "JSON.parse(require('fs').readFileSync('site.json','utf8')).open === true")" = true ] || missing="$missing open(site.json)"
+          if [ -n "$missing" ]; then echo "::notice::Not published. Still missing:$missing. See docs/PUBLISHING.md."; else echo "yes=1" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Publish to juthoor.hamzalabs.dev
+        if: steps.ready.outputs.yes
+        uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: "4.177.0"
+          command: deploy

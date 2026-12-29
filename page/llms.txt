@@ -1,0 +1,38 @@
+# Juthoor (جذور)
+
+> An Arabic dictionary by root. It splits an Arabic word into its pieces, finds its root, and quotes classical dictionaries under that root, with volume and page. Free, read-only, no account and no key.
+
+## MCP
+
+Server address: https://juthoor.hamzalabs.dev/mcp (Streamable HTTP, no sign-in)
+
+- `look_up`: q (a word or a root), and optionally reading, book, chars
+- `check_words`: q (up to 5 words). Is each one a known word, how is it fully spelled, what are the nearest words
+- `list_books`: the dictionaries and their ids
+
+## HTTP
+
+- `GET https://juthoor.hamzalabs.dev/api/lookup?q=استقاموا`
+- `GET https://juthoor.hamzalabs.dev/api/check?q=أصتاذ`
+- `GET https://juthoor.hamzalabs.dev/api/books`
+
+Parameters of /api/lookup:
+
+- `q`: one Arabic word, with or without vowel marks, or a root with spaces between its letters (`س ق ي`). URL-encode it.
+- `reading`: a word can have several readings. The answer lists them all in `readings` and gives the entries of one. Default 0, the most common.
+- `book`: only these books, by id, separated by commas (`lisan,taj`).
+- `chars`: the longest text per entry, from 1 to 50000. Default 800. An entry that was cut has `truncated` and `full_length`.
+
+In an entry's text, `⟦14:391⟧` means that volume 14, page 391 starts there. `root_inferred` means that the book does not print the root at that entry.
+
+When the site shows the modern editors' notes, an entry that has some carries `editor_notes`: a list of `label` (the number as printed), `at` (its place in the entry's `text`, counted in UTF-16 units from 0) and `text`. Only notes inside the text you got are listed. They are the words of the modern editor of that printed edition, not of the author: never quote them as the dictionary. The entry's own `text` carries no numbers. When the notes are off, the field is absent.
+
+/api/check looks at words, not sentences: a real word in the wrong place passes, and a word that is not found is not proven wrong. Spoken words in its answers come from open lists with their own licences, some non-commercial: https://juthoor.hamzalabs.dev/data/said/ammiya-licences.txt
+
+## Limits
+
+20 requests per minute for each caller, for the API and MCP together. Past that the answer is HTTP 429 with `Retry-After`. Wait, then go on more slowly. For many words, keep what you already looked up.
+
+## Quoting
+
+Name the book, volume and page. Every answer carries `credits`; keep them with what you quote. Word splitting and roots come from automatic analysis and can be wrong. The books' own words are quoted as printed.

@@ -1,0 +1,37 @@
+// Runs only for /api/* and /mcp (run_worker_first in wrangler.jsonc). Everything else is a plain file and never reaches this code.
+import { lookup, listBooks, lexicon, BadRequest } from './api.js';
+import { checkWords } from './check.js';
+import { mcp } from './mcp.js';
+
+const OPEN = { 'access-control-allow-origin': '*', 'x-content-type-options': 'nosniff' };
+const say = (code, message, status, extra) => Response.json({ error: { code, message } }, { status, headers: extra });
+
+// One caller is one IPv4 address, or one IPv6 /64, since a single connection usually holds a whole /64.
+export function callerOf(ip) {
+  if (!ip?.includes(':')) return ip || 'unknown';
+  const [a, b = ''] = ip.toLowerCase().split('::'), x = a.split(':').filter(Boolean), y = b.split(':').filter(Boolean);
+  const full = ip.includes('::') ? [...x, ...Array(Math.max(0, 8 - x.length - y.length)).fill('0'), ...y] : x;
+  return full.slice(0, 4).map(h => h.replace(/^0+(?=.)/, '')).join(':') + '::/64';
+}
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url); let r;
+    try {
+      if (request.method === 'OPTIONS') r = new Response(null, { status: 204, headers: { 'access-control-allow-methods': 'GET, POST', 'access-control-allow-headers': 'content-type, accept, mcp-protocol-version, mcp-method, mcp-name', 'access-control-max-age': '86400' } });
+      else if (!(await env.CALLER.limit({ key: callerOf(request.headers.get('cf-connecting-ip')) })).success)
+        r = say('too_many_requests', 'Too many requests from this address. Wait a minute, then go on more slowly. The limits are in /llms.txt.', 429, { 'retry-after': '60' });
+      else if (url.pathname === '/mcp') r = await mcp(request, env);
+      else if (request.method !== 'GET' && request.method !== 'HEAD') r = say('method_not_allowed', 'Use GET.', 405, { allow: 'GET' });
+      else if (url.pathname === '/api/lookup') { const p = url.searchParams; r = Response.json(await lookup(env, { q: p.get('q'), reading: p.get('reading') ?? undefined, book: p.get('book') ?? undefined, chars: p.get('chars') ?? undefined }), { headers: { 'cache-control': 'public, max-age=86400' } }); }
+      else if (url.pathname === '/api/books') r = Response.json(listBooks(), { headers: { 'cache-control': 'public, max-age=86400' } });
+      else if (url.pathname === '/api/check') { lexicon(env); r = Response.json(await checkWords(url.searchParams.get('q')), { headers: { 'cache-control': 'public, max-age=86400' } }); }
+      else r = say('not_found', 'There is /api/lookup, /api/check and /api/books. See /llms.txt.', 404);
+    } catch (e) {
+      if (e instanceof BadRequest) r = say('bad_request', e.message, 400);
+      else { console.error(e); r = say('server_error', 'The lookup failed. Try again.', 500); }
+    }
+    r = new Response(r.body, r); for (const [k, v] of Object.entries(OPEN)) r.headers.set(k, v);
+    return r;
+  },
+};
