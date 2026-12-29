@@ -6,6 +6,9 @@ const LAND = { sau: 'sa', egy: 'eg', are: 'ae', lbn: 'lb', irq: 'iq', yem: 'ye',
 const arabic = () => voices.filter(v => /^ar(-|$)/.test(tongue(v))), pick = where => { const l = arabic(); return l.find(v => where && tongue(v) === where) || l.find(v => v.default) || l.find(v => /-(sa|001)$/.test(tongue(v))) || l[0]; };
 let turn = 0; const quiet = () => { turn++; if (S?.speaking || S?.pending) S.cancel();      // on some phones a cancel with nothing to stop swallows the next word
   if (now) { now.classList.remove('on'); const f = now.over; now = null; f?.(); } };
+const APPLE = () => /iPhone|iPad|iPod/.test(navigator.userAgent || '') || (/Mac/.test(navigator.userAgent || '') && navigator.maxTouchPoints > 1), TIP = 'إن لم تسمع شيئا فأوقف الوضع الصامت في جهازك.'; let ready = false, told = false;
+// On an iPhone the switch for silence mutes the device's voice, and a page can't see it. It must also be opened inside the touch itself, or it stays mute when it is needed a moment later
+const loud = () => { try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {} }, prime = () => { if (ready || !S || !APPLE()) return; ready = true; const u = new SpeechSynthesisUtterance(' '); u.volume = 0; S.speak(u); };
 const NONE = 'لا صوت عربي على جهازك.', UNSURE = 'ليس في قائمة جهازك صوت عربي.';
 // How to give a phone an Arabic voice. The names of the settings stand in both languages, as many phones here are set to English
 const STEPS = { android: ['أندرويد', ['افتح الإعدادات (Settings)، ثم إمكانية الوصول (Accessibility)، ثم تحويل النص إلى كلام (Text-to-speech output). وفي سامسونج: الإدارة العامة (General management)، ثم تحويل النص إلى كلام (Text-to-speech).', 'المس الترس بجانب المحرك المفضل (Preferred engine)، ثم تثبيت بيانات الصوت (Install voice data).', 'اختر العربية (Arabic) ونزلها، ثم عد إلى هنا وأعد تحميل الصفحة.']], apple: ['آيفون وآيباد', ['افتح الإعدادات (Settings)، ثم تسهيلات الاستخدام (Accessibility)، ثم Read & Speak، واسمها في الإصدارات الأقدم Spoken Content.', 'المس الأصوات (Voices)، ثم العربية (Arabic)، واختر صوتا ونزله.', 'عد إلى هنا وأعد تحميل الصفحة.']] };
@@ -18,16 +21,16 @@ export function howTo(label = 'كيف أضيفه؟') {
 }
 // says a list of pieces with a rest between them; each(i) tells which one is being said. Answers '' or why there is no sound.
 function speak(list, o = {}) {
-  const { k = 'w', b } = o; if (o.where || !made.can(list, k)) return device(list, o); quiet(); const me = turn; now = b; b.classList.add('on'); b.over = () => { made.stop(); o.over?.(); };
+  const { k = 'w', b } = o; if (o.where || !made.can(list, k)) return device(list, o); quiet(); loud(); prime(); const me = turn; now = b; b.classList.add('on'); b.over = () => { made.stop(); o.over?.(); };
   made.play(list, k, { rest: k === 's' && list.length > 1 ? 40 : o.rest, each: i => { if (me === turn) o.each?.(i); }, over: () => { if (me === turn) quiet(); },
     fail: i => { if (me !== turn) return; const why = device(list.slice(i), { ...o, each: n => o.each?.(n + i) }); if (why) { quiet(); mute(b, why); } } });
   return '';
 }
 function device(list, { where = '', rate = .9, rest = 170, each, over, mark, b }) {
   load(); const v = pick(where); if (!S) return 'هذا المتصفح لا ينطق'; if (v && list.some(t => t.includes('گ')) && tongue(v) !== 'ar-eg') return 'يحتاج إلى صوت مصري على جهازك';
-  quiet(); const me = turn; now = b; b.over = over; b.classList.add('on'); let began = 0; const blind = !v && voices.length > 0, end = why => { if (me !== turn) return; quiet(); if (why) mute(b, why); };
+  quiet(); loud(); ready = true; const me = turn; now = b; b.over = over; b.classList.add('on'); if (APPLE() && !told) { told = true; setTimeout(() => { if (!b.closest('.sounds')?.nextElementSibling?.matches('.mute') && !b.nextElementSibling?.matches('.mute')) { mute(b, TIP); setTimeout(() => { const n = (b.closest('.sounds') || b).nextElementSibling; if (n?.textContent === TIP) n.remove(); }, 9000); } }, 600); } let began = 0; const blind = !v && voices.length > 0, end = why => { if (me !== turn) return; quiet(); if (why) mute(b, why); };
   const next = i => { if (me !== turn) return; if (i >= list.length) return end(blind ? UNSURE : ''); const u = new SpeechSynthesisUtterance(alone(list[i]).replace(/گ/g, 'ج').replace(/چ/g, 'تش')); u.lang = v?.lang || 'ar-SA'; if (v) u.voice = v; u.rate = Array.isArray(rate) ? rate[i] : rate; let done = false; u.onstart = () => { began ||= Date.now(); if (me === turn) each?.(i); }; u.onboundary = x => { if (me === turn && x.name !== 'sentence') mark?.(x.charIndex); }; u.onend = () => { if (done) return; done = true; if (blind && Date.now() - (began || Date.now()) < 160) return end(NONE); if (i + 1 >= list.length) next(i + 1); else setTimeout(() => next(i + 1), rest); }; u.onerror = x => { if (!/interrupted|canceled/.test(x.error)) end(!v || /language|voice/.test(x.error) ? NONE : 'تعذر تشغيل الصوت على جهازك'); }; S.resume?.(); S.speak(u); speak.last = u; };   // the last one is kept, or some browsers drop it before it ends
-  next(0); setTimeout(() => { if (!began && me === turn) end(NONE); }, 7000); return '';
+  next(0); setTimeout(() => { if (!began && me === turn) end(NONE); }, 5000); return '';
 }
 function mute(b, t) { const at = b.closest('.sounds') || b; if (at.nextElementSibling?.classList.contains('mute')) at.nextElementSibling.remove(); if (!t) return; const n = document.createElement('small'); n.className = 'mute'; n.textContent = t; n.setAttribute('role', 'status'); if (t === NONE || t === UNSURE) n.append(' ', howTo()); at.after(n); }
 const make = (cls, label, html) => { const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.ariaLabel = b.title = label; b.innerHTML = html; return b; };

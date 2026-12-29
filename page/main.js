@@ -8,6 +8,7 @@ import { land, grow, plain, grown, growing, forget, clear, hurry, earth, stretch
 import * as T from './trail.js';
 import { titleOf, sounds } from './lib/names.js';
 import { explain } from './lib/sarf.js';
+import { ink } from './ink.js';
 import * as Touch from './touch.js';
 const $ = i => document.getElementById(i), html = document.documentElement, ZWJ = '\u200d', still = () => matchMedia('(prefers-reduced-motion: reduce)').matches, dark = () => html.dataset.theme === 'dark';
 const SOIL = { day: ['#3a281d', '#5a3a26', '#86502d', '#b0723a', '#c4894a', '#b5683c', '#a2523a', '#c39a72', '#c2a27a', '#a58560', '#7d6045', '#5a4230'], night: ['#170f0b', '#231610', '#321e13', '#422a17', '#4a321c', '#472616', '#401f17', '#463628', '#4a3a2b', '#3d2f24', '#2d221a', '#1e1611'] };
@@ -23,8 +24,14 @@ function spell(small, W, most) {
   const bits = parts.map(p => { if (model.a?.asRoot) return p.t; let t = ''; for (let k = p.from; k < p.from + p.n; k++) { const l = L[k], a = L[k - 1], n = L[k + 1]; t += (a && !lone(a.t[0]) && l.t[0] !== 'ء' && k === p.from ? ZWJ : '') + l.t + (n && !lone(l.t[0]) && n.t[0] !== 'ء' && k === p.from + p.n - 1 ? ZWJ : ''); } return t; }), sum = bits.reduce((s, t) => s + width('100px Rakkas', t), 0) + (model.a?.asRoot ? 50 * (bits.length - 1) : 0), size = Math.min(W * (small ? .88 : .9) / sum * 100, most || (small ? 108 : 184)); h.style.fontSize = size.toFixed(1) + 'px'; wordW = sum * size / 100;
   parts.forEach((p, i) => { const s = el('span', p.kind, bits[i]); s.dataset.p = p.lead ?? p.id; if (p.say && (p.lead ?? p.id) === p.id) { s.tabIndex = 0; s.setAttribute('role', 'button'); s.ariaLabel = p.whole ? `الجذر ${p.whole}` : `${p.t}، ${p.title}`; } h.append(s); });
   // Some browsers set each part alone and lose the closeness of neighbouring letters: bring the parts back to where the whole word has them
-  if (model.a?.asRoot) return; const all = bits.join(''), whole = width('100px Rakkas', all), box = document.createRange(); box.selectNodeContents(h); const real = box.getBoundingClientRect?.().width || 0; if (!real || real < whole * size / 100 * 1.015) return;
-  let run = ''; bits.forEach((t, i) => { const gap = width('100px Rakkas', run + t) - width('100px Rakkas', run) - width('100px Rakkas', t); run += t; if (i && Math.abs(gap) > .8) h.children[i].style.marginInlineStart = (gap / 100).toFixed(3) + 'em'; });
+  if (model.a?.asRoot) return; asOne(h, L, size); const all = bits.join(''), sure = width('100px Rakkas', all), box = document.createRange(); box.selectNodeContents(h); const real = box.getBoundingClientRect?.().width || 0; if (!real || real < sure * size / 100 * 1.015) return;
+  let run = ''; bits.forEach((t, i) => { const gap = width('100px Rakkas', run + t) - width('100px Rakkas', run) - width('100px Rakkas', t); run += t; if (i && Math.abs(gap) > .8) h.querySelectorAll('[data-p]')[i].style.marginInlineStart = (gap / 100).toFixed(3) + 'em'; });
+}
+// The letters keep their joins only when the word is written as one, so it is drawn whole over its parts (ink.js). The parts stay under it, unseen, to be touched and read aloud
+function asOne(h, L, size) {
+  h.classList.remove('inked'); let to = 0; const ends = parts.map(p => { for (let k = p.from; k < p.from + p.n; k++) to += L[k].t.length; const k = p.from + p.n - 1, n = L[k + 1]; return { to, joined: !!n && !lone(L[k].t[0]) && n.t[0] !== 'ء' }; }), spans = [...h.children]; if (!spans.length || parts.some((p, i) => p.from !== (i ? parts[i - 1].from + parts[i - 1].n : 0))) return;
+  let r = null; try { r = ink(L.map(l => l.t).join(''), ends.map((e, i) => ({ ...e, color: getComputedStyle(spans[i]).color })), size, Math.min(devicePixelRatio || 1, 3)); } catch (e) { console.warn('ink', e); } if (!r) return;
+  const box = el('span', 'inkbox'), foot = el('i'); box.append(foot, ...spans); h.append(box); r.canvas.style.cssText = `width:${r.w}px;height:${r.h}px;margin-left:${-r.w / 2}px;top:${(foot.offsetTop + foot.offsetHeight - r.up).toFixed(1)}px`; r.canvas.ariaHidden = 'true'; box.append(r.canvas); h.classList.add('inked');
 }
 const pick = id => { T.keep({ part: id }); mark(id); };
 function mark(id) { for (const n of document.querySelectorAll('[data-p]')) { const on = +n.dataset.p === id; n.classList.toggle('on', on); if (n.matches('[role=button],button')) n.ariaPressed = String(on); } tell(id); }
