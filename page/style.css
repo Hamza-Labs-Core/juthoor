@@ -113,6 +113,7 @@ dialog{border:0;padding:0;margin:0;width:100vw;max-width:none;height:100dvh;max-
 .sheet::before{content:"";position:absolute;inset:-3px;border:1.5px solid var(--inkk);outline:1px solid var(--inkk);outline-offset:-4px;opacity:.55;pointer-events:none}
 .sheet p{font-weight:600}.sheet.silver{--rim:url(hadith-edge.webp);--dye:#163b32;--leaf:url(silver.webp);--inkk:#e3e9ed;--hot:#ffd98a;background-image:url(hadith.webp)}.sheet.plain{--rim:url(edge-day.webp);--dye:#efdfb6;--inkk:#29180a;--hot:#7f260c;background-image:url(parchment-day.webp)}
 .sheet:not(.plain)>p:first-child{background:var(--leaf) 0 0/256px;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}.finds .sheet mark,.pane .sheet mark,.sheet mark{background:none;color:var(--hot);-webkit-text-fill-color:var(--hot)}
+.basmala{display:block;font-size:.82em;text-align:center}
 .cited{color:#e9d3a6}
 @supports not ((background-clip:text) or (-webkit-background-clip:text)){.sheet>p:first-child{background:none!important;-webkit-text-fill-color:currentColor!important}}
 /* above the ground: one leaf at a time, hung in a wooden stand that is set in the grass */
