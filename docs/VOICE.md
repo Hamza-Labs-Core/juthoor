@@ -2,7 +2,7 @@
 
 A word is asked for. If its sound is kept, it plays. If not, Hamsa makes it once and it is kept for everyone after. When there is no sound, the reader's own device speaks, as before.
 
-**It is off.** `voice.on` in `site.json` is `false`, and there is no key yet.
+**It is on, on Hamsa's free credit alone.** No payment was agreed. `total_sounds` stops it well before the credit ends, and from then on the device speaks the words that are not kept.
 
 **The voice is Idrees**, picked on 29 December 2026 by Juthoor's owner, who heard the voices on Hamsa's page for formal Arabic. Adnan was ruled out: he doesn't read the harakat. Don't go back to him, and listen for this first in any other voice.
 
@@ -12,6 +12,7 @@ A word is asked for. If its sound is kept, it plays. If not, Hamsa makes it once
 |---|---|
 | `on` | `false` takes every made sound off the site at the next publish, and the device speaks. A browser that already has a sound may play it for one more day |
 | `maker`, `model`, `voice`, `version` | who speaks. `hamsa` + `realtime` + `Salem` or `Tamim`, or `hamsa` + `jobs` + a voice's ID or name for the others. A name (`Idrees`) is looked up once in Hamsa's list of voices, only among those of formal Arabic. If it fits none or more than one, nothing is made: put the ID there instead. A new voice makes its own sounds; the old ones stay kept, so going back costs nothing |
+| `total_sounds` | how many new sounds may ever be made, all months together, what failed included. The free credit is given once, so this never starts again. Raise it only when there is new credit |
 | `month_sounds` | how many new sounds may be made in a month. Other forms of a word (فَأَسْقَيْنَاكُمُوهُ) get at most half |
 | `ahead_sounds` | how many of the words made ahead of time, in a month. 0 is none |
 | `megabytes` | when the store is this full, nothing new is made |
@@ -40,6 +41,8 @@ node build/voice_ahead.mjs .data/voice-words.txt --sounds 1000      makes the mo
 
 ## What Hamsa costs (read 29 December 2026)
 
+**Measured on 29 December 2026** with `build/voice_trial.mjs`, ten words of Idrees: 0.018 to 0.041 credits each, 0.026 on average, which is 2 credits a minute of sound with no rounding, as Hamsa's answers state it. Its Billing page was not seen. If every sound were rounded up to a second they would be 0.04 on average. The free credit is 50, so `total_sounds` 1000 uses 26 to 40 of it.
+
 Realtime is 3 credits a minute, jobs 2. Another company's measurements say each call is rounded up to a whole second: 0.28 s cost 0.05 credits. Hamsa's own pages don't say how a short sound is rounded. So a word costs 0.05 credits, or 0.10 when it is longer than a second. `GET ?state` gives the seconds, to compare with Hamsa's Billing.
 
 | | Credits |
@@ -52,6 +55,6 @@ At 75 a minute all the words take about 25 hours.
 
 ## Not checked
 
-**Idrees through the API.** Hamsa's documents say that its list of voices holds every voice a key can use, its whole library included, and that `jobs` takes any of them by ID. The page where Idrees was heard says that it uses the same model as the API. But no document names Idrees or gives his ID, and `realtime` has only Salem and Tamim for formal Arabic, so he can only be asked for through `jobs`. With the key, before switching on: see that the list has one Idrees with the language `ar`, and hear a few words of his with harakat (عِلْم, عَلَم, عَلَّم) beside the page.
+**Idrees through the API.** Hamsa's documents say that its list of voices holds every voice a key can use, its whole library included, and that `jobs` takes any of them by ID. The page where Idrees was heard says that it uses the same model as the API. But no document names Idrees or gives his ID, and `realtime` has only Salem and Tamim for formal Arabic, so he can only be asked for through `jobs`. With the key the list was read: it has one Idrees with the language `ar`, and ten words of his were made without an error. Hear a few with harakat (عِلْم, عَلَم, عَلَّم) beside the page.
 
-No real sound was made: the tests use a stand-in. Whether it says each vowel right has to be heard. The first real call may answer in a form its documents don't show; `sound()` in `worker/voice-makers.js` takes a wave, bare samples or MP3 and refuses the rest.
+The tests use a stand-in. Whether it says each vowel right has to be heard. The first real call may answer in a form its documents don't show; `sound()` in `worker/voice-makers.js` takes a wave, bare samples or MP3 and refuses the rest.

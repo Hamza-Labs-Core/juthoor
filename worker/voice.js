@@ -32,6 +32,7 @@ export class Voices {
     const now = Date.now(), m = month(), n = length(text), maker = MAKERS[v.maker], key = maker && this.env[maker.secret];
     if (!key) return 'off'; if (now < this.rest) return 'down'; if (this.one('SELECT until FROM trouble WHERE name = ?', name)?.until > now) return 'down'; if (this.full(v.megabytes)) return 'full';
     const used = w => this.one('SELECT sum(asked) n FROM spent WHERE month = ? AND what IN (SELECT value FROM json_each(?))', m, JSON.stringify(w)).n || 0;
+    if (this.one('SELECT sum(asked) n FROM spent').n >= v.total_sounds) return 'cap';        // the credit was given once, so this sum never starts again
     if (what === 'ahead' ? used(['ahead']) >= v.ahead_sounds : used(['word', 'form']) >= v.month_sounds || (what === 'form' && used(['form']) >= v.month_sounds / 2)) return 'cap';
     // counted before the company is asked, so many at once can't go over the cap. What fails stays counted, because the company may have charged for it
     this.sql.exec('INSERT INTO spent VALUES (?, ?, 1, 0, 0, ?) ON CONFLICT DO UPDATE SET asked = asked + 1, characters = characters + excluded.characters', m, what, n);
@@ -64,7 +65,7 @@ export function piece(body, type, range) {
   return new Response(body.slice(from, to + 1), { status: 206, headers: { ...h, 'content-range': `bytes ${from}-${to}/${size}` } });
 }
 // the settings of site.json, and what a wrongly said word should be given as, or that it should be left to the device
-const ready = s => { const v = s.voice; return v?.on ? { month_sounds: 0, ahead_sounds: 0, megabytes: 900, say: {}, leave: [], ...v } : null; };
+const ready = s => { const v = s.voice; return v?.on ? { month_sounds: 0, ahead_sounds: 0, total_sounds: 0, megabytes: 900, say: {}, leave: [], ...v } : null; };
 const given = (v, text) => v.leave.some(w => wordText(w) === text) ? '' : Object.entries(v.say).find(([w]) => wordText(w) === text)?.[1] || text;
 
 // GET /api/voice?w=word or ?s=syllable. forms(word) -> the vowelled spellings that the word analysis knows for these letters
