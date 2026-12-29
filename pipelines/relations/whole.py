@@ -18,6 +18,7 @@ NOTHEAD=set(w.translate(F) for w in 'وقال قال وقوله قوله وقو�
 SAY=set(w.translate(F) for w in 'ويقال يقال وتقول تقول وقولهم قولهم وقوله قوله'.split())
 STOPS=re.compile(r'(?<!\.)\.(?!\.)|[؛؟!]'); words=lambda t:[re.sub('^[وف]?(?:ال)?','',w.translate(F)) for w in TOK.findall(DIA.sub('',t)) if len(w)>2]
 VOW=re.compile(r'بال(?:فتح|ضم|كسر|تحريك|تشديد|مد|قصر|هاء)|محركة|مثلثة|كسحاب|كغراب|ككتاب|كصبور|كأمير')
+SITE=re.compile(r'[(و]*[ء-ي]+[)،:( ]+(?:[^:.؛]{0,22}: ?)?\(?(?:اسم )?(?:ع|د|ة|ماء|ماءة|موضع|جبل|جبلان|قرية|بلد|بلدة|واد|حصن|ناحية|مدينة|محلة|رجل|قبيلة|بطن|فرس)(?: ?\(|[ :،.)])')        # a place or a man of that name: after what the word means
 NAME=re.compile('(?:ا?بن|ابنه|بنت|ابو|ابي|ابا|بنو|بني)$')
 def inside(s,a):
     "is a between a bracket and its close?"
@@ -151,7 +152,8 @@ def root_(a):
         if len(o)>1: m['o']=o
         if ks: m['k']=ks[:12]
         frag=u['o']<2 or not (':' in t[:80] or ' أي' in t[:90] or 'أَي' in t[:90])
-        R.append(((-len({p[0] for p in r})-(2.5 if u['f']==0 and u['b']!=3 else 0)+(1.5 if u['o']==0 else .9 if frag else 0),len(t)>1500,min(u['g'])),m,u['g'],{g for k in kids for g in U[k]['g']},u['o']))
+        b0=DIA.sub('',t[:120])
+        R.append(((-len({p[0] for p in r})-(2.5 if u['f']==0 and u['b']!=3 else 0)-(4.5 if re.match(r'\(?ال',b0) else 0)+(5 if SITE.match(b0) else 0)+(1.5 if u['o']==0 else .9 if frag else 0),len(t)>1500,min(u['g'])),m,u['g'],{g for k in kids for g in U[k]['g']},u['o']))
     R.sort(key=lambda x:x[0]); 
     for i,x in enumerate(R):
         for g in x[2]: new.setdefault(g,i)
