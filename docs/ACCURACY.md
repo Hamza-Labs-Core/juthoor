@@ -40,6 +40,7 @@ For each of the 28,001 notes on the site's entries, the words around its place w
 
 - **Readings:** ordered by how common a word is, not by the sentence.
 - **Old words:** the lexicon covers modern standard Arabic. Rare old words may get a guess, marked as one, or nothing. Examples that still fail: الخبائث، وربائبكم، فليستعفف، ينزغنك.
+- **Damage in the electronic copy:** in Shamela's file of تاج العروس the space after the blessing on the Prophet was lost in 332 places, the blessing stood in place of a letter in 6, and an alif was added after the name الله in 573 (3 more in تهذيب اللغة). `build/mend.py` puts these right when the site is made and prints its counts. It changes nothing that a printed book says: where two books spell a word differently, both spellings stay.
 - **Inferred roots:** 189 entries of القاموس المحيط have a root worked out from their place in the book without a second source agreeing. They are marked on the page, as are corrected headings in المحكم.
 - **Headings lost inside the entry before:** ابريسم، يبن، جعه and يبا in لسان العرب، ضيا in مجمل اللغة، زنى in مقاييس اللغة.
 - **Page turns:** 78 notes of المفردات and لسان العرب stand one page later than the text says, because the page turn was on a line that is left out, such as the number of a verse.

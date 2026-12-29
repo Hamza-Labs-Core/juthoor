@@ -75,6 +75,7 @@ jobs:
           node tests/api.mjs
           node tests/sarf.mjs
           node tests/data.mjs
+          python3 tests/mended.py page/data
           node tests/live.mjs
           node tests/reports.mjs
           node tests/voice.mjs
