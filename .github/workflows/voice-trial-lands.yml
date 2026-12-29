@@ -1,0 +1,24 @@
+name: Voice trial, countries
+# Nine words of three countries on the free credit at Hamsa: may this key use such voices? It publishes nothing and keeps no sound. Runs by hand, or when its script changes on main; never for a pull request
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [build/voice_trial_lands.mjs]
+permissions:
+  contents: read
+jobs:
+  trial:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: 22
+      - run: node build/voice_trial_lands.mjs
+        env:
+          HAMSA_API_KEY: ${{ secrets.HAMSA_API_KEY }}

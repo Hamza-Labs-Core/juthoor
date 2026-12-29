@@ -22,7 +22,7 @@ export const spokenInfo = async () => spoken ??= await get(DIR + 'ammiya.json');
 const card = async (d, k) => { const m = await spokenInfo(); return less(k, m[d][0]) < 0 ? undefined : (await get(`${DIR}a${d}-${pad(find(m[d], k, less), 3)}.json`))[k]; };
 export const spokenRoot = k => card('r', k).then(l => l || []);
 const MAP = { أ: 'ا', إ: 'ا', آ: 'ا', ٱ: 'ا', ى: 'ي', ة: 'ه', ؤ: 'و', ئ: 'ي', ء: '', گ: 'ك', ڭ: 'ك', ݣ: 'ك', ڴ: 'ك', ک: 'ك', ڨ: 'ق', ڤ: 'ف', چ: 'ج', ژ: 'ج', پ: 'ب', ی: 'ي', ە: 'ه', ہ: 'ه' };
-const key = s => [...s.replace(/[\u0610-\u061a\u064b-\u065f\u0670\u06d6-\u06ed\u0640\u200b-\u200f\u2066-\u2069\ufeff]/g, '')].map(c => c in MAP ? MAP[c] : c).join('').replace(/[^ا-ي ]/g, '').replace(/(.)\1\1+/g, '$1').replace(/ +/g, ' ').trim();   // the same as in juthoor-ammiya
+export const key = s => [...s.replace(/[\u0610-\u061a\u064b-\u065f\u0670\u06d6-\u06ed\u0640\u200b-\u200f\u2066-\u2069\ufeff]/g, '')].map(c => c in MAP ? MAP[c] : c).join('').replace(/[^ا-ي ]/g, '').replace(/(.)\1\1+/g, '$1').replace(/ +/g, ' ').trim();   // the same as in juthoor-ammiya
 // A word in any spoken spelling: its cards, and the root they stand under when there is one
 export async function spokenWord(w) { const k = key(w), out = []; if (k.length < 2) return out; for (const [at, n] of await card('i', k) || []) { const l = at[0] === '~' ? await card('w', at.slice(1)) : await card('r', at); if (l?.[n]) out.push({ ...l[n], under: at[0] === '~' ? '' : at }); } return out; }
 

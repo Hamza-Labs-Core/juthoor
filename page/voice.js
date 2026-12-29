@@ -20,10 +20,15 @@ export function howTo(label = 'كيف أضيفه؟') {
   }; return b;
 }
 // says a list of pieces with a rest between them; each(i) tells which one is being said. Answers '' or why there is no sound.
+// tell: for a country's own word { land, text, rec }: whose voice, what it is given, and a speaker's recording, which comes first. The standard voice is never put in their place where the device can take that country's own
 function speak(list, o = {}) {
-  const { k = 'w', b } = o; if (o.where || !made.can(list, k)) return device(list, o); quiet(); loud(); prime(); const me = turn; now = b; b.classList.add('on'); b.over = () => { made.stop(); o.over?.(); };
-  made.play(list, k, { rest: k === 's' && list.length > 1 ? 40 : o.rest, each: i => { if (me === turn) o.each?.(i); }, over: () => { if (me === turn) quiet(); },
-    fail: i => { if (me !== turn) return; const why = device(list.slice(i), { ...o, each: n => o.each?.(n + i) }); if (why) { quiet(); mute(b, why); } } });
+  const T = o.tell || {}, c = T.land && made.can([T.text], 'w', T.land) ? T.land : '', from = T.rec && made.landed() ? wiki(T.rec) : ''; if (c || from) return ours(c ? [T.text] : list, list, o, { land: c, from, only: !c && !!o.where });
+  const { k = 'w', b } = o; if (o.where || !made.can(list, k)) return device(list, o); return ours(list, list, o, {});
+}
+function ours(list, shown, o, how) {
+  const { k = 'w', b } = o; quiet(); loud(); prime(); const me = turn; now = b; b.classList.add('on'); b.over = () => { made.stop(); o.over?.(); };
+  made.play(list, k, { ...how, rest: k === 's' && list.length > 1 ? 40 : o.rest, each: i => { if (me === turn) o.each?.(i); }, over: () => { if (me === turn) quiet(); },
+    fail: i => { if (me !== turn) return; const why = device(shown.slice(i), { ...o, each: n => o.each?.(n + i) }); if (why) { quiet(); mute(b, why); } } });
   return '';
 }
 function device(list, { where = '', rate = .9, rest = 170, each, over, mark, b }) {
@@ -34,9 +39,9 @@ function device(list, { where = '', rate = .9, rest = 170, each, over, mark, b }
 }
 function mute(b, t) { const at = b.closest('.sounds') || b; if (at.nextElementSibling?.classList.contains('mute')) at.nextElementSibling.remove(); if (!t) return; const n = document.createElement('small'); n.className = 'mute'; n.textContent = t; n.setAttribute('role', 'status'); if (t === NONE || t === UNSURE) n.append(' ', howTo()); at.after(n); }
 const make = (cls, label, html) => { const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.ariaLabel = b.title = label; b.innerHTML = html; return b; };
-export function player(text, label, where) {
+export function player(text, label, where, tell) {
   const b = make('play', 'استمع: ' + label, '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="go" d="M8 5.2v13.6L19 12z"/><path class="halt" d="M7 6h4v12H7zM13 6h4v12h-4z"/></svg>');
-  b.onclick = e => { e.stopPropagation(); mute(b); if (now === b) return quiet(); mute(b, speak([text], { where, b })); }; return b;
+  b.onclick = e => { e.stopPropagation(); mute(b); if (now === b) return quiet(); mute(b, speak([text], { where, b, tell })); }; return b;
 }
 // The word whole, and beside it a button that opens it into its parts. Each part can be heard alone; the button says them one after another in one breath.
 // the parts in one breath, hardly slower than the word itself; each lights up as the voice reaches it
@@ -53,9 +58,10 @@ export function parted(word, s, label) {
   out.append(b); return out;
 }
 // A speaker's own recording, on Wikimedia. a: [place, file, speaker, licence, folder]
-const file = f => encodeURIComponent(f.replace(/ /g, '_'));
-export function recording([, f, who, licence, dir], place) {
+const file = f => encodeURIComponent(f.replace(/ /g, '_')), wiki = ([, f, , , dir]) => `https://upload.wikimedia.org/wikipedia/commons/${dir[0]}/${dir}/${file(f)}`;
+export function recording(rec, place) {
+  const [, f, who, licence] = rec;
   const out = document.createElement('span'), b = make('voice', `تسجيل بصوت ${who}، ${place}`, `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM6 11v1a6 6 0 0 0 12 0v-1M12 18v3"/></svg><span></span>`), c = document.createElement('a'); let au; b.lastChild.textContent = `تسجيل، ${place}`; c.href = 'https://commons.wikimedia.org/wiki/File:' + file(f); c.target = '_blank'; c.rel = 'noopener'; c.textContent = `${who}، ${licence}`; c.dir = 'auto';
-  b.onclick = e => { e.stopPropagation(); mute(b); if (now === b) return quiet(); quiet(); const me = turn, fail = () => { if (me !== turn) return; quiet(); mute(b, 'تعذر تشغيل التسجيل هنا'); }; now = b; b.classList.add('on'); au = new Audio(`https://upload.wikimedia.org/wikipedia/commons/${dir[0]}/${dir}/${file(f)}`); b.over = () => au.pause(); au.onended = () => { if (me === turn) quiet(); }; au.onerror = fail; au.play()?.catch?.(fail); };
+  b.onclick = e => { e.stopPropagation(); mute(b); if (now === b) return quiet(); quiet(); const me = turn, fail = () => { if (me !== turn) return; quiet(); mute(b, 'تعذر تشغيل التسجيل هنا'); }; now = b; b.classList.add('on'); au = new Audio(wiki(rec)); b.over = () => au.pause(); au.onended = () => { if (me === turn) quiet(); }; au.onerror = fail; au.play()?.catch?.(fail); };
   out.className = 'by'; out.append(b, c); return out;
 }

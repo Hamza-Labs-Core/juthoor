@@ -2,17 +2,19 @@
 // Keys are Worker secrets and are never written in a file. call(path, init) asks the company; it answers with a Response, or a bare status when it said no.
 const json = (headers, body) => ({ method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body) }), rest = ms => new Promise(r => setTimeout(r, ms));
 const ID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i, ids = new Map();        // ids: a voice's name -> its ID at Hamsa, asked for once and kept while the program runs
+// the language that Hamsa's list writes beside a country's voice
+export const TONGUE = { pls: 'ar-PS', egy: 'ar-EG', syr: 'ar-SY', irq: 'ar-IQ', jor: 'ar-JO', leb: 'ar-LB', ksa: 'ar-SA', uae: 'ar-AE', bah: 'ar-BH', qat: 'ar-QA', kuw: 'ar-KW', oma: 'ar-OM' };
 export const MAKERS = {
-  // Hamsa. model "realtime": voice is a name, Salem or Tamim, and the sound comes in the answer. 3 credits a minute.
-  // model "jobs": every other voice. voice is its ID, or the name of a voice of formal Arabic, whose ID is looked up in Hamsa's list. The answer is a link that is ready at once or a few seconds later. 2 credits a minute.
+  // Hamsa. v.land: the country whose voice is asked for, or nothing for formal Arabic. model "realtime": voice is a name, Salem or Tamim for formal Arabic, and the sound comes in the answer. 3 credits a minute.
+  // model "jobs": every other voice. voice is its ID, or its name, whose ID is looked up in Hamsa's list among the voices of that country, or of formal Arabic. The answer is a link that is ready at once or a few seconds later. 2 credits a minute.
   hamsa: { secret: 'HAMSA_API_KEY', at: 'https://api.tryhamsa.com', async make(v, text, key, call) {
     const headers = { authorization: `Token ${key}` };
-    if (v.model === 'realtime') return call('/v1/realtime/tts', json(headers, { text, speaker: v.voice, dialect: 'msa', languageId: 'ar', sampleRate: '16k' }));
-    let voiceId = ID.test(v.voice) ? v.voice : ids.get(v.voice);
+    if (v.model === 'realtime') return call('/v1/realtime/tts', json(headers, { text, speaker: v.voice, dialect: v.land || 'msa', languageId: 'ar', sampleRate: '16k' }));
+    const tongue = v.land ? TONGUE[v.land] : 'ar', who = `${tongue} ${v.voice}`; let voiceId = ID.test(v.voice) ? v.voice : ids.get(who);
     if (!voiceId) {
-      const l = await call('/v2/tts/voices/catalog?language=ar', { headers }); if (!l.ok) return l;
-      const same = ((await l.json()).voices || []).filter(x => x.language === 'ar' && x.name?.trim().toLowerCase() === v.voice.toLowerCase()); if (same.length !== 1 || !ID.test(same[0].id)) { console.error('voice: the name fits', same.length, 'voices'); return { ok: false, status: 404 }; }       // none, or more than one: never a guess
-      ids.set(v.voice, voiceId = same[0].id);
+      const l = await call('/v2/tts/voices/catalog?language=' + tongue, { headers }); if (!l.ok) return l;
+      const same = ((await l.json()).voices || []).filter(x => x.language === tongue && x.name?.trim().toLowerCase() === v.voice.toLowerCase()); if (same.length !== 1 || !ID.test(same[0].id)) { console.error('voice: the name fits', same.length, 'voices'); return { ok: false, status: 404 }; }       // none, or more than one: never a guess
+      ids.set(who, voiceId = same[0].id);
     }
     let r = await call('/v1/jobs/text-to-speech', json(headers, { voiceId, text })); if (!r.ok) return r; let d = (await r.json()).data; const id = d?.id;
     for (let i = 0; d && d.status === 'PENDING' && i < 9; i++) { await rest(400 + i * 300); r = await call('/v1/jobs?jobId=' + encodeURIComponent(id), { headers }); if (!r.ok) return r; d = (await r.json()).data; d = d?.data?.status ? d.data : d; }

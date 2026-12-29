@@ -30,4 +30,19 @@ export const partText = s => { const t = String(s ?? '').normalize('NFC'); if (!
 const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
 export const digest = async t => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)));
 // A new voice, a new version or a corrected spelling gives a new name, so an old sound is never taken for a new one
-export const nameOf = (v, text) => digest([v.maker, v.model, v.voice, v.version, text].join('\n'));
+export const nameOf = (v, text) => digest([v.maker, v.model, v.voice, v.version, text, ...(v.land ? [v.land] : [])].join('\n'));
+
+// A country's own words, read in that country's voice. The company's code for each country, and ours in the spoken data (EG-cairo stands under EG)
+export const LANDS = { egy: 'EG', pls: 'PS', jor: 'JO', syr: 'SY', leb: 'LB', irq: 'IQ', ksa: 'SA', uae: 'AE', bah: 'BH', qat: 'QA', kuw: 'KW', oma: 'OM' };
+// Where a source names only a region, a voice from that region reads it. The page still shows the region, never a country
+const CODE = Object.fromEntries(Object.entries(LANDS).map(([c, p]) => [p, c])), REGION = { LEV: 'pls', 'LEV-S': 'pls', 'LEV-N': 'syr', GULF: 'uae' };
+// every country of these places that can have a voice, the first named first
+export const landsOf = at => { const l = at.map(p => CODE[p.split('-')[0]]).filter(Boolean); return [...new Set(l.length ? l : at.map(p => REGION[p]).filter(Boolean))]; };
+// What the voice is given for a spoken word or a short phrase. The g of Cairo is written ج there, and in Iraq and the Gulf ق. Elsewhere nothing writes it surely, so the device reads that word. '' when it can't be given
+export function landText(c, t) {
+  if (!Object.hasOwn(LANDS, c)) return ''; let s = String(t ?? '').normalize('NFC').replace(/[\u0640\u200b-\u200f]/g, '').replace(/ٱ/g, 'ا').replace(/\s+/g, ' ').trim();
+  if (/[گڨ]/.test(s)) { const g = c === 'egy' ? 'ج' : /pls|jor|syr|leb/.test(c) ? '' : 'ق'; if (!g) return ''; s = s.replace(/[گڨ]/g, g); } s = s.replace(/چ/g, 'تش').replace(/پ/g, 'ب').replace(/ڤ/g, 'ف').replace(/\u0652(?= |$)/g, '');
+  // a hamza written alone, as the page writes a sound it was given in Latin letters, sits on the letter that the usual spelling gives it: بَءَى as بَأَى
+  s = s.replace(/([\u0621-\u064a])(\u0651?)([\u064e-\u0650]?)(\u0652?)ء(\u0651?)([\u064e-\u0650]?)(?=([\u0621-\u064a])?)/g, (all, p, d, v, o, d2, w, n) => { if (!n && !v) return all; const b = v + (n ? w : ''), seat = b.includes('\u0650') ? 'ئ' : b.includes('\u064f') ? 'ؤ' : b.includes('\u064e') && !(/[اوي]/.test(p) && !v) && !(n === 'ا' && w) ? 'أ' : ''; return seat ? p + d + v + o + seat + d2 + w : all; });
+  return /^[\u0621-\u063a\u0641-\u064a][\u0621-\u063a\u0641-\u0652\u0670 ]*$/.test(s) && s.length <= 48 && s.replace(/[\u064b-\u0652\u0670 ]/g, '').length > 1 ? s : '';
+}

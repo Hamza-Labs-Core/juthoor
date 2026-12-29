@@ -80,6 +80,7 @@ jobs:
           node tests/reports.mjs
           node tests/voice.mjs
           node tests/voice_page.mjs
+          node tests/lands_page.mjs
 
       # Nothing goes public until "open" in site.json is true and every piece is there. Until then main stays green and says what is missing.
       - name: Check that the site is ready to publish

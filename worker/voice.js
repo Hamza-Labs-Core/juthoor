@@ -1,6 +1,6 @@
 // The site's own voice. A word is asked for: if its sound is kept, it is played; if not, the company makes it once and it is kept for everyone after.
 // The sounds and the count of what was spent are in one database (a Durable Object). See docs/VOICE.md.
-import { wordText, partText, atRest, nameOf, digest } from '../page/voice-text.js';
+import { wordText, partText, atRest, nameOf, digest, landText, LANDS } from '../page/voice-text.js';
 import { MAKERS, sound as check } from './voice-makers.js';
 const MIN = 60e3, no = (why, status, extra) => Response.json({ why }, { status, headers: { 'cache-control': 'no-store', ...extra } }), month = () => new Date().toISOString().slice(0, 7), length = t => [...t].length;
 
@@ -27,13 +27,14 @@ export class Voices {
   sound(name) { const r = this.one('SELECT type, audio FROM sounds WHERE name = ?', name); return r && new Response(r.audio, { headers: { 'content-type': r.type } }); }
   keep(name, text, voice, type, audio) { this.sql.exec('INSERT OR REPLACE INTO sounds VALUES (?, ?, ?, ?, ?, ?)', name, text, voice, type, audio, Date.now()); this.sql.exec('DELETE FROM trouble WHERE name = ?', name); }
   full(megabytes) { return this.sql.databaseSize > megabytes * 1e6; }
-  // answers '' when the sound is made and kept, or why not. what: 'word' for a word of the lists, 'form' for another form of a known word, 'ahead' for the words made ahead
+  // answers '' when the sound is made and kept, or why not. what: 'word' for a word of the lists, 'form' for another form of a known word, 'land' for a country's own word, 'ahead' for the words made ahead
   async make({ name, text, what, v }) {
     const now = Date.now(), m = month(), n = length(text), maker = MAKERS[v.maker], key = maker && this.env[maker.secret];
-    if (!key) return 'off'; if (now < this.rest) return 'down'; if (this.one('SELECT until FROM trouble WHERE name = ?', name)?.until > now) return 'down'; if (this.full(v.megabytes)) return 'full';
+    if (!key) return 'off'; if (now < this.rest) return 'down'; const no_ = 'land ' + v.land, waits = n => this.one('SELECT until FROM trouble WHERE name = ?', n)?.until > now; if (waits(name) || (v.land && waits(no_))) return 'down'; if (this.full(v.megabytes)) return 'full';
     const used = w => this.one('SELECT sum(asked) n FROM spent WHERE month = ? AND what IN (SELECT value FROM json_each(?))', m, JSON.stringify(w)).n || 0;
     if (this.one('SELECT sum(asked) n FROM spent').n >= v.total_sounds) return 'cap';        // the credit was given once, so this sum never starts again
-    if (what === 'ahead' ? used(['ahead']) >= v.ahead_sounds : used(['word', 'form']) >= v.month_sounds || (what === 'form' && used(['form']) >= v.month_sounds / 2)) return 'cap';
+    if (what === 'land' && this.one('SELECT sum(asked) n FROM spent WHERE what = ?', what).n >= v.lands.total_sounds) return 'cap';
+    if (what === 'ahead' ? used(['ahead']) >= v.ahead_sounds : used(['word', 'form', 'land']) >= v.month_sounds || (what === 'form' && used(['form']) >= v.month_sounds / 2)) return 'cap';
     // counted before the company is asked, so many at once can't go over the cap. What fails stays counted, because the company may have charged for it
     this.sql.exec('INSERT INTO spent VALUES (?, ?, 1, 0, 0, ?) ON CONFLICT DO UPDATE SET asked = asked + 1, characters = characters + excluded.characters', m, what, n);
     let bad = 'down', status = 0;
@@ -45,15 +46,17 @@ export class Voices {
     // the same word is not tried again at once: ten minutes, then an hour, then a day
     const times = (this.one('SELECT times FROM trouble WHERE name = ?', name)?.times || 0) + 1; this.sql.exec('INSERT OR REPLACE INTO trouble VALUES (?, ?, ?)', name, times, now + [10 * MIN, 60 * MIN][times - 1] || now + 1440 * MIN);
     // and the company is left alone for a while when the key, the credit or the name of the voice is the trouble, or after three failures in a row
-    if ([401, 402, 403, 404].includes(status)) this.rest = now + 15 * MIN; else if (status === 429) this.rest = now + MIN; else if (bad === 'down' && ++this.fails >= 3) { this.rest = now + 3 * MIN; this.fails = 0; }
+    // a country's voice that is refused or not found says nothing of the others: that country alone rests, for a day
+    if (v.land && [403, 404].includes(status)) this.sql.exec('INSERT OR REPLACE INTO trouble VALUES (?, 1, ?)', no_, now + 1440 * MIN);
+    else if ([401, 402, 403, 404].includes(status)) this.rest = now + 15 * MIN; else if (status === 429) this.rest = now + MIN; else if (bad === 'down' && ++this.fails >= 3) { this.rest = now + 3 * MIN; this.fails = 0; }
     console.error('voice:', status || 'no answer', bad); return bad;
   }
 }
 
-const voiceId = v => [v.maker, v.model, v.voice, v.version].join('/'), store = env => env.VOICES.get(env.VOICES.idFromName('all')), ask = (env, path, q, init) => store(env).fetch(`https://voices${path}?${new URLSearchParams(q)}`, init);
+const voiceId = v => [v.maker, v.model, v.voice, v.version, ...(v.land ? [v.land] : [])].join('/'), store = env => env.VOICES.get(env.VOICES.idFromName('all')), ask = (env, path, q, init) => store(env).fetch(`https://voices${path}?${new URLSearchParams(q)}`, init);
 // Is it a word of the lists? 256 small files of fingerprints, so a question reads about 3 KB
-async function listed(env, text) {
-  const h = await digest(text), r = await env.ASSETS.fetch(`https://assets.local/data/voice/k-${h.slice(0, 2)}.bin`); if (!r.ok) return false;
+async function listed(env, text, shelf = 'k') {
+  const h = await digest(text), r = await env.ASSETS.fetch(`https://assets.local/data/voice/${shelf}-${h.slice(0, 2)}.bin`); if (!r.ok) return false;
   const b = new Uint8Array(await r.arrayBuffer()), w = h.slice(2, 14).match(/../g).map(x => parseInt(x, 16)); for (let i = 0; i < b.length; i += 6) if (w.every((x, k) => b[i + k] === x)) return true; return false;
 }
 // الضَّيْثَم is ضَيْثَم with the article
@@ -66,20 +69,23 @@ export function piece(body, type, range) {
 }
 // the settings of site.json, and what a wrongly said word should be given as, or that it should be left to the device
 const ready = s => { const v = s.voice; return v?.on ? { month_sounds: 0, ahead_sounds: 0, total_sounds: 0, megabytes: 900, say: {}, leave: [], ...v } : null; };
-const given = (v, text) => v.leave.some(w => wordText(w) === text) ? '' : Object.entries(v.say).find(([w]) => wordText(w) === text)?.[1] || text;
+const given = (v, text) => { const same = w => (v.land ? landText(v.land, w) : wordText(w)) === text; return v.leave.some(same) ? '' : Object.entries(v.say).find(([w]) => same(w))?.[1] || text; };
+// The settings for a country's own words: its voice, and its own corrections. null when that country has no voice here
+const landed = (v, c) => { const L = v.lands; return L?.on && Object.hasOwn(LANDS, c) && Object.hasOwn(L.voices || {}, c) ? { ...v, model: L.model || v.model, voice: L.voices[c], version: L.version || 1, land: c, say: L.say?.[c] || {}, leave: L.leave?.[c] || [], lands: { total_sounds: L.total_sounds || 0 } } : null; };
 
-// GET /api/voice?w=word or ?s=syllable. forms(word) -> the vowelled spellings that the word analysis knows for these letters
+// GET /api/voice?w=word or ?s=syllable, or ?c=egy&w=word for a word of Egypt in its own voice. forms(word) -> the vowelled spellings that the word analysis knows for these letters
 export async function voice(request, env, caller, { site, forms, wait }) {
-  const v = ready(site), url = new URL(request.url); if (!v) return no('off', 404); if (request.method !== 'GET') return no('method_not_allowed', 405, { allow: 'GET, POST' });
+  let v = ready(site); const url = new URL(request.url); if (!v) return no('off', 404); if (request.method !== 'GET') return no('method_not_allowed', 405, { allow: 'GET, POST' });
   if (!(await env.LISTENER.limit({ key: caller })).success) return no('wait', 429, { 'retry-after': '60' });
-  const q = url.searchParams, syllable = q.has('s'), text = syllable ? partText(q.get('s')) : wordText(q.get('w')); if (!text) return no('unknown', 404); const say = given(v, text); if (!say) return no('left', 404);
+  const q = url.searchParams, land = q.get('c'), syllable = land === null && q.has('s'); if (land !== null) { v = landed(v, land); if (!v) return no('left', 404); }
+  const text = land !== null ? landText(land, q.get('w')) : syllable ? partText(q.get('s')) : wordText(q.get('w')); if (!text) return no('unknown', 404); const say = given(v, text); if (!say) return no('left', 404);
   const name = await nameOf(v, say), near = new Request(`${url.origin}/api/voice/kept/${name}`), range = request.headers.get('range'), play = async r => piece(await r.arrayBuffer(), r.headers.get('content-type'), range);
   const cache = globalThis.caches?.default, hit = await cache?.match(near); if (hit) return play(hit);
   let r = await ask(env, '/get', { name });
   if (!r.ok) {
     // from here on it may cost money: only from the site's own page, only a word Juthoor knows, and only so many new ones a minute for one reader
     if (request.headers.get('sec-fetch-site') !== 'same-origin') return no('new', 404);
-    const bare = syllable ? '' : bareOf(text), what = await listed(env, text) || (bare && await listed(env, bare)) ? 'word' : !syllable && (await forms(q.get('w'))).some(w => wordText(w) === text) ? 'form' : ''; if (!what) return no('unknown', 404);
+    const bare = syllable || land !== null ? '' : bareOf(text), what = land !== null ? await listed(env, `${land}\n${text}`, 'c') ? 'land' : '' : await listed(env, text) || (bare && await listed(env, bare)) ? 'word' : !syllable && (await forms(q.get('w'))).some(w => wordText(w) === text) ? 'form' : ''; if (!what) return no('unknown', 404);
     if (!(await env.SPEAKER.limit({ key: caller })).success) return no('wait', 429, { 'retry-after': '60' });
     // the making goes on even if the reader leaves, so what was paid for is kept
     const p = store(env).fetch('https://voices/make', { method: 'POST', body: JSON.stringify({ name, text: say, what, v }) }); wait?.(p.then(() => {}, () => {})); r = await p; if (!r.ok) return r;
@@ -88,15 +94,15 @@ export async function voice(request, env, caller, { site, forms, wait }) {
   return piece(body, type, range);
 }
 
-// With the key. POST /api/voice { make: [["w", word], ["s", syllable]] } makes up to ten ahead. PUT /api/voice?w=word brings in a sound made elsewhere. DELETE /api/voice?w=word drops one, DELETE /api/voice?all=yes every one. GET /api/voice?state tells what is kept and spent.
+// With the key. POST /api/voice { make: [["w", word], ["s", syllable], ["egy", word of Egypt]] } makes up to ten ahead. PUT /api/voice?w=word brings in a sound made elsewhere. DELETE /api/voice?w=word drops one, DELETE /api/voice?all=yes every one. GET /api/voice?state tells what is kept and spent.
 export async function keeper(request, env, { site }) {
   const v = ready(site), q = new URL(request.url).searchParams; if (request.method === 'GET') return ask(env, '/state', {}); if (request.method === 'DELETE' && q.get('all') === 'yes') return ask(env, '/clear', {});      // also when the voice is off
   if (!v) return no('off', 404);
-  const find = async (k, t) => { const text = k === 's' ? partText(t) : wordText(t), say = text && given(v, text); return say ? { name: await nameOf(v, say), text: say } : null; };
+  const find = async (k, t) => { const u = k === 'w' || k === 's' ? v : landed(v, k), text = u && (u.land ? landText(k, t) : k === 's' ? partText(t) : wordText(t)), say = text && given(u, text); return say ? { name: await nameOf(u, say), text: say, v: u } : null; };
   if (request.method === 'POST') { let o; try { o = await request.json(); } catch {} if (!Array.isArray(o?.make) || o.make.length > 10) return no('make: at most ten', 400);
-    return Response.json({ made: await Promise.all(o.make.map(async ([k, t]) => { const x = await find(k, t); if (!x) return 'unknown'; const r = await store(env).fetch('https://voices/make', { method: 'POST', body: JSON.stringify({ ...x, what: 'ahead', v }) }); if (r.ok) { await r.body?.cancel(); return 'ok'; } return (await r.json()).why; })) }); }
-  const x = await find(q.has('s') ? 's' : 'w', q.get('s') ?? q.get('w')); if (!x) return no('unknown', 404);
+    return Response.json({ made: await Promise.all(o.make.map(async ([k, t]) => { const x = await find(k, t); if (!x) return 'unknown'; const r = await store(env).fetch('https://voices/make', { method: 'POST', body: JSON.stringify({ ...x, what: x.v.land ? 'land' : 'ahead' }) }); if (r.ok) { await r.body?.cancel(); return 'ok'; } return (await r.json()).why; })) }); }
+  const x = await find(q.get('c') ?? (q.has('s') ? 's' : 'w'), q.get('s') ?? q.get('w')); if (!x) return no('unknown', 404);
   if (request.method === 'DELETE') { await globalThis.caches?.default.delete(new Request(`${new URL(request.url).origin}/api/voice/kept/${x.name}`)); return ask(env, '/drop', { name: x.name }); }
-  if (request.method === 'PUT') { const b = await request.arrayBuffer(); return b.byteLength > 5e5 ? no('bad', 413) : ask(env, '/put', { ...x, voice: voiceId(v), megabytes: v.megabytes }, { method: 'POST', body: b }); }
+  if (request.method === 'PUT') { const b = await request.arrayBuffer(); return b.byteLength > 5e5 ? no('bad', 413) : ask(env, '/put', { name: x.name, text: x.text, voice: voiceId(x.v), megabytes: v.megabytes }, { method: 'POST', body: b }); }
   return no('method_not_allowed', 405);
 }

@@ -21,9 +21,32 @@ A word is asked for. If its sound is kept, it plays. If not, Hamsa makes it once
 
 The key is the secret `HAMSA_API_KEY` in GitHub. The workflow hands it to Cloudflare at each publish. It needs two scopes at Hamsa, both on TTS: Create, and View to look the voice up. Create on Realtime is needed only for Salem and Tamim.
 
+## A country's own words, in that country's voice
+
+**Off.** `voice.lands.on` in `site.json` is `false`. When it is on, the spoken words under عامية and النطق are read by a voice of their country, and Idrees keeps the formal words. The order is: a speaker's own recording where there is one, named beside it; the country's voice; the reader's device, as before.
+
+| Setting, under `voice.lands` | |
+|---|---|
+| `on` | `false`, or `voice.on` false, takes the countries' sounds off at the next publish |
+| `voices` | the country and the name of its voice, or its ID. Take a line out and that country goes back to the device. Hamsa names two for each: egy Mariam, Samir; pls Amjad, Layan; jor Lana, Jasem; syr Dalal, Mais; leb Carla, Majd; irq Lyali, Fatma; ksa Hiba, Fahd; uae Salma, Dima; bah Mazen, Ruba; qat Deema, Faisal; kuw Mai, Hatem; oma Aisha, Jaber. A name is looked up among the voices of that country alone |
+| `total_sounds` | how many may ever be made. They also count in `voice.total_sounds` and `month_sounds`, so the whole stays inside the same credit |
+| `model` | `jobs`, 2 credits a minute, with the same two scopes that the key needs for Idrees. `realtime` is 3 and needs Create on Realtime |
+| `say`, `leave` | as above, for one country: `{"egy": {"أَوِي": "أَوِيّ"}}`, `{"egy": ["أَوِي"]}` |
+
+- **No voice at Hamsa:** Morocco, Algeria, Tunisia, Libya, Sudan, Yemen, Chad, Mauritania. There a recording is played if there is one (Morocco has the most), else what was played before. Qatar and Kuwait have a voice but hardly a word in the data.
+- **Several countries on one word:** the first one named that has a voice. Where the source names only a region, a voice of that region reads it (`REGION` in `page/voice-text.js`), and the page still shows the region.
+- **Kept apart:** the country is part of the name a sound is kept under, so شال in Egypt and in Palestine are two sounds and neither is ever taken for Idrees.
+- **What may be asked for:** only the 42,274 words and short phrases of the spoken data (`build/voice_lands.mjs`). Words marked rude are left out, and so are 27 phrases that stand in the Quran. `/api/voice?c=egy&w=WORD`; the keeper's calls take `c` too.
+- **If a country is refused** (403, or its voice not found), that country alone rests for a day and the device speaks. Idrees is not touched.
+- **Spelling:** the voice is given what the page shows, with its vowels. The g of Cairo (گ) is given as ج to Egypt and as ق to Iraq and the Gulf; in the Levant such a word is left to the device.
+
+**May the free key use them?** Not known yet. Hamsa's pricing page gives "Dialectal voices" to Pro and Business only (read 29 December 2026); its API documents name no such limit. `build/voice_trial_lands.mjs` finds out with nine words, about a third of one credit; its last line starts with ANSWER. It keeps no sound, and can't tell whether a voice really speaks the dialect: that has to be heard. Its nine words don't pass through the site's count, so `total_sounds` was lowered from 1000 to 980 for them and the first ten.
+
+**What all of them cost once,** worked out from what Idrees's ten words cost for each letter: about 1,160 credits, or 1,690 if every sound is rounded up to a second. By country: Palestine and the southern Levant 670, Emirates 200, Egypt 135, Syria 65, Saudi Arabia 45, Iraq 30, Lebanon and Oman 4 each. One month of Pro has 5,000. Its price is $85 a month billed yearly; the page says that yearly saves 15%, so one month alone should be about $100. A real voice may be slower or quicker. They take about 1 GB, more than `megabytes` allows with the formal words.
+
 ## What is refused
 
-Anything that is not one word: no verse, no sentence. Any word Juthoor doesn't know with those vowels. A new word asked for from outside the site. More than 12 new words a minute for one reader. A failed word is left alone for ten minutes, then an hour, then a day; the company is left alone after three failures in a row, or when the key or the credit is refused.
+Anything that is not one word: no verse, no sentence. (A country's short phrases are let through only from the fixed list above.) Any word Juthoor doesn't know with those vowels. A new word asked for from outside the site. More than 12 new words a minute for one reader. A failed word is left alone for ten minutes, then an hour, then a day; the company is left alone after three failures in a row, or when the key or the credit is refused.
 
 ## Where the sounds are
 
