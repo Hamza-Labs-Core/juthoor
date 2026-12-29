@@ -10,4 +10,5 @@ next=$(node -e 'const [last, want] = process.argv.slice(1), n = s => s.slice(1).
 [ "${1:-}" = --dry-run ] && { echo "$next"; exit 0; }
 set -- "$next" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Juthoor $next" --generate-notes
 [ -z "$last" ] || set -- "$@" --notes-start-tag "$last"
-gh release create "$@"
+# GitHub refuses the tag when main has moved on meanwhile and its workflow files changed. That later commit gets its own run, whose release covers this one too
+gh release create "$@" || { [ "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" != "$GITHUB_SHA" ] && echo "::notice::No release for this commit: main has moved on, and the next release covers it."; }
