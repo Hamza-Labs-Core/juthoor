@@ -21,6 +21,8 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url), caller = callerOf(request.headers.get('cf-connecting-ip')); let r;
     try {
+      // A file that is not here yet, asked for in the seconds while a new version of the site spreads: a plain no, that nobody keeps. A kept one would leave the page broken for as long as it is kept
+      if (/\.(js|css|json|txt|xml|woff2|webp|png|jpg|svg|ico|webmanifest|map)$/i.test(url.pathname)) return new Response('Not found\n', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8', 'x-content-type-options': 'nosniff', 'cache-control': 'no-store' } });
       if (!/^\/(api(\/|$)|mcp$)/.test(url.pathname)) return request.method === 'GET' || request.method === 'HEAD' ? await page(request, env, ctx) : say('method_not_allowed', 'Use GET.', 405, { allow: 'GET' });
       if (url.pathname === '/api/report') return await report(request, env, caller);
       if (url.pathname === '/api/reports') return (await env.CALLER.limit({ key: caller })).success ? await reports(request, env) : say('too_many_requests', 'Wait a minute.', 429);
