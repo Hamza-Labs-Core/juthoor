@@ -14,6 +14,7 @@ python3 build/poets.py "$tmp/own/relations" "$tmp/text" "$tmp/named" "$hidden"  
 python3 pipelines/relations/whole.py "$tmp/named" "$tmp/own/text" "$tmp/whole" "$hidden"      # each meaning as one whole passage of its book
 node --max-old-space-size=5000 build/said.mjs "$tmp/whole" "$from/spoken" page/data/said "$hidden"
 wait $words || { tail -20 "$tmp/words.log"; exit 1; }; grep -v '^\[' "$tmp/words.log"
+python3 pipelines/words/strays.py "$tmp/words/site/family"
 python3 build/shards.py "$tmp/text" "$tmp/words/site/family" page/data/s
 node build/small.mjs page                                    # loan words and names that have an article but no root
 node build/forest.mjs page/data
