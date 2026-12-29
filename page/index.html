@@ -9,7 +9,10 @@
 <meta property="og:site_name" content="جذور"><meta property="og:type" content="website"><meta property="og:locale" content="ar_AR"><meta property="og:title" content="جذور: معجم عربي على الجذور"><meta property="og:description" content="اكتب أي كلمة لترى جذرها ووزنها وأجزاءها على شجرة، ثم ما قالته فيها أربعة عشر معجما قديما بالجزء والصفحة."><meta property="og:url" content="https://juthoor.hamzalabs.dev/">
 <meta property="og:image" content="https://juthoor.hamzalabs.dev/share.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="غابة من أشجار مرسومة، كل شجرة جذر من جذور العربية"><meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"جذور","alternateName":"Juthoor","url":"https://juthoor.hamzalabs.dev/","inLanguage":"ar","description":"معجم عربي مرتب على الجذور","potentialAction":{"@type":"SearchAction","target":{"@type":"EntryPoint","urlTemplate":"https://juthoor.hamzalabs.dev/كلمة/{word}"},"query-input":"required name=word"}}</script>
-<link rel="stylesheet" href="fonts.css"><link rel="stylesheet" href="style.css"></head><body>
+<link rel="stylesheet" href="fonts.css"><link rel="stylesheet" href="style.css">
+<!-- everything the first word needs is asked for at once, and not one file after the other -->
+<link rel="modulepreload" href="main.js"><link rel="modulepreload" href="pen.js"><link rel="modulepreload" href="lib/dictionary.js"><link rel="modulepreload" href="lib/kin.js"><link rel="modulepreload" href="morph.js"><link rel="modulepreload" href="lib/small.js"><link rel="modulepreload" href="lookup.js"><link rel="modulepreload" href="lib/parts.js"><link rel="modulepreload" href="lib/said.js"><link rel="modulepreload" href="lib/roots.js"><link rel="modulepreload" href="scene.js"><link rel="modulepreload" href="grow.js"><link rel="modulepreload" href="wood.js"><link rel="modulepreload" href="rise.js"><link rel="modulepreload" href="trail.js"><link rel="modulepreload" href="lib/names.js"><link rel="modulepreload" href="lib/sarf.js"><link rel="modulepreload" href="touch.js">
+<link rel="preload" as="fetch" crossorigin href="data/s/page.json"><link rel="preload" as="fetch" crossorigin href="data/s/roots.txt"><link rel="preload" as="fetch" crossorigin href="data/root_fixes.json"><link rel="preload" as="fetch" crossorigin href="data/morph/core.json"><link rel="preload" as="font" type="font/woff2" crossorigin href="fonts/rakkas-arabic-400-normal.woff2"><link rel="preload" as="font" type="font/woff2" crossorigin href="fonts/noto-naskh-arabic-arabic-600-normal.woff2"></head><body>
 <header id="top">
  <div class="bar"><a id="home" href="#">جذور</a>
   <form id="f" role="search"><input id="q" type="search" lang="ar" maxlength="60" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-label="كلمة أو جذر" placeholder="اكتب كلمة أو جذرا"><button>ابحث</button></form>
@@ -29,6 +32,10 @@
   <div id="say"><h1 id="word" lang="ar"></h1><p id="heard"></p><div id="tell" aria-live="polite"></div><div id="alts" role="group" aria-label="قراءات الكلمة أو أقرب الكلمات"></div></div>
   <div id="leaves"></div>
  </section>
+ <script>
+// The word of the address stands under a sky from the first moment, before any file of the page has come
+{ let m; try { m = decodeURIComponent(location.pathname).match(/^\/(جذر|كلمة)\/([^/]+)/); } catch {} if (m) { document.getElementById('word').textContent = m[1] === 'جذر' ? [...m[2]].join(' ') : m[2].replace(/_/g, ' '); document.getElementById('tell').innerHTML = '<p>أفتحها لك</p>'; } }
+</script>
  <div id="tabbar"><div id="tabs" role="tablist" aria-label="ما في الكتب عن الكلمة" hidden></div><button class="slide first" type="button" tabindex="-1" aria-hidden="true" hidden><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button><button class="slide last" type="button" tabindex="-1" aria-hidden="true" hidden><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button></div>
  <section id="more" role="tabpanel" hidden></section>
  <section id="strata" role="tabpanel" aria-label="المعاجم من الأحدث إلى الأقدم"></section>

@@ -13,4 +13,8 @@ if (how === 'silent') { ok('a painter that does not answer is given up', await b
 // the rule that brings the words in is a rule of the page alone
 const css = fs.readFileSync(page + '/style.css', 'utf8'); ok('no rule hides the words until the drawing is done', !/\.grow [^{}]*\{[^}]*opacity:0\}/.test(css.replace(/@keyframes[^{]*\{(?:[^{}]*\{[^}]*\})*\}/g, '')) && /animation:early/.test(css));
 ok('no strip of books on the edge', !b.$('#core') && !css.includes('#core'));
+// the list of files asked for at once must stay complete
+{ const html = fs.readFileSync(page + '/index.html', 'utf8'), seen = new Set(), walk = f => { if (seen.has(f)) return; seen.add(f); for (const [, to] of fs.readFileSync(page + '/' + f, 'utf8').matchAll(/^(?:import|export)[^\n;]*?from '([^']+)'/gm)) walk(new URL(to, 'https://x/' + f).pathname.slice(1)); }; walk('main.js');
+  const listed = new Set([...html.matchAll(/modulepreload" href="([^"]+)"/g)].map(m => m[1])), miss = [...seen].filter(f => !listed.has(f)), extra = [...listed].filter(f => !seen.has(f)); ok('the first files are asked for at once ' + [...miss, ...extra], !miss.length && !extra.length);
+  ok('and they exist', [...html.matchAll(/rel="preload"[^>]* href="([^"]+)"/g)].every(m => fs.existsSync(page + '/' + m[1]))); }
 process.exit(bad.length ? 1 : 0);
