@@ -80,6 +80,7 @@ Meanings most books share come first. Show a few, then "more".
 - `g` numbers of the meanings it stands under. `e` what the books say to explain it: `[{t, r}]`.
 - `v` another wording and the place that has it (a place number, or a list of them). In a verse it is a reading (قراءة) the book cites: label it as one.
 - `by` the poet and the places that name them. Two names mean the books differ: show both. A one-element `t` is a single half line.
+- `bn` `[name, place, "note" or "line", root, other name?]`: the poet, where the entry itself names none. `note` is from the editor's note at that place, `line` is from the same line in another entry, under `root`. A fifth item is the poet a second entry names. `un` is what the book does say when it names nobody: رجل من بني أسد، أنشده ثعلب. `build/poets.py` adds both, and more of `by`. A line with none of the three has a poet the books do not name: say so.
 - `o`: 1 when the book has no closing mark after the hadith, so where it ends is worked out.
 - The metre is not here: these books almost never name it.
 
