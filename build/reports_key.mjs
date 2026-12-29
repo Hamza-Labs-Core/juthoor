@@ -1,2 +1,2 @@
-// The key of the reported mistakes, made from the Cloudflare token in the environment. The token can't be found from it. Prints the key: never run it where the output is kept.
+// The site's own key, which opens the voice's store to its keeper (docs/VOICE.md), made from the Cloudflare token in the environment. The token can't be found from it. Prints the key: never run it where the output is kept.
 import { createHmac } from 'node:crypto'; const t = process.env.CLOUDFLARE_API_TOKEN; if (!t) { console.error('no CLOUDFLARE_API_TOKEN'); process.exit(1); } process.stdout.write(createHmac('sha256', t).update('juthoor reports 1').digest('hex'));

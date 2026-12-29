@@ -21,7 +21,10 @@
                  // the site's own voice: how many sounds one reader may play, and how many new ones may be made for one reader
                  { "name": "LISTENER", "namespace_id": "20261231", "simple": { "limit": 120, "period": 60 } },
                  { "name": "SPEAKER", "namespace_id": "20261232", "simple": { "limit": 12, "period": 60 } }],
-  // The reports wait here until they are moved to the private list (docs/REPORTS.md)
+  // Readers' reports, in a private database (docs/REPORTS.md). build/reports_db.mjs makes it and puts its real id here when the site is published
+  "d1_databases": [{ "binding": "DB", "database_name": "juthoor-reports", "database_id": "00000000-0000-0000-0000-000000000000" }],
+  // REPORTS holds a report only when the database can't take it, and this moves it over every quarter of an hour
+  "triggers": { "crons": ["*/15 * * * *"] },
   "durable_objects": { "bindings": [{ "name": "REPORTS", "class_name": "Reports" }, { "name": "VOICES", "class_name": "Voices" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Reports"] }, { "tag": "v2", "new_sqlite_classes": ["Voices"] }],
   // The number of each deploy, so that a page kept near the reader is dropped when the site changes

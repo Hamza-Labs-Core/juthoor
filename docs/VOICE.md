@@ -24,9 +24,9 @@ Anything that is not one word: no verse, no sentence. Any word Juthoor doesn't k
 
 ## Where the sounds are
 
-In the site's own database, a Durable Object named `Voices`, as the reports are. D1 holds 500 MB on the free plan, too little for all the words. R2 is the usual place for files and is cheaper when there are many, but it has to be switched on with a payment method. A short word is about 25 KB, so the 900 MB hold about 35,000 words. All 113,926 would be about 3 GB: that needs Cloudflare's paid plan, or R2 in place of `keep` and `sound` in `worker/voice.js`.
+In the site's own database, a Durable Object named `Voices`. D1 holds 500 MB on the free plan, too little for all the words. R2 is the usual place for files and is cheaper when there are many, but it has to be switched on with a payment method. A short word is about 25 KB, so the 900 MB hold about 35,000 words. All 113,926 would be about 3 GB: that needs Cloudflare's paid plan, or R2 in place of `keep` and `sound` in `worker/voice.js`.
 
-## With the reports' key
+## With the site's own key
 
 ```
 GET    /api/voice?state          what is kept, made and spent

@@ -3,10 +3,10 @@ import { lookup, listBooks, lexicon, BadRequest } from './api.js';
 import { checkWords } from './check.js';
 import { mcp } from './mcp.js';
 import { page } from './pages.js';
-import { report, reports } from './reports.js';
+import { report, sweep } from './reports.js';
 export { Reports } from './reports.js';
 import { voice, keeper } from './voice.js';
-import { keyed } from './reports.js';
+import { keyed } from './key.js';
 import site from '../site.json' with { type: 'json' };
 export { Voices } from './voice.js';
 
@@ -22,6 +22,7 @@ export function callerOf(ip) {
 }
 
 export default {
+  async scheduled(event, env) { await sweep(env); },
   async fetch(request, env, ctx) {
     const url = new URL(request.url), caller = callerOf(request.headers.get('cf-connecting-ip')); let r;
     try {
@@ -29,7 +30,6 @@ export default {
       if (/\.(js|css|json|txt|xml|woff2|webp|png|jpg|svg|ico|webmanifest|map)$/i.test(url.pathname)) return new Response('Not found\n', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8', 'x-content-type-options': 'nosniff', 'cache-control': 'no-store' } });
       if (!/^\/(api(\/|$)|mcp$)/.test(url.pathname)) return request.method === 'GET' || request.method === 'HEAD' ? await page(request, env, ctx) : say('method_not_allowed', 'Use GET.', 405, { allow: 'GET' });
       if (url.pathname === '/api/report') return await report(request, env, caller);
-      if (url.pathname === '/api/reports') return (await env.CALLER.limit({ key: caller })).success ? await reports(request, env) : say('too_many_requests', 'Wait a minute.', 429);
       if (url.pathname === '/api/voice') {
         if (request.headers.has('authorization')) return !(await env.LISTENER.limit({ key: 'keeper' })).success ? say('too_many_requests', 'Wait a minute.', 429) : await keyed(request, env) ? await keeper(request, env, { site }) : say('not_found', 'No such page.', 404);
         return await voice(request, env, caller, { site, wait: p => ctx?.waitUntil(p), forms: async w => (await lexicon(env).analyze(w.replace(/[\u064b-\u0652\u0670]/g, ''))).list.filter(a => a.x !== 'guess').map(a => a.diac) });
@@ -45,7 +45,7 @@ export default {
       else r = say('not_found', 'There is /api/lookup, /api/check and /api/books. See /llms.txt.', 404);
     } catch (e) {
       if (e instanceof BadRequest) r = say('bad_request', e.message, 400);
-      else { console.error(e); if (/^\/api\/(reports?|voice)$/.test(url.pathname)) return say('server_error', 'It failed. Try again.', 500); r = say('server_error', 'The lookup failed. Try again.', 500); }
+      else { console.error(e); if (/^\/api\/(report|voice)$/.test(url.pathname)) return say('server_error', 'It failed. Try again.', 500); r = say('server_error', 'The lookup failed. Try again.', 500); }
     }
     r = new Response(r.body, r); r.headers.set('x-robots-tag', 'noindex'); for (const [k, v] of Object.entries(OPEN)) r.headers.set(k, v);
     return r;

@@ -1,5 +1,5 @@
 // The site's own voice. A word is asked for: if its sound is kept, it is played; if not, the company makes it once and it is kept for everyone after.
-// The sounds and the count of what was spent are in one database (a Durable Object, like the reports). See docs/VOICE.md.
+// The sounds and the count of what was spent are in one database (a Durable Object). See docs/VOICE.md.
 import { wordText, partText, atRest, nameOf, digest } from '../page/voice-text.js';
 import { MAKERS, sound as check } from './voice-makers.js';
 const MIN = 60e3, no = (why, status, extra) => Response.json({ why }, { status, headers: { 'cache-control': 'no-store', ...extra } }), month = () => new Date().toISOString().slice(0, 7), length = t => [...t].length;

@@ -9,7 +9,7 @@ Every push to `main` runs the tests and then publishes to **juthoor.hamzalabs.de
 3. **The data.** A draft release in this repository with the file named in `site.json` under `data`. See [DATA.md](DATA.md).
 4. **The word to open.** `"open": true` in `site.json`. Until then nothing is published, whatever else is there.
 
-If a new token is ever needed, use Cloudflare's "Edit Cloudflare Workers" template, limited to the Hamza Labs account and the hamzalabs.dev zone. The first publish creates the address and its certificate by itself. It fails if a CNAME record named `juthoor` already exists.
+If a new token is ever needed, use Cloudflare's "Edit Cloudflare Workers" template, limited to the Hamza Labs account and the hamzalabs.dev zone, and add the permission Account, D1, Edit for the readers' reports (see [REPORTS.md](REPORTS.md)). The first publish creates the address and its certificate by itself. It fails if a CNAME record named `juthoor` already exists.
 
 ## Settings
 

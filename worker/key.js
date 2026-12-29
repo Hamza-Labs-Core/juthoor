@@ -1,0 +1,3 @@
+// The site's own key, for the person who fills the voice's store (docs/VOICE.md). build/reports_key.mjs makes it when the site is published.
+const same = async (a, b) => { const h = async s => new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s))), [x, y] = await Promise.all([h(a), h(b)]); let d = 0; for (let i = 0; i < x.length; i++) d |= x[i] ^ y[i]; return !d; };
+export async function keyed(request, env) { const key = /^Bearer (.{32,})$/.exec(request.headers.get('authorization') || '')?.[1]; return !!(env.REPORTS_KEY && key && await same(key, env.REPORTS_KEY)); }
