@@ -69,6 +69,7 @@ jobs:
           node tests/first.mjs still
           node tests/device.mjs
           node tests/ink.mjs
+          node tests/forest.mjs
           node tests/small.mjs
           node tests/quran.mjs
           node tests/api.mjs

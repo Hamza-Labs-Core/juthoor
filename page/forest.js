@@ -1,7 +1,7 @@
 // The first page: Arabic as a forest. Every root is its own tree, and the reader walks among them from right to left, in the order of the alphabet.
 import { pen } from './pen.js';
 import { get, el, ar, wsp } from './lib/dictionary.js';
-import { LETTERS, CLEARING, TALL, layout } from './lib/forest.js';
+import { LETTERS, CLEARING, TALL, GIANT, layout } from './lib/forest.js';
 import { seeded, clamp, lerp, mix } from './lib/roots.js';
 import { land, earth, sapling, seedling, turf, top, sheet, slip, LOOK } from './scene.js';
 import { kindOf } from './grow.js';
@@ -12,24 +12,26 @@ const walk = () => $('walk'), pos = () => -walk().scrollLeft, dpr = () => Math.m
 // the few trees that every root's tree is stamped from, one set for day and one for night
 const sets = {}; let kinds;
 function trees() {
-  const mode = night(); if (sets[mode]) return sets[mode]; const set = sets[mode] = { big: [[], [], [], [], []], small: [[], [], [], [], []], far: new Map(), n: 0 }; kinds ??= ['olive', 'oak', 'acacia', 'fig', 'almond'];
+  const mode = night(); if (sets[mode]) return sets[mode]; const set = sets[mode] = { big: [[], [], [], [], []], small: [[], [], [], [], []], giant: [], far: new Map(), n: 0 }; kinds ??= ['olive', 'oak', 'acacia', 'fig', 'almond'];
   const seeds = kinds.map(id => { const l = []; for (let i = 0; l.length < 4; i++) if (kindOf('f' + i).id === id) l.push('f' + i); return l; }), s = Math.min(1.5, dpr() * Math.min(1, k * .9));
-  (async () => { for (let v = 0; v < 2; v++) for (let q = 0; q < 5; q++) { if (night() !== mode) return delete sets[mode]; const [a, b] = await Promise.all([sapling(seeds[q][v], mode, { roots: true, s }), sapling(seeds[q][v + 2], mode, { roots: true, small: true, s: Math.max(1, s) })]); set.big[q].push(a); set.small[q].push(b); set.n++; if (set.n === 5 || set.n === 10) { for (const t of tiles.values()) t.done = 0; paintSoon(); } else if (set.n === 1) paintSoon(); } set.full = true; })();
+  (async () => { for (let v = 0; v < 2; v++) for (let q = 0; q < 5; q++) { if (night() !== mode) return delete sets[mode]; const [a, b] = await Promise.all([sapling(seeds[q][v], mode, { roots: true, s }), sapling(seeds[q][v + 2], mode, { roots: true, small: true, s: Math.max(1, s) })]); set.big[q].push(a); set.small[q].push(b); set.n++; if (set.n === 5 || set.n === 10) { for (const t of tiles.values()) t.done = 0; paintSoon(); } else if (set.n === 1) paintSoon(); } set.full = true;
+    // the tallest are painted larger, one of each kind, when all the rest is there
+    for (let q = 0; q < 5; q++) { if (night() !== mode) return delete sets[mode]; set.giant[q] = await sapling(seeds[q][0], mode, { roots: true, s: Math.min(2.3, dpr() * k * 1.7) }); } for (const t of tiles.values()) t.done = 0; paintSoon(); })().catch(() => {});
   const P = LOOK[mode ? 'night' : 'day']; set.seed = P.leaf.map((_, tone) => { const [cv, w, g] = seedling(P, { tone }, false); return { cv, W: w, H: w, cx: w / 2, ground: g, tall: 62, young: 1 }; }); return set;
 }
 const pickOf = t => t.kind ??= [Math.max(0, kinds.indexOf(kindOf(t.root).id)), Math.floor(seeded('v' + t.root)() * 2)];
 function stamp(c, t, x, y, h, row) {                 // the tree of one root, its foot at x, y
-  const S = trees(), [q, v] = pickOf(t), few = !t.words && t.size < .2, set = t.words > 2 || t.size > .52 ? S.big : S.small, l = few ? S.seed : set[q].length ? set[q] : set.find(a => a.length); if (!l?.length) return; const T = few ? l[q] : l[v % l.length]; let img = T.cv, z = h / T.tall;
+  const S = trees(), [q, v] = pickOf(t), few = !t.words, set = t.size > .3 ? S.big : S.small, l = few ? S.seed : set[q].length ? set[q] : set.find(a => a.length); if (!l?.length) return; const T = !row && t.size > .75 && S.giant[q] || (few ? l[q] : l[v % l.length]), z = h / T.tall, zx = z * (few ? 1 : t.girth); c.save(); c.translate(x, y); c.transform(1, 0, few ? 0 : t.lean, 1, 0, 0);
   if (row) {                                         // those behind are paler and lose their roots
-    const id = row + ' ' + (few ? 's' : set === S.big ? 'b' : 'm') + l.indexOf(T) + q; let f = S.far.get(id); if (!f) { const w = Math.round(T.W * (row > 1 ? .62 : .85)), g = Math.round(T.ground * (row > 1 ? .62 : .85)); f = document.createElement('canvas'); f.width = w; f.height = g + 3; const a = pen(f); a.drawImage(T.cv, 0, 0, w, T.H * w / T.W); a.globalCompositeOperation = 'source-atop'; a.fillStyle = LOOK[night() ? 'night' : 'day'].hill[row > 1 ? 0 : 1]; a.globalAlpha = row > 1 ? .5 : .26; a.fillRect(0, 0, w, g + 3); S.far.set(id, f); } c.drawImage(f, x - T.cx * z, y - T.ground * z, T.W * z, (f.height) * T.W / f.width * z); return;
+    const id = row + ' ' + (few ? 's' : set === S.big ? 'b' : 'm') + l.indexOf(T) + q; let f = S.far.get(id); if (!f) { const w = Math.round(T.W * (row > 1 ? .62 : .85)), g = Math.round(T.ground * (row > 1 ? .62 : .85)); f = document.createElement('canvas'); f.width = w; f.height = g + 3; const a = pen(f); a.drawImage(T.cv, 0, 0, w, T.H * w / T.W); a.globalCompositeOperation = 'source-atop'; a.fillStyle = LOOK[night() ? 'night' : 'day'].hill[row > 1 ? 0 : 1]; a.globalAlpha = row > 1 ? .5 : .26; a.fillRect(0, 0, w, g + 3); S.far.set(id, f); } c.drawImage(f, -T.cx * zx, -T.ground * z, T.W * zx, f.height * T.W / f.width * z); return c.restore();
   }
-  c.drawImage(img, x - T.cx * z, y - T.ground * z, T.W * z, T.H * z);
+  c.drawImage(T.cv, -T.cx * zx, -T.ground * z, T.W * zx, T.H * z); c.restore();
 }
 const lift = row => [0, 50, 104][row] * k, foot = (row, wx) => row ? ground - lift(row) + Math.sin(wx / 210 + row * 2) * 7 * k + Math.sin(wx / 83 + row) * 3 * k : top(wx, ground) + 2;
-const near_ = (g, a, b) => g.x - wide(TALL[0]) < b && g.x + wide(g.w + TALL[0]) > a;   // a tree at the edge of its grove reaches over the edge
+const near_ = (g, a, b) => g.x - wide(TALL[0] * GIANT) < b && g.x + wide(g.w + TALL[0] * GIANT) > a;   // a tree at the edge of its grove reaches over the edge
 function items(a, b) { const out = []; for (const g of groves) if (g.items && near_(g, a, b)) for (const t of g.items) { const x = g.x + wide(t.x), h = TALL[t.row] * t.size * k; if (x + h > a && x - h < b) out.push([t, x, h]); } return out; }
 function paint(i) {
-  const a = i * TW, b = Math.min(total, a + TW), w = b - a, s = dpr(), [cv, c] = sheet(w, FH, s), P = LOOK[night() ? 'night' : 'day'], world = total - b, X = x => b - x, L = items(a, b).sort((p, q) => p[1] - q[1]), T = trees();
+  const a = i * TW, b = Math.min(total, a + TW), w = b - a, s = dpr(), [cv, c] = sheet(w, FH, s), P = LOOK[night() ? 'night' : 'day'], world = total - b, X = x => b - x, L = items(a, b).sort((p, q) => q[2] - p[2] || p[1] - q[1]), T = trees();
   const ridge = (row, col) => { c.fillStyle = col; c.beginPath(); c.moveTo(0, FH); for (let x = 0; x <= w + 6; x += 6) c.lineTo(x, foot(row, world + x)); c.lineTo(w, FH); c.fill(); };
   for (const row of [2, 1]) { ridge(row, mix(P.hill[row === 2 ? 1 : 2], P.grass[0], row === 2 ? .12 : .3)); for (const [t, x, h] of L) if (t.row === row) stamp(c, t, X(x), foot(row, world + X(x)) + 2, h, row); }
   c.save(); c.beginPath(); c.moveTo(0, FH); for (let x = 0; x <= w + 8; x += 8) c.lineTo(x, top(world + x, ground)); c.lineTo(w, FH); c.closePath(); c.clip();
@@ -37,7 +39,7 @@ function paint(i) {
   for (let n = Math.floor(world / 1024); n * 1024 < world + w; n++) { c.save(); c.translate(n * 1024 - world, ground - 8); if (n % 2) { c.translate(1024, 0); c.scale(-1, 1); } c.drawImage(soil, 0, 0, 1024, FH - ground + 10); c.restore(); }
   const g = c.createLinearGradient(0, ground, 0, FH); g.addColorStop(0, P.soil[0] + 'f2'); g.addColorStop(.22, P.soil[0] + '8a'); g.addColorStop(1, P.soil[0] + '10'); c.fillStyle = g; c.fillRect(0, ground - 8, w, FH); c.restore();
   const grass = (front, seed) => { c.save(); c.translate(-world, 0); turf(c, seeded(seed + i), 0, ground, P, front, world, world + w); c.restore(); }; grass(0, 'g'); for (const [t, x, h] of L) if (!t.row) stamp(c, t, X(x), foot(0, world + X(x)), h, 0); grass(1, 'h');
-  for (const v of groves) { const x = v.x + wide(CLEARING / 2 - 20); if (x > a - 90 && x < b + 90) sign(c, v, X(x), foot(0, world + X(x)), P); } cv.style.cssText = `position:absolute;top:0;right:${a}px;width:${w}px;height:${FH}px`; return Object.assign(cv, { done: T.full ? 3 : T.n >= 5 ? 2 : 1, full: groves.every(v => v.items || !near_(v, a, b)) });
+  for (const v of groves) { const x = v.x + wide(CLEARING / 2 - 20); if (x > a - 90 && x < b + 90) sign(c, v, X(x), foot(0, world + X(x)), P); } cv.style.cssText = `position:absolute;top:0;right:${a}px;width:${w}px;height:${FH}px`; return Object.assign(cv, { done: T.giant.length === 5 ? 4 : T.full ? 3 : T.n >= 5 ? 2 : 1, full: groves.every(v => v.items || !near_(v, a, b)) });
 }
 // the letter of a grove, on a board at its edge
 function sign(c, v, x, y, P) { const h = 150 * k, w = 116 * k, dark = night(); c.fillStyle = dark ? '#1b2440' : '#4a2f18'; for (const d of [-.3, .3]) c.fillRect(x + d * w - 4 * k, y - h, 8 * k, h + 6); slip(c, { x, y: y - h + 34 * k, w, h: 84 * k }, dark); c.fillStyle = dark ? '#ffd9a0' : '#3a1c06'; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.font = `400 ${62 * k}px Rakkas`; c.fillText(v.l, x, y - h + 56 * k); }
@@ -46,13 +48,13 @@ let raf = 0; const paintSoon = () => { raf ||= requestAnimationFrame(step); };
 function step() {
   raf = 0; const box = $('ground'); if (!box || $('forest').hidden) return; const p = pos(), i0 = Math.max(0, Math.floor((p - TW * .6) / TW)), i1 = Math.min(Math.ceil(total / TW) - 1, Math.floor((p + W + TW * .6) / TW)); load(p);
   for (const [i, t] of tiles) if (i < i0 - 1 || i > i1 + 1) { t.remove(); t.width = 1; tiles.delete(i); }
-  const mid = (p + W / 2) / TW, S = trees(), goal = S.full ? 3 : S.n >= 5 ? 2 : 1; let todo = []; if (S.n) for (let i = i0; i <= i1; i++) { const t = tiles.get(i); if (!t || t.done < goal || !t.full) todo.push(i); } todo.sort((a, b) => Math.abs(a + .5 - mid) - Math.abs(b + .5 - mid));
+  const mid = (p + W / 2) / TW, S = trees(), goal = S.giant.length === 5 ? 4 : S.full ? 3 : S.n >= 5 ? 2 : 1; let todo = []; if (S.n) for (let i = i0; i <= i1; i++) { const t = tiles.get(i); if (!t || t.done < goal || !t.full) todo.push(i); } todo.sort((a, b) => Math.abs(a + .5 - mid) - Math.abs(b + .5 - mid));
   const ready = todo.filter(i => groves.every(v => v.items || !near_(v, i * TW, (i + 1) * TW))); if (ready.length) { const i = ready[0], old = tiles.get(i), w0 = performance.now(), t = paint(i); (open.cost ??= []).push(performance.now() - w0); box.prepend(t); tiles.set(i, t); old?.remove(); if (ready.length > 1) paintSoon(); } label(p); where(p);
 }
 function load(p) { for (const g of groves) if (!g.items && !g.wait && g.x < p + W * 2.5 && g.x + wide(g.w) > p - W * 1.5) g.wait = get(`data/forest/f-${String(g.i).padStart(2, '0')}.txt`).then(t => { g.items = layout(t.split('\n').map(l => { const [r, w, b] = l.split(' '); return [r, +w, +b]; })).items; paintSoon(); }).catch(() => { g.wait = null; }); }
 // the names of the roots, as links a reader can tap, tab to and hear
 function label(p) {
-  const want = new Set(); for (const [t, x, h] of items(p - 60, p + W + 60)) { if (x < p - 80 || x > p + W + 80) continue; want.add(t.root); if (links.has(t.root)) continue; const a = el('a', 'root r' + t.row, wsp(t.root)); a.href = address(wsp(t.root)); a.dataset.root = t.root; a.title = t.words ? count(t.words) : 'جذر في المعاجم'; const y = foot(t.row, total - x), z = t.row ? 0 : Math.max(18, h * .13); a.style.cssText = `right:${x}px;top:${(y + (t.row ? 1 : z)).toFixed(0)}px;font-size:${(t.row ? [0, 19, 16][t.row] * lerp(.85, 1.12, clamp(k - .4)) : clamp(h * .13, 24, 44)).toFixed(1)}px`; $('ground').append(a); links.set(t.root, a); }
+  const want = new Set(); for (const [t, x, h] of items(p - 60, p + W + 60)) { if (x < p - 80 || x > p + W + 80) continue; want.add(t.root); if (links.has(t.root)) continue; const a = el('a', 'root r' + t.row, wsp(t.root)); a.href = address(wsp(t.root)); a.dataset.root = t.root; a.title = t.words ? count(t.words) : 'جذر في المعاجم'; const y = foot(t.row, total - x), z = t.row ? 0 : Math.max(18, h * .13); a.style.cssText = `right:${x}px;top:${(y + (t.row ? 1 : z)).toFixed(0)}px;font-size:${(t.row ? [0, 19, 16][t.row] * lerp(.85, 1.12, clamp(k - .4)) : clamp(h * .13, 22, 48)).toFixed(1)}px`; $('ground').append(a); links.set(t.root, a); }
   for (const [r, a] of links) if (!want.has(r)) { a.remove(); links.delete(r); }
 }
 const count = n => n === 1 ? 'كلمة واحدة' : n === 2 ? 'كلمتان' : n < 11 ? `${ar(n)} كلمات` : `${ar(n)} كلمة`;
@@ -67,7 +69,8 @@ const glide = (x, now) => { const w = walk(), to = clamp(x, 0, Math.max(0, total
 function enter(root, a) {
   if (busy) return; keep({ x: at = pos() }); const open = () => { busy = false; go(root); }; if (still()) return open(); busy = true; const f = $('grove'), t = items(at - 400, at + W + 400).find(([t]) => t.root === root), x = t ? W - (t[1] - at) : W / 2, y = t ? foot(t[0].row, total - t[1]) : ground; f.style.transformOrigin = `${x}px ${y}px`; f.classList.add('near'); setTimeout(open, 620);
 }
-const hit = (x, y) => { const p = pos() + W - x; let best = null; for (const [t, X, h] of items(p - 200, p + 200)) { const f = foot(t.row, total - X), dx = Math.abs(X - p), up = f - y; if (up > -h * .45 * (t.row ? 0 : 1) - 26 && up < h * 1.02 && dx < h * (up > h * .3 ? .5 : .2) + 14 && (!best || t.row < best[0].row || (t.row === best[0].row && dx < best[1]))) best = [t, dx]; } return best?.[0]; };
+// a small tree under a great one is the one that is meant
+const hit = (x, y) => { const p = pos() + W - x; let best = null; for (const [t, X, h] of items(p - 200, p + 200)) { const f = foot(t.row, total - X), dx = Math.abs(X - p), up = f - y; if (up > -h * .45 * (t.row ? 0 : 1) - 26 && up < h * 1.02 && dx < h * (up > h * .3 ? .5 : .2) + 14 && (!best || h < best[1] * .7 || (h < best[1] * 1.4 && dx < best[2]))) best = [t, h, dx]; } return best?.[0]; };
 
 export async function open({ x, visit, keep: hold }) {
   go = visit; keep = hold; const f = $('forest'); f.hidden = false; const g = $('grove'); g.classList.remove('near'); g.style.transformOrigin = ''; if (!info) build(); info ??= await get('data/forest/forest.json'); size(); if (x == null && been) x = at; been = true; if (x != null) { at = x; walk().scrollLeft = -x; } else {

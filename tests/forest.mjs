@@ -1,0 +1,11 @@
+// The forest of the first page: a taller tree always means more words, and every part of it shows small and great together. usage: node tests/forest.mjs [data]     a second
+import fs from 'node:fs'; import { layout, sizeOf, TALL, GIANT, LETTERS } from '../page/lib/forest.js'; const dir = process.argv[2] || 'page/data'; let bad = 0; const ok = (n, c, x = '') => { if (!c) bad++; console.log(c ? 'ok  ' : 'FAIL', n, x); };
+let up = true; for (let n = 1; n < 130; n++) if (sizeOf(n, 1) <= Math.max(sizeOf(n - 1, 14), sizeOf(n - 1, 1))) up = false; ok('one word more is always a taller tree', up); ok('the greatest is ten times the least, or more', sizeOf(100, 1) / sizeOf(1, 1) > 10, (sizeOf(100, 1) / sizeOf(1, 1)).toFixed(1));
+let all = 0, wide = 0, close = 0, most = 0, tall = 0; const views = [0, 0, 0, 0], shown = [];
+for (let i = 0; i < LETTERS.length; i++) {
+  const l = fs.readFileSync(`${dir}/forest/f-${String(i).padStart(2, '0')}.txt`, 'utf8').split('\n').map(x => { const [r, w, b] = x.split(' '); return [r, +w, +b]; }), g = layout(l), again = layout(l); all += g.items.length; wide += g.w; if (g.items.length !== l.length || JSON.stringify(g) !== JSON.stringify(again) || g.items.some(t => !(t.x > 0 && t.x < g.w))) bad++;
+  const front = g.items.filter(t => !t.row).sort((a, b) => a.x - b.x); for (let k = 1; k < front.length; k++) if (front[k].x - front[k - 1].x < 80) close++; for (const t of g.items) { tall = Math.max(tall, TALL[t.row] * t.size); most = Math.max(most, t.size); }
+  for (let x = 360; x + 500 < g.w; x += 250) { const h = g.items.filter(t => t.x > x && t.x < x + 500).map(t => t.size); if (h.length > 4) shown.push(Math.max(...h) / Math.min(...h)); }
+}
+shown.sort((a, b) => a - b); ok('every root stands in it', all === 12558 || dir !== 'page/data', all); ok('names in front do not run into each other', close < all * .004, close); ok('the greatest fits under the sky', most <= GIANT && tall < 672 - 10, [most.toFixed(2), Math.round(tall)].join()); ok('on a phone nearly every view has a tree at least three times another', shown[Math.floor(shown.length * .1)] >= 3, `lowest tenth ${shown[Math.floor(shown.length * .1)].toFixed(1)}, middle ${shown[shown.length >> 1].toFixed(1)}`); console.log('     as long as', Math.round(wide), 'steps');
+process.exit(bad ? 1 : 0);
