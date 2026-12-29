@@ -1,4 +1,5 @@
 // Grows roots: wandering strands that thin out, fork and turn down, the same way each time for the same word.
+import { pen } from '../pen.js';
 export function seeded(s) { let h = 1779033703 ^ s.length; for (const c of s) { h = Math.imul(h ^ c.codePointAt(0), 3432918353); h = h << 13 | h >>> 19; } return () => { h = Math.imul(h ^ h >>> 16, 2246822507); h = Math.imul(h ^ h >>> 13, 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296; }; }
 export const lerp = (a, b, t) => a + (b - a) * t, clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 // A strand from one point to another. pull: how strongly it first heads down. Returns points {x, y, w}
@@ -34,4 +35,4 @@ export const part = (pts, t) => t >= 1 ? pts : pts.slice(0, Math.max(2, Math.cei
 export function mix(a, b, t) { const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), x = p(a), y = p(b); return '#' + x.map((v, i) => Math.round(lerp(v, y[i], clamp(t))).toString(16).padStart(2, '0')).join(''); }
 export function stops(list, t) { const i = clamp(t) * (list.length - 1), k = Math.min(list.length - 2, Math.floor(i)); return mix(list[k], list[k + 1], i - k); }
 export const luma = h => { const c = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(v => v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; };
-export function fit(canvas, w, h) { const d = Math.max(.5, Math.min(devicePixelRatio || 1, 2, Math.sqrt(9e6 / (w * h)))); canvas.width = Math.round(w * d); canvas.height = Math.round(h * d); canvas.style.width = w + 'px'; canvas.style.height = h + 'px'; const c = canvas.getContext('2d'); c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, w, h); return c; }
+export function fit(canvas, w, h) { const d = Math.max(.5, Math.min(devicePixelRatio || 1, 2, Math.sqrt(9e6 / (w * h)))); canvas.width = Math.round(w * d); canvas.height = Math.round(h * d); canvas.style.width = w + 'px'; canvas.style.height = h + 'px'; const c = pen(canvas); c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, w, h); return c; }

@@ -1,3 +1,4 @@
+import { pen } from './pen.js';
 import { open, ready, known, analyze, search, fill, get, draw, el, FORM, ar, cite, wsp, bare } from './lib/dictionary.js';
 import { partsOf } from './lib/parts.js';
 import * as Said from './lib/said.js';
@@ -14,7 +15,7 @@ const KNOWN = ['كتب', 'علم', 'سلم', 'رحم', 'نور', 'صبر', 'حك
 let planted = 0, wordW = 0, model, parts, home, books, about, skyNow = '', shown = '', C;
 const lone = c => 'اأإآٱدذرزوؤةىء'.includes(c), btn = (t, c, f) => { const b = el('button', c, t); b.type = 'button'; b.onclick = f; return b; }, link = (w, c) => { const a = el('a', c, w); a.href = T.address(w); a.onclick = e => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); visit(w); }; return a; };
 const visit = (q, at = 0) => { if (q === T.now().q && at === T.now().at) return scrollTo({ top: 0, behavior: still() ? 'auto' : 'smooth' }); return T.step({ q, at }); };
-const width = (font, t) => { C ??= document.createElement('canvas').getContext('2d'); C.font = font; return C.measureText(t).width; };
+const width = (font, t) => { C ??= pen(document.createElement('canvas')); C.font = font; return +C.measureText(t).width || t.length * parseFloat(font.match(/([\d.]+)px/)?.[1] || 20) * .5; };
 
 /* the word and its parts */
 function spell(small, W, most) {
@@ -98,7 +99,7 @@ function plant(animate) {
   const exit = small ? W * .115 : wide ? cx - 70 : W * .2, seed = model.key || model.q || 'جذر'; const P = LOOK[night ? 'night' : 'day'], on = ++planted; box.style.background = `linear-gradient(${P.sky[0]},${P.sky[2]} ${ground * u}px,${P.soil[0]} ${ground * u}px,${P.soil[1]})`; const hide = small && wordW > W * .66, sky = [RW, H, u, ground, night, rootless, hide].join(), setting = () => { if (on !== planted || sky === skyNow) return; skyNow = sky; const was = [...$('sky').children]; land($('sky'), { W: RW, H: H * u, ground: ground * u, night, seed: '', cx: cx * u, bare: rootless, sun: wide ? { x: RW * .045 + 14, y: 84 + 40 * u, r: night ? 34 * u : 25 * u } : small ? { x: W * .1, y: 180, hide, r: night ? 20 : 15 } : { x: W * .055, y: 150, r: night ? 34 : 25 } }); for (const n of was) n.remove(); };
   // one tree for one root: it grows each time the reader comes to the root from somewhere else, and stays while they go from word to word of it
   const key = [seed, night, RW, H, u, ground, model.guess ? 1 : 0].join(), fresh = animate && !still() && rooted !== seed; if (fresh && !growing(key)) forget(key); const stays = grown(key) || growing(key); if (!growing(key)) Lv.classList.remove('shown'); Lv.classList.toggle('grow', !rootless && !grown(key)); rooted = seed;
-  const start = () => { if (on !== planted) return; if (rootless) return clear($('tree'), still()); grow($('tree'), { W, H, u, full: wide ? Math.ceil(W + 70) : 0, ground, cx, crown: crown + 10, half, small, goals, fruits, blades, twigs, tag, bulb, letters, exit, guess: model.guess, shown: () => { if (on === planted) Lv.classList.add('shown'); } }, { night, seed, key, still: !fresh }); };
+  const start = () => { if (on !== planted) return; if (rootless) return clear($('tree'), still()); try { grow($('tree'), { W, H, u, full: wide ? Math.ceil(W + 70) : 0, ground, cx, crown: crown + 10, half, small, goals, fruits, blades, twigs, tag, bulb, letters, exit, guess: model.guess, shown: () => { if (on === planted) Lv.classList.add('shown'); } }, { night, seed, key, still: !fresh }); } catch (e) { console.warn('drawing', e); } };
   if (stays || rootless || !fresh) { setting(); start(); } else setTimeout(() => { setting(); setTimeout(start); });   // the words first, then the ground, then the tree
   mark(T.now().part); return wide ? { x: side * .055, W: side, wide } : { x: exit, W };
 }
@@ -130,7 +131,7 @@ async function heard() {
 function familyList() { const d = el('div', 'fam'); for (const [t, f] of [['أفعال', k => k.kind === 'v'], ['أسماء', k => k.kind === 'n'], ['صفات', k => k.kind === 'a']]) { const l = model.family.filter(f); if (!l.length) continue; const ul = el('ul'); for (const k of l) { const li = el('li'), c = el('small', '', EN() ? k.en : k.form && k.form !== 'I' ? FORM[k.form] : ''); if (EN()) { c.lang = 'en'; c.dir = 'ltr'; } li.append(link(k.word), c); ul.append(li); } d.append(el('h3', '', t), ul); } return d; }
 let place = null;
 async function more(at) {
-  const m = $('more'), row = $('tabs'), me = model; place = at; m.replaceChildren(); m.dataset.of = ''; $('strata').replaceChildren(); $('core')?.remove(); $('aloft')?.remove(); tellBooks = []; row.replaceChildren(); secs = home ? [] : await sections(); if (me !== model) return; if (at?.wide && !home) Tabs.aloft().then(n => { if (n && me === model && place === at) { $('aloft')?.remove(); $('scene').append(n); room(); beside(); document.fonts?.ready?.then(room); } }).catch(() => {}); row.hidden = !secs.length; m.hidden = true;
+  const m = $('more'), row = $('tabs'), me = model; place = at; m.replaceChildren(); m.dataset.of = ''; $('strata').replaceChildren(); $('aloft')?.remove(); tellBooks = []; row.replaceChildren(); secs = home ? [] : await sections(); if (me !== model) return; if (at?.wide && !home) Tabs.aloft().then(n => { if (n && me === model && place === at) { $('aloft')?.remove(); $('scene').append(n); room(); beside(); document.fonts?.ready?.then(room); } }).catch(() => {}); row.hidden = !secs.length; m.hidden = true;
   for (const s of secs) { const b = btn(s.title, '', () => T.step({ ...T.now(), tab: s.id, spot: '' }, 'tab')); b.id = 'tab-' + s.id; b.setAttribute('role', 'tab'); b.setAttribute('aria-controls', s.id === 'books' ? 'strata' : 'more'); if (s.n) b.append(el('small', '', ar(s.n))); row.append(b); }
 }
 // the row of tabs slides: by its arrows, by the wheel, by dragging, and by itself to the open tab
@@ -156,7 +157,7 @@ function soil(A, cv, { seed, col, W, small, side, xa, xb, wa, wb, k, guess, flat
 /* the books, newest soil on top */
 let tellBooks = [], turned = null;   // turned: the book whose head was pressed, and where on the screen it stood
 function layers({ x: x0, W, wide }) {
-  const box = $('strata'), order = [...books.keys()].reverse().filter(b => books[b].n), small = W < 900 && !wide, max = Math.max(1, ...model.entries.map(e => e.size)), P = SOIL[dark() ? 'night' : 'day']; box.replaceChildren(); $('core')?.remove(); if (!home && !model.entries.length) { tellBooks = []; return; } const core = el('nav'); core.id = 'core'; core.ariaLabel = 'الطبقات'; tellBooks = []; let x = x0, w = small ? 14 : 18;
+  const box = $('strata'), order = [...books.keys()].reverse().filter(b => books[b].n), small = W < 900 && !wide, max = Math.max(1, ...model.entries.map(e => e.size)), P = SOIL[dark() ? 'night' : 'day']; box.replaceChildren(); if (!home && !model.entries.length) { tellBooks = []; return; } tellBooks = []; let x = x0, w = small ? 14 : 18;
   order.forEach((b, i) => {
     const bk = books[b], es = home ? [] : model.entries.filter(e => e.b === b), col = stops(P, .1 + .9 * i / (order.length - 1)), ink = luma(col) > .2 ? '#1a120c' : '#fff7ea', size = es.reduce((s, e) => s + e.size, 0), A = el('article', 'layer' + (es.length || home ? '' : ' none')), inn = el('div', 'in'), cv = document.createElement('canvas'), has = es.length > 0;
     A.style.cssText = `--c:${col};--c-ink:${ink};background:${col}`; A.id = 'b-' + bk.id; const h = btn('', 'head', () => { turned = { h, y: h.getBoundingClientRect().top }; const o = T.now().open, on = o.includes(bk.id); T.step({ ...T.now(), notes: [...T.now().notes], open: on ? o.filter(k => k !== bk.id) : [...o, bk.id] }, 'same'); }); h.append(el('h2', '', bk.title), el('small', '', home ? `${bk.author}، ${ar(bk.n)} مدخلا` : has ? `${bk.author}، ${cite(es[0])}` : `${bk.author}. لا مدخل فيه لهذا الجذر`)); inn.append(h); A.append(cv, el('span', 'year', `${ar(bk.died)} هـ`), inn);
@@ -165,9 +166,7 @@ function layers({ x: x0, W, wide }) {
     } else h.disabled = true;
     box.append(A); const xa = x, xb = clamp(x + (seeded(bk.id + model.key)() - .5) * W * (wide ? .02 : .05), W * (wide ? .045 : .08), W * (wide ? .075 : .19)), wa = w, wb = w = Math.max(3.4, w * .9); x = xb;
     const paint = () => soil(A, cv, { seed: bk.id + (model.key || 'home'), col, W, small, side: wide, xa, xb, wa, wb, k: has ? clamp(Math.log(1 + size) / Math.log(1 + max)) : -1, guess: globalThis.HEIGHTS?.[bk.id] ?? (has ? 210 : 90) }); watch(A, paint);
-    const j = btn('', '', () => A.scrollIntoView({ behavior: still() ? 'auto' : 'smooth' })); j.style.cssText = `background:${col};flex-grow:${home ? 1 : has ? 1 + 5 * size / max : .4}`; j.ariaLabel = j.title = `${bk.title}، ${ar(bk.died)} هـ`; core.append(j);
   });
-  document.body.append(core);
 }
 // An opened book shows its first line: its head stays where it was pressed, or comes up under the bar when that is too low to read below it
 function settle() {
@@ -239,4 +238,5 @@ function room() { const n = $('aloft'), s = $('say'); if (!n?.fit || !html.class
 function beside() { const w = html.classList.contains('wide'), n = $('aloft'); fade($('say'), w ? clamp(1 - scrollY / 110) : 1); if (n && w) fade(n, clamp((n.offsetTop - scrollY - $('top').offsetHeight + 50) / 90)); }
 let rs, last = innerWidth, high = innerHeight; addEventListener('resize', () => { if (innerWidth !== last || ((html.classList.contains('wide') || home) && Math.abs(innerHeight - high) > (home && innerWidth < 900 ? 160 : 40))) { last = innerWidth; high = innerHeight; clearTimeout(rs); rs = setTimeout(redraw, 200); } }); addEventListener('scroll', () => { html.classList.toggle('down', scrollY > 90); beside(); }, { passive: true });
 try { html.dataset.en = localStorage.getItem('en') || ''; } catch {}
-try { ({ books, about } = await open()); } catch (e) { globalThis.failed?.(); throw e; } await Promise.race([Promise.all([document.fonts.load('100px Rakkas', 'جذر'), document.fonts.load('600 22px "Noto Naskh Arabic"', 'جذر')]), new Promise(r => setTimeout(r, 2500))]); await T.start(show); const early = () => ready().catch(() => {}); $('q').addEventListener('focus', early, { once: true }); (globalThis.requestIdleCallback || setTimeout)(early, { timeout: 4000 });
+try { ({ books, about } = await open()); } catch (e) { globalThis.failed?.(); throw e; } // a slow phone does not hold the word back for its letters: they are put in when they come
+let lettered = false; const letters = Promise.all([document.fonts.load('100px Rakkas', 'جذر'), document.fonts.load('600 22px "Noto Naskh Arabic"', 'جذر')]).then(() => { lettered = true; }, () => {}); await Promise.race([letters, new Promise(r => setTimeout(r, 1200))]); const slow = !lettered; await T.start(show); if (slow) letters.then(() => lettered && redraw()); const early = () => ready().catch(() => {}); $('q').addEventListener('focus', early, { once: true }); (globalThis.requestIdleCallback || setTimeout)(early, { timeout: 4000 });

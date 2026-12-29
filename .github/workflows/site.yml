@@ -63,6 +63,10 @@ jobs:
           node tests/page_dom.mjs
           node tests/page_dom.mjs 390
           node tests/address.mjs
+          node tests/first.mjs
+          node tests/first.mjs silent
+          node tests/first.mjs broken
+          node tests/voice.mjs
           node tests/small.mjs
           node tests/quran.mjs
           node tests/api.mjs

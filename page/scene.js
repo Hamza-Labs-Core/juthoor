@@ -1,4 +1,5 @@
 // The place where a word lives. The wood is painted once, off to the side, while a simpler living tree grows over the same lines, and then takes its place.
+import { pen } from './pen.js';
 import { seeded, lerp, clamp, mix } from './lib/roots.js';
 import { tree, root } from './grow.js';
 import { paint, noise } from './wood.js';
@@ -13,8 +14,8 @@ export const LOOK = {
     leaf: [['#061c22', '#12444a', '#3b7f7c', '#bfe5da'], ['#04191f', '#0f4144', '#2f7a72', '#a9e0cf'], ['#071d1c', '#174840', '#43846b', '#c9ecc9'], ['#041b22', '#0c454c', '#2a8180', '#a4e6e0'], ['#0a1f24', '#1d4a50', '#518a88', '#d5efe6']] },
 };
 const DPR = () => Math.min(devicePixelRatio || 1, 2), make = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
-const sheet = (W, H, s) => { const c = make(W * s, H * s); c.style.cssText = `width:${W}px;height:${H}px`; const x = c.getContext('2d'); x.setTransform(s, 0, 0, s, 0, 0); return [c, x]; };
-const pixels = (w, h, f) => { const c = make(w, h), x = c.getContext('2d'), d = x.createImageData(c.width, c.height), a = d.data; for (let y = 0, i = 0; y < c.height; y++) for (let X = 0; X < c.width; X++, i += 4) f(X, y, a, i); x.putImageData(d, 0, 0); return c; };
+const sheet = (W, H, s) => { const c = make(W * s, H * s); c.style.cssText = `width:${W}px;height:${H}px`; const x = pen(c); x.setTransform(s, 0, 0, s, 0, 0); return [c, x]; };
+const pixels = (w, h, f) => { const c = make(w, h), x = pen(c), d = x.createImageData(c.width, c.height), a = d.data; for (let y = 0, i = 0; y < c.height; y++) for (let X = 0; X < c.width; X++, i += 4) f(X, y, a, i); x.putImageData(d, 0, 0); return c; };
 const fbm = (x, y) => noise(x, y) * .5 + noise(x * 2.1 + 9, y * 2.1) * .27 + noise(x * 4.3, y * 4.3 + 7) * .15 + noise(x * 9, y * 9) * .08;
 
 /* earth: used under the tree and in the layers of the books */
@@ -44,7 +45,7 @@ function turf(c, r, W, ground, P, front, x0 = 0, x1 = W) { c.lineCap = 'round'; 
 
 /* leaves, painted once in a few lights and then stamped */
 const SHAPES = { thin: [1, .17], oval: [1, .3], small: [.62, .3], broad: [1.12, .42] };
-function stamps(P, kind, size, s) { const [L, B] = SHAPES[kind.leaf], w = size * L, h = size * B * 2 + 2, out = [], ramp = P.leaf[kind.tone], n = 12, at = k => { k = clamp(k) * 3; const i = Math.min(2, Math.floor(k)); return mix(ramp[i], ramp[i + 1], k - i); }; for (let i = 0; i < n; i++) { const c = make((w + 2) * s, h * s), x = c.getContext('2d'), t = i / (n - 1), half = (f, col) => { x.beginPath(); x.moveTo(0, 0); x.bezierCurveTo(w * .25, f * size * B * 1.25, w * .7, f * size * B * 1.05, w, 0); x.closePath(); x.fillStyle = col; x.fill(); }; x.setTransform(s, 0, 0, s, s, h / 2 * s); half(-1, at(t + .09)); half(1, at(t - .07)); x.strokeStyle = at(t + .26) + 'aa'; x.lineWidth = .7; x.beginPath(); x.moveTo(0, 0); x.lineTo(w * .9, 0); x.stroke(); out.push(c); } return { out, w: w + 2, h }; }
+function stamps(P, kind, size, s) { const [L, B] = SHAPES[kind.leaf], w = size * L, h = size * B * 2 + 2, out = [], ramp = P.leaf[kind.tone], n = 12, at = k => { k = clamp(k) * 3; const i = Math.min(2, Math.floor(k)); return mix(ramp[i], ramp[i + 1], k - i); }; for (let i = 0; i < n; i++) { const c = make((w + 2) * s, h * s), x = pen(c), t = i / (n - 1), half = (f, col) => { x.beginPath(); x.moveTo(0, 0); x.bezierCurveTo(w * .25, f * size * B * 1.25, w * .7, f * size * B * 1.05, w, 0); x.closePath(); x.fillStyle = col; x.fill(); }; x.setTransform(s, 0, 0, s, s, h / 2 * s); half(-1, at(t + .09)); half(1, at(t - .07)); x.strokeStyle = at(t + .26) + 'aa'; x.lineWidth = .7; x.beginPath(); x.moveTo(0, 0); x.lineTo(w * .9, 0); x.stroke(); out.push(c); } return { out, w: w + 2, h }; }
 
 /* a leaf that carries what was added to a word: x, y is where its stalk joins */
 export function wordLeaf(c, { x, y, w, h, s, tint, a = 0, air }, k = 1) {
@@ -73,9 +74,10 @@ export function carve(c, letters, night, a = 1) { for (const l of letters) { c.s
 /* painting wood off the main thread where that is possible */
 let worker, jobs = new Map(), jid = 0; function hand(limbs, opt) {
   if (worker === undefined) { try { worker = typeof Worker === 'undefined' || globalThis.NOWORKER ? null : new Worker(new URL('./wood.js', import.meta.url), { type: 'module' }); if (worker) { worker.onmessage = e => { jobs.get(e.data.id)?.(e.data); jobs.delete(e.data.id); }; worker.onerror = () => { worker = null; for (const [, f] of jobs) f(null); jobs.clear(); }; } } catch { worker = null; } }
-  if (!worker) return Promise.resolve(paint(limbs, opt)); return new Promise(ok => { const id = ++jid; jobs.set(id, d => ok(d || paint(limbs, opt))); worker.postMessage({ id, limbs, opt }); });
+  if (!worker) return Promise.resolve(paint(limbs, opt)); // a painter that does not answer is given up, and the page paints the wood itself, at half the size
+  return new Promise(ok => { const id = ++jid, late = setTimeout(() => { if (!jobs.has(id)) return; jobs.delete(id); worker?.terminate?.(); worker = null; for (const [, f] of jobs) f(null); jobs.clear(); ok(paint(limbs, { ...opt, scale: opt.scale * .5 })); }, globalThis.PATIENCE || 15e3); jobs.set(id, d => { clearTimeout(late); ok(d || paint(limbs, opt)); }); try { worker.postMessage({ id, limbs, opt }); } catch { jobs.delete(id); clearTimeout(late); ok(paint(limbs, opt)); } });
 }
-const toCanvas = p => { const c = make(p.w, p.h), x = c.getContext('2d'), d = x.createImageData(p.w, p.h); d.data.set(p.data); x.putImageData(d, 0, 0); return c; };
+const toCanvas = p => { const c = make(p.w, p.h), x = pen(c), d = x.createImageData(p.w, p.h); d.data.set(p.data); x.putImageData(d, 0, 0); return c; };
 // One small tree for the forest, with its root when it stands in front. Painted once and stamped many times.
 export async function sapling(seed, night, { H, small, roots, s }) {
   const P = LOOK[night ? 'night' : 'day'], tall = small ? 150 : 300, over = small ? 26 : 44, ground = tall + over, W = Math.round(tall * (small ? 1.8 : 1.46)), cx = W / 2, full = ground + (roots ? tall * .5 : 14), spec = { W, H: full, ground, cx, crown: over + (small ? 14 : 22), half: W * (small ? .37 : .46), goals: [], small: true, near: 130, slim: small ? .5 : .82, exit: cx - W * .12, bulb: { w: tall * .4, h: tall * .2, y: tall * .17 } }, T = tree(spec, seed), R = roots ? root(spec, seed, T.base * .8) : null, limbs = [];
@@ -151,6 +153,7 @@ export function grow(box, spec, { night, seed, still, key }) {
   const done = () => { if (dead) return; if (!swapped) flatten(); const [b, base, f, on] = sheets.map(q => q[0]); for (const n of [b, f, strip, stage]) { n.remove(); n.width = 1; } base.style.opacity = base.style.transition = ''; if (!base.isConnected) box.prepend(base); Object.assign(base, { full, s, bark: T?.kind.bark }); on.className = 'on';
     if (still) { box.prepend(base, on); for (const n of old) gone(n, true); } if (sticks && !laid) { V.globalCompositeOperation = 'destination-over'; V.drawImage(...sticks); V.globalCompositeOperation = 'source-over'; } sticks = null; spec.shown?.(); keep(key, base, small); live = null; box.dataset.rest = '1'; };
   delete box.dataset.rest; const start = p => { img = toCanvas(p); if (dead) return; if (t0 == null) frame(performance.now()); };
+  if (!still) setTimeout(() => { if (t0 == null && !dead) frame(performance.now()); }, 700);      // the seedling does not wait for the wood's painting
   if (still) hand(limbs, opt(s * (globalThis.QUICK || 1))).then(start); else hand(limbs, opt(s * .5)).then(p => { start(p); return hand(limbs, opt(s)); }).then(p => { if (dead) return; img = toCanvas(p); sharp = true; if (ended) frame(performance.now()); });
   live = { key, stop() { dead = true; if (!still) for (const n of [stage, sheets[1][0], strip, sheets[3][0]]) n.isConnected && gone(n); }, hurry() { if (t0 != null) t0 -= 9e3; }, words(next) { spec = next; words = timed(); for (const l of [...pop]) if (l !== 'L') pop.delete(l); V.clearRect(0, 0, full, H); laid = false; hold(); } };
 }

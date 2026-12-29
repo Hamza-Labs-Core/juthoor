@@ -1,4 +1,5 @@
 // The first page: Arabic as a forest. Every root is its own tree, and the reader walks among them from right to left, in the order of the alphabet.
+import { pen } from './pen.js';
 import { get, el, ar, wsp } from './lib/dictionary.js';
 import { LETTERS, CLEARING, TALL, layout } from './lib/forest.js';
 import { seeded, clamp, lerp, mix } from './lib/roots.js';
@@ -20,7 +21,7 @@ const pickOf = t => t.kind ??= [Math.max(0, kinds.indexOf(kindOf(t.root).id)), M
 function stamp(c, t, x, y, h, row) {                 // the tree of one root, its foot at x, y
   const S = trees(), [q, v] = pickOf(t), few = !t.words && t.size < .2, set = t.words > 2 || t.size > .52 ? S.big : S.small, l = few ? S.seed : set[q].length ? set[q] : set.find(a => a.length); if (!l?.length) return; const T = few ? l[q] : l[v % l.length]; let img = T.cv, z = h / T.tall;
   if (row) {                                         // those behind are paler and lose their roots
-    const id = row + ' ' + (few ? 's' : set === S.big ? 'b' : 'm') + l.indexOf(T) + q; let f = S.far.get(id); if (!f) { const w = Math.round(T.W * (row > 1 ? .62 : .85)), g = Math.round(T.ground * (row > 1 ? .62 : .85)); f = document.createElement('canvas'); f.width = w; f.height = g + 3; const a = f.getContext('2d'); a.drawImage(T.cv, 0, 0, w, T.H * w / T.W); a.globalCompositeOperation = 'source-atop'; a.fillStyle = LOOK[night() ? 'night' : 'day'].hill[row > 1 ? 0 : 1]; a.globalAlpha = row > 1 ? .5 : .26; a.fillRect(0, 0, w, g + 3); S.far.set(id, f); } c.drawImage(f, x - T.cx * z, y - T.ground * z, T.W * z, (f.height) * T.W / f.width * z); return;
+    const id = row + ' ' + (few ? 's' : set === S.big ? 'b' : 'm') + l.indexOf(T) + q; let f = S.far.get(id); if (!f) { const w = Math.round(T.W * (row > 1 ? .62 : .85)), g = Math.round(T.ground * (row > 1 ? .62 : .85)); f = document.createElement('canvas'); f.width = w; f.height = g + 3; const a = pen(f); a.drawImage(T.cv, 0, 0, w, T.H * w / T.W); a.globalCompositeOperation = 'source-atop'; a.fillStyle = LOOK[night() ? 'night' : 'day'].hill[row > 1 ? 0 : 1]; a.globalAlpha = row > 1 ? .5 : .26; a.fillRect(0, 0, w, g + 3); S.far.set(id, f); } c.drawImage(f, x - T.cx * z, y - T.ground * z, T.W * z, (f.height) * T.W / f.width * z); return;
   }
   c.drawImage(img, x - T.cx * z, y - T.ground * z, T.W * z, T.H * z);
 }

@@ -1,5 +1,5 @@
 // What stands under each tab. main.js loads this with the first word, and each part reads its own small files only when its tab opens.
-import { player, parted, atRest, recording } from './voice.js';
+import { player, parted, atRest, recording, howTo } from './voice.js';
 import { el, ar, cite, bare, wsp } from './lib/dictionary.js';
 import * as Said from './lib/said.js';
 import { madeFrom, fits as agrees } from './lib/kin.js';
@@ -171,7 +171,7 @@ const pick = (l, a) => { const n = t => (t || '').normalize('NFC').replace(/ٱ/g
 // A recording is found by spelling alone, so where two words share the spelling it goes only to the first of a kind, and to none when a verb and a noun share it
 const mine = (r, e, l) => { const with_ = l.filter(x => [...x.same || [], ...x.other || []].some(o => o.a?.some(q => q[1] === r[1]))); return with_.length < 2 || (with_[0] === e && with_.every(x => x.p === e.p)); };
 export async function saying() {
-  const W = await import('./lib/word.js'), d = el('div'), a = X.model.a, s = await W.said(a.diac), top = el('p', 'pairs'); top.append(sounds(a.diac, s)); if (EN()) top.append(ltr(`${s.latin}  /${s.ipa}/`, 'ipa', 'ar-Latn')); d.append(top); if (s.syl.length > 1) d.append(note('اضغط «مقاطع» لتسمعها مقطعا مقطعا، أو المس مقطعا وحده. والمقطع الملون هو الذي يشد عليه الصوت.')); if (!s.sure) d.append(note('ضبط الكلمة ناقص، فالنطق تقريبي.'));
+  const W = await import('./lib/word.js'), d = el('div'), a = X.model.a, s = await W.said(a.diac), top = el('p', 'pairs'); top.append(sounds(a.diac, s)); if (EN()) top.append(ltr(`${s.latin}  /${s.ipa}/`, 'ipa', 'ar-Latn')); d.append(top); if (s.syl.length > 1) d.append(note('اضغط «مقاطع» لتسمعها مقطعا مقطعا، أو المس مقطعا وحده. والمقطع الملون هو الذي يشد عليه الصوت.')); if (!s.sure) d.append(note('ضبط الكلمة ناقص، فالنطق تقريبي.')); d.append(note('الصوت صوت جهازك. ', howTo('لا تسمعها بالعربية؟')));
   const lex = (a.lex || a.diac).replace(/ٱ/g, 'ا'), base = lex === a.diac ? s : await W.said(lex), [info, l] = await Promise.all([Said.spokenInfo().catch(() => null), Said.formal(bare(lex)).catch(() => [])]), P = info?.places || {}, up = p => { const o = []; while ((p = P[p]?.[2])) o.push(p); return o; }, e = info && pick(l, a);
   const names = at => [...new Set(at)].filter((p, i, A) => !up(p).some(q => A.includes(q))).map(p => P[p]?.[0]).filter(Boolean), had = new Set(), town = new Set(), by = new Set(e ? [...e.same || [], ...e.other || []].flatMap(o => o.by || []) : []), rows = [];
   // one way of saying it: a button, the word in Arabic letters, and every place that says it so
