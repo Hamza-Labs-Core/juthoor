@@ -2,7 +2,7 @@
 import { player, parted, atRest, recording } from './voice.js';
 import { el, ar, cite, bare, wsp } from './lib/dictionary.js';
 import * as Said from './lib/said.js';
-import { madeFrom } from './lib/kin.js';
+import { madeFrom, fits as agrees } from './lib/kin.js';
 import { says, isTool } from './lib/small.js';
 let X;                                    // what main.js hands over: { model, books, link, btn, T, toBook, same }
 export const use = x => { X = x; };
@@ -65,13 +65,24 @@ export async function meanings() {
 }
 
 /* the examples, by kind */
+// The examples of the root, and how near each is to the word that was opened: 0 the very word, as it was typed; 1 the same word with other things joined to it; 2 another word of the root.
+// A verse that holds the very word is added when no dictionary quotes one. The places of the others in the list stay, because the meanings point to them.
+const flatW = s => bare(s).replace(/[إأآ\u0671]/g, 'ا').replace(/ى/g, 'ي').replace(/^[^\u0621-\u064a]+|[^\u0621-\u064a]+$/g, '');
+async function ranked() {
+  const m = X.model; if (m.ranked) return m.ranked; const a = m.a, has = m.has, typed = a && !a.asRoot && !m.guess ? m.one : '', like = asked(), all = has.q || has.p || has.h ? (await Said.examples(m.key) || []).map(x => ({ ...x })) : [], extra = m.exact || [];
+  for (const e of extra) { const old = all.find(x => x.k === 'q' && x.s === e.s && x.a === e.a); if (old) { old.near = e.sure < 1 ? 1 : 0; if (!e.w.every(w => old.w?.includes(w))) old.w = [...new Set([...e.w, ...(old.w || [])])]; } else all.push({ ...e, near: e.sure < 1 ? 1 : 0 }); }
+  const bits = x => x.k === 'q' ? (x.w || []).map(n => x.t.split(' ')[n - 1] || '') : x.k === 'p' ? (x.w || []).map(([n, a, b]) => x.t[n].slice(a, b)) : (x.w || []).map(([a, b]) => x.t.slice(a, b));
+  for (const x of all) if (x.near == null) { const b = bits(x); x.near = !typed ? 2 : b.some(w => x.k === 'q' ? Said.sameLetters(typed, w) : flatW(w) === flatW(typed)) ? 0 : like && b.some(like) ? 1 : 2; x.said = b[0]; } else x.said = bits(x)[0];
+  return m.ranked = all;
+}
+export async function exact() { const m = X.model, l = await Said.exact(m.key, m.one, m.a.diac, agrees), had = l.length && m.has.q ? await Said.examples(m.key) || [] : []; for (const x of l) x.fresh = !had.some(o => o.k === 'q' && o.s === x.s && o.a === x.a); return l; }
 export async function examples() {
-  const has = X.model.has, all = has.q || has.p || has.h ? await Said.examples(X.model.key) : [], list = k => all.map((x, i) => ({ ...x, i })).filter(x => x.k === k);
+  const has = X.model.has, all = await ranked(), list = k => all.map((x, i) => ({ ...x, i })).filter(x => x.k === k).sort((x, y) => x.near - y.near);
   const item = x => {
     const li = el('li', 'ex'), p = el('p', x.k === 'p' ? 'verse' : x.k === 'q' ? 'aya' : ''); li.id = 'x-' + x.i;
     if (x.k === 'p') x.t.forEach((h, n) => { const s = el('span'); s.append(marked(h, (x.w || []).filter(w => w[0] === n).map(w => [w[1], w[2]]))); p.append(s); }); else if (x.k === 'q') aya(p, x.t, x.w); else p.append(...(x.in ? [el('b', '', x.in + ': ')] : []), marked(x.t, x.w));
     if (x.k !== 'p') { const s = el('div', 'sheet ' + (x.k === 'q' ? 'gold' : 'silver')); s.append(p); li.append(s); } else li.append(p); const who = x.k === 'q' ? `سورة ${SURA[x.s - 1]}، الآية ${ar(x.a)}` : x.by?.map(b => b[0]).join('، أو ') || ''; if (who) li.append(el('p', 'who', who)); for (const e of x.e || []) { const q = el('p', 'adds'); q.append(el('b', '', `${X.books[e.r[0][0]].title}: `), e.t); li.append(q); }
-    const foot = from(x.r); if (x.g?.length) foot.append(jump('معناه', 'm', 'm-' + x.g[0]));
+    const foot = x.added ? srcs([], () => {}, () => '') : from(x.r); if (x.added) foot.append(el('span', 'own', 'من نص القرآن، لا من معجم')); if (x.g?.length) foot.append(jump('معناه', 'm', 'm-' + x.g[0]));
     if (x.v?.length) { const box = el('div', 'extra'), b = X.btn(x.k === 'q' ? 'قراءة أخرى' : 'رواية أخرى', 'jump', () => { box.hidden = !box.hidden; b.ariaExpanded = String(!box.hidden); }); b.ariaExpanded = 'false'; box.hidden = true; for (const [n, w] of x.v) { const q = el('p', 'adds'); q.append(el('b', '', `في ${X.books[x.r[[].concat(n)[0]][0]].title}: `), [].concat(w).join(' ... ')); box.append(q); } foot.append(b); li.append(foot, box); } else li.append(foot);
     if (x.o) li.append(note('نهاية هذا الحديث مستنتجة، فالكتاب لا يضع لها علامة.')); return li;
   };
@@ -81,14 +92,14 @@ export async function examples() {
 }
 /* above the ground, under the word: one example at a time on its own wide leaf, in letters as large as the space allows. The Quran in gold on blue parchment, hadith in silver on green, a line of poetry on plain parchment */
 export async function aloft() {
-  const has = X.model.has; if (X.model.small || !(has?.q || has?.p || has?.h)) return null; const all = await Said.examples(X.model.key) || [], like = asked(), size = x => [].concat(x.t).join(' ').length, own = x => like && (x.k === 'q' ? (x.w || []).some(n => like(x.t.split(' ')[n - 1] || '')) : x.k === 'p' ? (x.w || []).some(([n, a, b]) => like(x.t[n].slice(a, b))) : (x.w || []).some(([a, b]) => like(x.t.slice(a, b))));
-  const fit = all.map((x, i) => ({ ...x, i })).filter(x => size(x) > 12 && size(x) < 330), kinds = ['q', 'h', 'p'].map(k => { const l = fit.filter(x => x.k === k), a = l.filter(own); return [...a, ...l.filter(x => !a.includes(x))]; }); let list = []; for (let n = 0; list.length < fit.length; n++) for (const l of kinds) if (l[n]) list.push(l[n]); if (!list.length) return null; const whole = list;
+  const has = X.model.has; if (X.model.small || !(has?.q || has?.p || has?.h)) return null; const all = await ranked(), size = x => [].concat(x.t).join(' ').length;
+  const fit = all.map((x, i) => ({ ...x, i })).filter(x => size(x) > 12 && size(x) < 330), asRoot = X.model.a?.asRoot; let list = []; for (const near of [0, 1, 2]) { const kinds = ['q', 'h', 'p'].map(k => fit.filter(x => x.k === k && x.near === near)); if (!near) for (const l of kinds) l.sort((a, b) => size(a) - size(b)); for (let n = 0; kinds.some(l => l[n]); n++) for (const l of kinds) if (l[n]) list.push(l[n]); } if (!list.length) return null; const whole = list;
   const box = el('aside', 'stand'), sheet = el('div'), bar = el('div', 'pager'), who = el('span', 'who'), n = (has.q || 0) + (has.h || 0) + (has.p || 0); let at = Math.min(X.T.now().leaf || 0, list.length - 1); box.id = 'aloft'; box.ariaLabel = 'مثال من القرآن أو الحديث أو الشعر';
   // room: how high and how wide the stand may be, and the size of the page's letters. The longest letters that fit are used; an example too long for the space is left to its tab
   let room = null; const wide = (x, fz) => bare([].concat(x.t).join(' ')).length * fz * .43, tall = (x, fz) => Math.ceil(wide(x, fz) / (room.w - 78) * 1.06 + (x.k === 'q' && opens(x.t) ? .5 : 0)) * fz * 1.9 + 118, size1 = () => { if (!room) return; let fz = 30 * room.t; const x = list[at], least = 17; while (fz > least && tall(x, fz) > room.h) fz--; sheet.style.fontSize = fz + 'px'; while (fz > least && box.offsetHeight > room.h) sheet.style.fontSize = --fz + 'px'; };
   box.fit = r => { room = r; const now = list[at], ok = whole.filter(x => tall(x, 17) <= r.h); box.hidden = !ok.length; if (!ok.length) return; if (ok.length !== list.length) { list = ok; at = Math.max(0, list.indexOf(now)); if (list[at] !== now) return put(); prev.disabled = !at; next.disabled = at >= list.length - 1; } size1(); };
   const put = () => { const x = list[at], p = el('p', x.k === 'q' ? 'aya' : x.k === 'p' ? 'verse' : ''); sheet.className = 'sheet ' + { q: 'gold', h: 'silver', p: 'plain' }[x.k] ; if (x.k === 'q') aya(p, x.t, x.w); else if (x.k === 'p') x.t.forEach((h, n) => { const s = el('span'); s.append(marked(h, (x.w || []).filter(w => w[0] === n).map(w => [w[1], w[2]]))); p.append(s); }); else p.append(marked(x.t, x.w));
-    who.textContent = ''; who.append(x.k === 'q' ? `سورة ${SURA[x.s - 1]}، ${ar(x.a)}` : x.k === 'p' && x.by?.length ? x.by[0][0] : ''); if (x.k !== 'q') { const b = X.btn(X.books[x.r[0][0]].title, '', () => X.toBook(x.r[0])); b.title = cite({ vol: x.r[0][1], page: x.r[0][2] }); if (who.textContent) who.append('، '); who.append(b); } sheet.replaceChildren(p); prev.disabled = !at; next.disabled = at >= list.length - 1; size1(); };
+    who.textContent = ''; if (x.near === 2 && !asRoot && x.said) who.append(`هنا «${x.said.replace(/^[^\u0621-\u0671]+|[^\u0621-\u065f\u0670]+$/g, '')}»، `); who.append(x.k === 'q' ? `سورة ${SURA[x.s - 1]}، ${ar(x.a)}` : x.k === 'p' && x.by?.length ? x.by[0][0] : ''); if (x.k !== 'q') { const b = X.btn(X.books[x.r[0][0]].title, '', () => X.toBook(x.r[0])); b.title = cite({ vol: x.r[0][1], page: x.r[0][2] }); if (who.textContent) who.append('، '); who.append(b); } sheet.replaceChildren(p); prev.disabled = !at; next.disabled = at >= list.length - 1; size1(); };
   const go = d => { at += d; X.T.keep({ leaf: at }); put(); }, arrow = (t, d, path) => { const b = X.btn('', 'way', () => go(d)); b.ariaLabel = t; b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`; return b; }, prev = arrow('المثال السابق', -1, 'M9 5l7 7-7 7'), next = arrow('المثال التالي', 1, 'M15 5l-7 7 7 7');
   bar.append(prev, who, X.btn(`الأمثلة كلها، ${ar(n)}`, 'every', () => X.same({ tab: 'ex', spot: '' })), next); box.append(el('i'), sheet, bar); put(); return box;
 }

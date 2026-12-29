@@ -1,7 +1,7 @@
 // What the books say, cut for the page. usage: node --max-old-space-size=6000 said.mjs RELATIONS SPOKEN OUT [ids of hidden books, with commas]
 // m  the meanings of a root, whole passages, a row each: [word, text, the books by number in base 16, how many books add something, [examples], under which row, other words it explains]. ⟦ ⟧ in a text: words quoted as an example
 // p  their places in the books, what each book adds, and whom it quotes: loaded when a reader asks for one of these
-// x r d s  examples, relations, dialects and the rest, whole roots        q  where the root stands in the Quran        v  the Quran by sura        a  spoken Arabic, as its thread left it
+// x r d s  examples, relations, dialects and the rest, whole roots        q  where the root stands in the Quran: a word, its places [sura, verse, [words], [their forms]], the forms as written        v  the Quran by sura        a  spoken Arabic, as its thread left it
 import fs from 'node:fs'; import path from 'node:path'; import { spanOf } from './spots.mjs';
 const [, , REL, AM, OUT, HIDE = ''] = process.argv, J = f => JSON.parse(fs.readFileSync(f, 'utf8')), S = JSON.stringify, man = J(REL + '/manifest.json');
 fs.rmSync(OUT, { recursive: true, force: true }); fs.mkdirSync(OUT, { recursive: true });
@@ -21,6 +21,11 @@ const M = all('m'), X = all('x'), O = Object.fromEntries(SECT.map(f => [f, all(f
   const num = {}; for (const [k, l] of Object.entries(X)) { const to = num[k] = new Map(), out = []; l.forEach((x, i) => { const y = without(x); if (!y) return; if (y.e) { y.e = y.e.map(without).filter(Boolean); if (!y.e.length) delete y.e; } to.set(i, out.length); out.push(y); }); if (out.length) X[k] = out; else delete X[k]; }
   for (const f of SECT) for (const v of Object.values(O[f])) for (const k of Object.keys(v)) if (Array.isArray(v[k])) { v[k] = v[k].map(without).filter(Boolean); if (!v[k].length) delete v[k]; }
   for (const [k, v] of Object.entries(M)) { v.m = v.m.map(m => { const y = without(m); if (y?.x) { y.x = y.x.map(i => num[k]?.get(i)).filter(i => i >= 0); if (!y.x.length) delete y.x; } return y; }); const has = {}; if (v.has.quran) has.quran = v.has.quran; for (const x of X[k] || []) has[x.k] = (has[x.k] || 0) + 1; for (const f of SECT) for (const [s, l] of Object.entries(O[f][k] || {})) if (Array.isArray(l)) has[s] = l.length; v.has = has; for (const x of X[k] || []) if (x.g) { x.g = x.g.filter(i => v.m[i]); if (!x.g.length) delete x.g; } }
+}
+// With each place the word as it is written there, so that a reader's exact word is found without opening the suras
+function withForms(o) {
+  const S = {}, word = (s, v, w) => (S[s] ??= J(`${REL}/quran/text/${String(s).padStart(3, '0')}.json`))[v - 1].split(' ')[w - 1];
+  for (const l of Object.values(o)) for (const row of l) { const forms = []; for (const p of row[1]) p[3] = p[2].map(w => { const f = word(p[0], p[1], w); let i = forms.indexOf(f); if (i < 0) i = forms.push(f) - 1; return i; }); row[2] = forms; } return o;
 }
 const count = { rows: 0, only: 0, link: 0, same: 0 }, lite = {}, places = {};
 // the coarse words are counted apart, and never in the number on the tab
@@ -50,7 +55,7 @@ for (const [k, v] of Object.entries(M)) {
 }
 for (const k in spoken) if (!lite[k]) lite[k] = { has: { am: spoken[k] }, n: 0, m: [] };
 write('p', places, 60e3); write('x', X, 60e3); // one word tied to the same other word twice is one line, with the places of both
-for (const f of SECT) { const L_ = O[f]; for (const v of Object.values(L_)) for (const k of ['synonym', 'opposite', 'form']) if (v[k]) { const had = new Map(); v[k] = v[k].filter(x => { const id = [L(x.w || ''), L(x.to || ''), x.tr, x.f].join(); const o = had.get(id); if (!o) { had.set(id, x); return true; } o.r.push(...x.r.filter(p => !o.r.some(q => q.join() === p.join()))); count.tied = (count.tied || 0) + 1; return false; }); } for (const [r, v] of Object.entries(L_)) for (const k of ['synonym', 'opposite', 'form']) if (v[k] && lite[r]) lite[r].has[k] = v[k].length; write(f, L_, f === 'd' ? 40e3 : 60e3); } write('q', all('quran/roots'), 60e3); write('m', lite, 40e3);
+for (const f of SECT) { const L_ = O[f]; for (const v of Object.values(L_)) for (const k of ['synonym', 'opposite', 'form']) if (v[k]) { const had = new Map(); v[k] = v[k].filter(x => { const id = [L(x.w || ''), L(x.to || ''), x.tr, x.f].join(); const o = had.get(id); if (!o) { had.set(id, x); return true; } o.r.push(...x.r.filter(p => !o.r.some(q => q.join() === p.join()))); count.tied = (count.tied || 0) + 1; return false; }); } for (const [r, v] of Object.entries(L_)) for (const k of ['synonym', 'opposite', 'form']) if (v[k] && lite[r]) lite[r].has[k] = v[k].length; write(f, L_, f === 'd' ? 40e3 : 60e3); } write('q', withForms(all('quran/roots')), 90e3); write('m', lite, 40e3);
 for (const f of fs.readdirSync(REL + '/quran/text')) fs.copyFileSync(`${REL}/quran/text/${f}`, `${OUT}/v-${f}`); fs.copyFileSync(REL + '/quran/NOTICE.txt', OUT + '/quran-notice.txt');
 for (const d of ['r', 'i', 'w', 'f', 'v']) { for (const f of fs.readdirSync(`${AM}/data/${d}`)) fs.copyFileSync(`${AM}/data/${d}/${f}`, `${OUT}/a${d}-${f}`); } fs.copyFileSync(AM + '/data/manifest.json', OUT + '/ammiya.json'); fs.copyFileSync(AM + '/LICENCES.md', OUT + '/ammiya-licences.txt');
 fs.writeFileSync(OUT + '/manifest.json', S(first)); console.log(count, fs.readdirSync(OUT).length, 'files');
