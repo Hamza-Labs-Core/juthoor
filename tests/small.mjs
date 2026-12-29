@@ -1,0 +1,10 @@
+// Words without a root still get their meaning from the books, and none is called missing from books that explain it. usage: node tests/small.mjs [page]     a few seconds
+import fs from 'node:fs'; import path from 'node:path';
+const S = path.resolve(process.argv[2] || 'page') + '/', D = S + 'data/', J = f => JSON.parse(fs.readFileSync(D + f, 'utf8')), { articleOf, says, nameOf } = await import(S + 'lib/small.js'), { Morph } = await import(S + 'morph.js'), { readings } = await import(S + 'lookup.js'), { aim } = await import(S + 'lib/kin.js');
+const roots = new Map(); fs.readFileSync(D + 's/roots.txt', 'utf8').split('\n').forEach((l, n) => l.split(' ').forEach(k => roots.set(k, [k, n]))); const M = new Morph(async n => J('morph/' + n), roots, J('root_fixes.json').fix); await M.init();
+const files = fs.readdirSync(D + 'said').filter(f => /^m-/.test(f)), rows = k => { for (const f of files) { const v = J('said/' + f)[k]; if (v) return v.m; } return []; }, bare = s => s.replace(/[\u064b-\u065f\u0670⟦⟧]/g, ''); let bad = 0; const fail = (...x) => { bad++; console.log('FAIL', ...x); };
+for (const w of 'إذا إذ إن أن كأن حتى على إلى عن في من ما لا هل لم لن قد سوف لو لولا كي ليت لعل لكن أو بل بلى كلا نعم ألا إلا أين متى كيف كم حيث هنا نحن هو الذي منذ مهما عسى'.split(' ')) {
+  const r = await readings(M, roots, w), a = aim(r.one, r.list)[0]; if (a.root) { fail(w, 'opens as', a.diac, a.root); continue; } const k = await articleOf(a, async f => J(f.replace('data/', ''))), f = says(a.lex); if (!k || !roots.has(k)) { fail(w, 'has no article', k); continue; } if (!rows(k).some(r => r && f(bare(r[1])) >= 0)) fail(w, 'no passage says what it is, under', k); if (/ أو /.test(nameOf(a)) || /مصدري أو ناسخ/.test(a.segs.find(s => s.k === 'stem').ar)) fail(w, 'has two names');
+}
+for (const w of ['درهم', 'منجنيق', 'قرنفل', 'حلزون']) { const r = await readings(M, roots, w), a = aim(r.one, r.list)[0]; if (!await articleOf(a, async f => J(f.replace('data/', '')))) fail(w, 'has no article'); }
+console.log(bad ? bad + ' wrong' : 'words without a root: all have their meaning'); process.exit(bad ? 1 : 0);

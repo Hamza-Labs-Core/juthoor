@@ -1,6 +1,7 @@
 // Everything the designs know: a search becomes one model. No drawing here.
 import { aim } from './kin.js';
 import { Morph, dediac, rootKey } from '../morph.js';
+import { articleOf } from './small.js';
 import { clean, readings, keysOf, textFile, noteFile, volumeOf } from '../lookup.js';
 const cache = new Map(), base = new URL('../', import.meta.url);
 const get = u => { if (!cache.has(u)) cache.set(u, fetch(new URL(u, base)).then(r => { if (!r.ok) throw Error(u); return u.endsWith('.txt') ? r.text() : r.json(); }).catch(e => { cache.delete(u); throw e; })); return cache.get(u); };
@@ -42,11 +43,13 @@ export async function search(q, at = 0) {
   const a = list[at], m = { q, one, list, at, a, key: a?.key || '', entries: [], family: [], near: [], guess: a?.x === 'guess' };
   if (!a) return m;
   m.word = a.asRoot ? a.root : a.diac; m.root = [...(a.root || '')]; m.letters = a.asRoot ? [...a.root].map((t, r) => ({ t, r, part: 'stem' })) : a.x === 'guess' ? [...a.diac].map(t => ({ t, r: m.root.indexOf(t), part: 'stem' })) : lettersOf(a);
+  if (!m.key && a.lex && !a.asRoot) { const k = await articleOf(a, get); if (k && R.get(k)) { m.key = k; m.small = true; } }   // no root, and yet the books explain it: under this article
   if (!m.key) return m;
-  for (const k of keysOf(a)) {
+  for (const k of m.small ? [m.key] : keysOf(a)) {
     const at = R.get(k); if (!at) { if (k === m.key) m.family = words((await get('data/s/family.json'))[k] || []); continue; }
     const seen = {}; for (const row of await get(headFile(at[1]))) { if (row[0] !== k) continue; if (row[1] === 'words') { if (k === m.key) m.family = words(row[2]); continue; } const [, b, head, v, page, inferred, start, size, verses, noted = 0] = row, n = seen[b] = (seen[b] ?? -1) + 1; m.entries.push({ key: k, file: at[1], b, n, book: books[b], head, vol: volumeOf(books[b], v), page, inferred, start, size, verses, noted }); }
   }
+  if (m.small) { const w = flatten(a.lex), own = m.entries.filter(e => flatten(e.head.replace(/[^\u0621-\u0652]/g, '')).replace(/^ال/, '') === w); if (own.length) m.entries = own; m.family = []; m.turns = []; return m; }
   const i = order.indexOf(m.key); m.near = i < 0 ? [] : [...order.slice(Math.max(0, i - 4), i), ...order.slice(i + 1, i + 5)];
   const L = [...m.key]; m.turns = L.length === 3 ? [[1, 2, 0], [2, 0, 1], [0, 2, 1], [1, 0, 2], [2, 1, 0]].map(p => rootKey(p.map(i => L[i]).join(''))).filter((k, i, s) => k && k !== m.key && R.has(k) && s.indexOf(k) === i) : [];   // the same letters in another order, as al-Khalil arranged his book
   return m;

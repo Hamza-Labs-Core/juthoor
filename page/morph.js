@@ -37,9 +37,10 @@ export const POS = {
   verb: ['فعل', 'verb'], noun: ['اسم', 'noun'], adj: ['صفة', 'adjective'], noun_prop: ['علم', 'proper name'], adj_comp: ['اسم تفضيل', 'comparative'],
   noun_num: ['عدد', 'number'], adj_num: ['عدد ترتيبي', 'ordinal'], noun_quant: ['اسم كمية', 'quantifier'], adv: ['ظرف', 'adverb'], prep: ['حرف جر', 'preposition'],
   pron: ['ضمير', 'pronoun'], pron_dem: ['اسم إشارة', 'demonstrative'], pron_rel: ['اسم موصول', 'relative pronoun'], pron_interrog: ['اسم استفهام', 'question word'],
-  conj: ['حرف عطف', 'conjunction'], conj_sub: ['حرف مصدري أو ناسخ', 'subordinating particle'], part: ['حرف', 'particle'], interj: ['اسم فعل أو صوت', 'interjection'],
+  conj: ['حرف عطف', 'conjunction'], conj_sub: ['أداة ربط', 'subordinating particle'], part: ['حرف', 'particle'], interj: ['اسم فعل أو صوت', 'interjection'],
   part_neg: ['حرف نفي', 'negation'], part_interrog: ['أداة استفهام', 'question particle'], verb_pseudo: ['حرف ناسخ', 'particle like a verb'], abbrev: ['اختصار', 'abbreviation'],
   adv_rel: ['ظرف', 'relative adverb'], adv_interrog: ['اسم استفهام', 'question adverb'], part_voc: ['حرف نداء', 'vocative'], part_restrict: ['أداة استثناء', 'exception'],
+  part_verb: ['حرف تحقيق', 'verbal particle'], part_fut: ['حرف استقبال', 'future particle'], part_det: ['أداة تعريف', 'the'], part_focus: ['حرف تفصيل', 'focus particle'], part_connect: ['حرف ربط', 'connective'], verb_nom: ['اسم فعل', 'verbal noun'], pron_exclam: ['ما التعجبية', 'exclamation'],
 };
 
 const OBJ = { ه: ['هُ', '3MS'], ها: ['هَا', '3FS'], هما: ['هُمَا', '3D'], هم: ['هُمْ', '3MP'], هن: ['هُنَّ', '3FP'], ك: ['كَ', '2MS'], كم: ['كُمْ', '2MP'], كن: ['كُنَّ', '2FP'], ني: ['نِي', '1S'], نا: ['نَا', '1P'] };

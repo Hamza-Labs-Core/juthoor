@@ -13,6 +13,9 @@ export function aim(q, list) {
   const rank = a => marked ? (fits(q, a.diac) ? 0 : 2) + (own(a) && fits(q, a.lex) ? 0 : 1) : 0;
   if (marked) { const r = new Map(list.map(a => [a, rank(a)])), best = Math.min(...r.values()); return best > 1 ? list : [...list].sort((a, b) => r.get(a) - r.get(b)); }
   if (/ي$/.test(q) && !own(list[0]) && list[0].pos !== 'verb' && /[\u0650]ي$/.test(list[0].diac)) { const i = list.findIndex(a => own(a) && /ي\u0651/.test(a.lex) && plain(a.lex) === plain(q)); if (i > 0 && list[i].lp > list[0].lp - 4) return [list[i], ...list.filter((_, k) => k !== i)]; }
+  // A word of the list as it stands comes before a longer reading of the same letters: لكن is the particle and not "they (f.) were for", درهم is the coin and not "turn them"
+  const tool = a => /^(conj|part|prep|pron|interj|verb_pseudo|adv)/.test(a.pos), same = a => plain(a.lex || '') === plain(q), i = same(list[0]) ? (/^(بلى|إذن)$/.test(q) ? list.findIndex(a => same(a) && tool(a)) : -1) : list.findIndex(a => same(a) && (tool(a) || (!a.root && a.pos === 'noun' && list[0].pos === 'verb' && n > 3)));
+  if (i > 0) return [list[i], ...list.filter((_, k) => k !== i)];
   return list;
 }
 // The word that this one is made from, by the plain rules of the language and only when the root has that word: { how, from }

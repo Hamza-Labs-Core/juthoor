@@ -62,6 +62,7 @@ jobs:
         run: |
           node tests/page_dom.mjs
           node tests/page_dom.mjs 390
+          node tests/small.mjs
           node tests/api.mjs
           node tests/data.mjs
           node tests/live.mjs

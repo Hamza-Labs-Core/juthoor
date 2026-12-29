@@ -11,6 +11,7 @@ python3 build/shards.py "$tmp/text" "$from/family" page/data/s
 python3 build/check_split.py "$from/check" page/data/check
 python3 pipelines/relations/whole.py "$from/relations" "$from/text" "$tmp/whole" "$hidden"      # each meaning as one whole passage of its book
 node --max-old-space-size=5000 build/said.mjs "$tmp/whole" "$from/spoken" page/data/said "$hidden"
+node build/small.mjs page                                    # loan words and names that have an article but no root
 node build/forest.mjs page/data
 node --max-old-space-size=5000 build/found.mjs page
 node build/home.mjs page

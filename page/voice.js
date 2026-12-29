@@ -3,8 +3,8 @@ const S = globalThis.speechSynthesis; let voices = [], now = null; const load = 
 const arabic = () => voices.filter(v => /^ar\b/i.test(v.lang.replace('_', '-'))), pick = where => { const l = arabic(); return l.find(v => where && v.lang.replace('_', '-').toLowerCase() === where) || l.find(v => v.default) || l.find(v => /SA|001/.test(v.lang)) || l[0]; };
 // At a stop the last short vowel or tanwin is not said
 export const atRest = w => w.replace(/[\u064b\u064c\u064d\u064e\u064f\u0650]+$/, '').replace(/\u064b(?=[اى]$)/, '\u064e');
-// A lone letter with a short vowel is often read as the name of the letter, so it is closed with a soft h: تَ is given as تَهْ
-const alone = t => /^[\u0621-\u064a]\u0651?[\u064e\u064f\u0650]$/.test(t) ? t + 'ه\u0652' : t;
+// A lone letter with a short vowel is often read as the name of the letter, so its vowel is cut short with a hamza, as a speaker stops it: تَ is given as تَأْ, إِ as إِئْ
+const STOP = { '\u064e': 'أ\u0652', '\u064f': 'ؤ\u0652', '\u0650': 'ئ\u0652' }, alone = t => /^[\u0621-\u064a]\u0651?[\u064e\u064f\u0650]$/.test(t) ? t + (/^[أء]\u064e/.test(t) ? 'ء\u0652' : STOP[t.at(-1)]) : t;
 let turn = 0; const quiet = () => { turn++; S?.cancel(); if (now) { now.classList.remove('on'); const f = now.over; now = null; f?.(); } };
 // says a list of pieces with a rest between them; each(i) tells which one is being said. Answers '' or why there is no sound.
 function speak(list, { where = '', rate = .9, rest = 170, each, over, mark, b }) {
