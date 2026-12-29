@@ -77,6 +77,8 @@ dialog{border:0;padding:0;margin:0;width:100vw;max-width:none;height:100dvh;max-
 #tree,#leaves{transform-origin:0 0}.ut{font:600 1.25em/1.5 "Noto Naskh Arabic",serif;white-space:nowrap}#heard .ut small,.pane .ut small{font:400 .7em/1 "Readex Pro",sans-serif;margin:0 .35em;opacity:.7}.ut i{font-style:normal;color:var(--root)}.pane .ut i{color:#ffc56e}#heard .ut{font-size:19px;line-height:26px;color:var(--air)}.accents .ut{font-size:23px}.pairs .ut{font-size:1.25em}
 .wide main{display:grid;grid-template-columns:var(--side) minmax(0,1fr);grid-template-rows:auto auto 1fr auto}html.wide{scroll-padding-top:calc(var(--line) + 70px)}.wide #scene{grid-area:1/1/5/3;position:sticky;top:calc(0px - var(--shift));align-self:start;z-index:3}.wide #tabbar{grid-area:2/1;min-width:0;z-index:2;top:var(--line)!important}.wide #more,.wide #strata{grid-area:3/1;z-index:1}.wide #more{min-height:calc(var(--h) - var(--ground) - 62px)}.wide #rock{grid-area:4/1;z-index:1;box-shadow:-14px 0 24px -14px #000a}
 .wide #top{background:none}.wide #f{max-width:calc(var(--side) - 150px)}.wide #trail{width:var(--side)}
+/* the word's box is as high as the sky and lies over the examples' stand, so only what is in it takes a click */
+.wide #say{pointer-events:none}.wide #say>*{pointer-events:auto}
 .wide #strata{position:relative}.wide #more,.wide #strata,.wide #tabbar{box-shadow:-14px 0 24px -14px #000a}.wide #tabs{padding:6px 22px 0 12px}.wide #tabs button{font-size:calc(19px*var(--t))}
 .wide #say{grid-area:1/1;z-index:4;position:relative;right:auto;left:auto;width:auto;height:var(--ground);box-sizing:border-box;padding:104px 34px 12px 20px}
 /* the word on the right and what it is beside it, so that the space below is free for the examples */
