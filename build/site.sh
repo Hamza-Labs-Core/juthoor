@@ -15,3 +15,4 @@ node build/small.mjs page                                    # loan words and na
 node build/forest.mjs page/data
 node --max-old-space-size=5000 build/found.mjs page
 node build/home.mjs page
+node build/sitemap.mjs page

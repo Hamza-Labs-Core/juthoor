@@ -13,13 +13,13 @@ import lists from '../page/data/check/worker.json' with { type: 'json' };
 export const DEFAULT_CHARS = 800, MAX_CHARS = 50_000;
 export { BadRequest };
 
-const roots = new Map(index.r.map(r => [r[0], r])), books = index.books, shown = books.filter(b => b.n);
+export const order = index.r.map(r => r[0]), roots = new Map(index.r.map(r => [r[0], r])), books = index.books, shown = books.filter(b => b.n);
 const ANALYSIS = { credit: 'Camel Morph MSA v1.0, New York University Abu Dhabi, with additions and corrections', licence: 'CC BY 4.0', licence_url: 'https://creativecommons.org/licenses/by/4.0/' };
 const { page: _, notes: NOTES, ...TEXT } = index.about;  // the page's own wording stays out of the answers
 const EDITORS = 'editor_notes are the words of the modern editor of that printed edition, not of the author of the dictionary.';
 export const credits = { text: TEXT, analysis: ANALYSIS, ...(NOTES && { editor_notes: EDITORS }) };
 
-const asset = async (env, path) => { const r = await env.ASSETS.fetch(`https://assets.local/${path}`); if (!r.ok) throw Error(`${path}: ${r.status}`); return r; };
+export const asset = async (env, path) => { const r = await env.ASSETS.fetch(`https://assets.local/${path}`); if (!r.ok) throw Error(`${path}: ${r.status}`); return r; };
 // Set up while the Worker starts, which has a second of its own, so that a request spends its 10 ms on the lookup alone.
 const morph = new Morph(async () => core, roots, fixes.fix); await morph.init();
 let ASSETS; await setup(morph, async n => lists[n] ?? (await asset(ASSETS, 'data/check/' + n)).text(), lists['top.txt']);

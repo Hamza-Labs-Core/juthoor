@@ -1,0 +1,58 @@
+// A direct visit to a word or a root, such as /كلمة/كتاب or /جذر/كتب: the same page as everywhere, with that word's title, preview and first meanings already in it,
+// for search engines, shared links and readers without scripts. Moving from word to word inside the page never comes here.
+import { rootKey, dediac } from '../page/morph.js';
+import { clean, readings, entriesOf, keysOf, MAX_LENGTH } from '../page/lookup.js';
+import { aim } from '../page/lib/kin.js';
+import { articleOf, says } from '../page/lib/small.js';
+import { pathOf, wordAt, titleOf, slug } from '../page/lib/names.js';
+import man from '../page/data/said/manifest.json' with { type: 'json' };
+import { roots, order, books, asset, lexicon } from './api.js';
+
+const SITE = 'https://juthoor.hamzalabs.dev', wsp = k => [...k].join(' '), pad = n => String(n).padStart(4, '0');
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt()};`), plain = s => dediac(s || '').replace(/[إأآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/^ال(?=..)/, '');
+const ar = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]), url = w => SITE + encodeURI(pathOf(w));
+const cut = (s, n) => s.length <= n ? s : s.slice(0, s.lastIndexOf(' ', n)) + ' …', tidy = s => s.replace(/⟦\d+:\d+⟧|[⟦⟧]/g, '').replace(/\s+/g, ' ').trim();
+const count = (n, one, two, few, many) => n === 1 ? one : n === 2 ? two : n < 11 ? `${ar(n)} ${few}` : `${ar(n)} ${many}`;
+
+async function meanings(env, key) {
+  const f = man.m; let a = 0, b = f.length - 1; while (a < b) { const m = (a + b + 1) >> 1; if (f[m] <= key) a = m; else b = m - 1; }
+  return (await (await asset(env, `data/said/m-${pad(a)}.json`)).json())[key]?.m || [];
+}
+const family = async (env, key) => entriesOf(await (await asset(env, `data/s/h-${String(roots.get(key)[1]).padStart(3, '0')}.json`)).text(), key).find(r => r[1] === 'words')?.[2].map(w => w[0]) || [];
+
+export async function page(request, env, ctx) {
+  const at = new URL(request.url), w = clean(wordAt(at.pathname)), cache = caches.default, id = new Request(`${at.origin}${at.pathname}?of=${env.VERSION?.id || ''}`), had = await cache.match(id); if (had) return had;
+  const html = await (await asset(env, '')).text(), root = /^\S( \S)+$/.test(w); let about = null, move = '';
+  if (w && w.length <= MAX_LENGTH && /[\u0621-\u064a]/.test(w)) about = root ? await ofRoot(env, w) : await ofWord(env, w);
+  if (about?.self && root && encodeURI(pathOf(about.self)) !== encodeURI(decodeURI(at.pathname))) move = url(about.self);
+  if (move) return new Response(null, { status: 301, headers: { location: move } });
+  const r = new Response(fill(html, w, about), { status: about ? 200 : 404, headers: { 'content-type': 'text/html; charset=utf-8', 'x-content-type-options': 'nosniff', 'cache-control': 'public, max-age=600, s-maxage=86400' } });
+  if (about) ctx.waitUntil(cache.put(id, r.clone())); return r;
+}
+async function ofRoot(env, w) {
+  const key = rootKey(w.replace(/ /g, '')); if (!roots.has(key)) return null; const [rows, words] = await Promise.all([meanings(env, key), family(env, key)]);
+  return { self: wsp(key), of: wsp(key), key, rows, words, listed: true };
+}
+async function ofWord(env, w) {
+  const read = await readings(lexicon(env), roots, w), a = aim(read.one, read.list)[0]; if (!a || a.x === 'guess') return { of: w, rows: [], words: [], listed: false };
+  if (a.asRoot) return { ...await ofRoot(env, wsp(a.key)), of: w, listed: false };
+  const key = keysOf(a).find(k => roots.has(k)), lex = dediac(a.lex || a.diac), self = key && slug(key) === lex ? wsp(key) : lex; if (!key) {                                                                     // no root, and yet the books explain it: إذا, درهم
+    const k = await articleOf(a, async f => (await asset(env, f)).json()).catch(() => null), f = k && says(a.lex); if (!k || !roots.has(k)) return { of: w, self, a, rows: [], words: [], listed: false };
+    const here = (await meanings(env, k)).map(r => [r, f(dediac(r[1]).replace(/[⟦⟧]/g, ''))]).filter(x => x[1] >= 0).sort((x, y) => x[1] - y[1]).map(x => x[0]); return { of: w, self, a, rows: here, words: [], listed: true };
+  }
+  const [all, words] = await Promise.all([meanings(env, key), family(env, key)]), me = plain(a.lex), mine = all.filter(r => plain(r[0]) === me), near = all.filter(r => !mine.includes(r) && plain(r[1]).split(/[^\u0621-\u064a]+/).some(x => plain(x) === me));
+  return { of: w, self, key, a, rows: [...mine, ...near, ...(mine.length + near.length ? [] : all)], words, listed: words.some(x => dediac(x) === lex) };
+}
+function fill(html, w, x) {
+  const top = (x?.rows || []).filter(r => !(r[5] >= 0)), title = titleOf(w), root = x?.key ? wsp(slug(x.key)) : '', hex = b => [...b].map(c => books[parseInt(c, 16)]?.title).filter(Boolean);
+  const facts = !x ? 'لا كلمة في هذا العنوان. اكتب كلمة أو جذرا في خانة البحث.' : root ? `الجذر ${root}${x.words.length ? `، وله ${count(x.words.length, 'كلمة واحدة', 'كلمتان', 'كلمات', 'كلمة')}` : ''}. ` : '', first = top[0] ? tidy(top[0][1]) : '', text = cut((first ? `${first} ` : '') + facts, 165);
+  const self = x?.self ? url(x.self) : SITE + '/', index = x?.listed && first, name = w ? (/^\S( \S)+$/.test(w) ? slug(w) : w) : 'جذور';
+  const link = (q, t = q) => `<a href="${esc(encodeURI(pathOf(q)))}">${esc(t)}</a>`, i = x?.key ? order.indexOf(x.key) : -1, by = i < 0 ? [] : [...order.slice(Math.max(0, i - 4), i), ...order.slice(i + 1, i + 5)];
+  const read = `<article id="read"><h1>${esc(/^\S( \S)+$/.test(w) ? `معنى الجذر ${slug(w)}` : w ? `معنى ${w}` : 'جذور')}</h1><p>${esc(facts)}${root && !/^\S( \S)+$/.test(w) ? link(root, `كل ما في الجذر ${root}`) : ''}</p>${top.length ? `<h2>في المعاجم</h2><ol>${top.slice(0, 14).map(r => `<li><p>${esc(cut(tidy(r[1]), 700))}</p><cite>${esc(hex(r[2]).join('، '))}</cite></li>`).join('')}</ol>` : ''}${x?.words.length ? `<h2>كلمات الجذر ${esc(root)}</h2><p>${[...new Set(x.words)].map(k => link(dediac(k), k)).join('، ')}</p>` : ''}${by.length ? `<h2>جذور تجاوره</h2><p>${by.map(k => link(wsp(k), wsp(slug(k)))).join('، ')}</p>` : ''}<p>${link('', 'جذور: معجم عربي على الجذور')}</p></article>`;
+  const data = !index ? '' : `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@graph': [{ '@type': 'DefinedTerm', '@id': self, name, url: self, inLanguage: 'ar', description: cut(first, 300), inDefinedTermSet: { '@type': 'DefinedTermSet', name: 'جذور', url: SITE + '/' } }, { '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'جذور', item: SITE + '/' }, { '@type': 'ListItem', position: 2, name, item: self }] }] }).replace(/</g, '\\u003c')}</script>`;
+  // The files of the page are named from the top, because this address has folders in it
+  return html.replace(/\b(href|src)="(?![a-z]+:|\/|#)([^"]+)"/g, '$1="/$2"').replace(/<title>[^<]*<\/title>/, () => `<title>${esc(title)}</title>`)
+    .replace(/(<meta (?:name="description"|property="og:description") content=")[^"]*/g, (_, p) => p + esc(text)).replace(/(<meta property="og:title" content=")[^"]*/, (_, p) => p + esc(title)).replace(/(<meta property="og:url" content=")[^"]*/, (_, p) => p + esc(self)).replace(/(<meta property="og:type" content=")[^"]*/, '$1article')
+    .replace(/<link rel="canonical"[^>]*>/, () => index ? `<link rel="canonical" href="${esc(self)}">` : `<link rel="canonical" href="${esc(self)}"><meta name="robots" content="noindex, follow">`)
+    .replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/, () => data).replace(/<article id="read">[\s\S]*?<\/article>/, () => read);
+}

@@ -3,8 +3,10 @@ import { aim } from './kin.js';
 import { Morph, dediac, rootKey } from '../morph.js';
 import { articleOf } from './small.js';
 import { clean, readings, keysOf, textFile, noteFile, volumeOf } from '../lookup.js';
-const cache = new Map(), base = new URL('../', import.meta.url);
-const get = u => { if (!cache.has(u)) cache.set(u, fetch(new URL(u, base)).then(r => { if (!r.ok) throw Error(u); return u.endsWith('.txt') ? r.text() : r.json(); }).catch(e => { cache.delete(u); throw e; })); return cache.get(u); };
+const cache = new Map(), base = new URL('../', import.meta.url), wait = ms => new Promise(r => setTimeout(r, ms));
+// A file that fails is asked for again, twice, since a busy phone network often drops one. A file that is not there (404) is not
+const load = async (u, n = 0) => { let r; try { r = await fetch(new URL(u, base)); if (r.ok) return u.endsWith('.txt') ? await r.text() : await r.json(); } catch (e) { r = null; } if (n > 1 || (r && r.status === 404)) throw Error(u); await wait(500 * 3 ** n); return load(u, n + 1); };
+const get = u => { if (!cache.has(u)) cache.set(u, load(u).catch(e => { cache.delete(u); throw e; })); return cache.get(u); };
 export { get };
 export const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.append(x); return e; };
 export const FORM = { I: 'فَعَل', II: 'فَعَّل', III: 'فاعَل', IV: 'أَفْعَل', V: 'تَفَعَّل', VI: 'تَفاعَل', VII: 'اِنْفَعَل', VIII: 'اِفْتَعَل', IX: 'اِفْعَلّ', X: 'اِسْتَفْعَل' };

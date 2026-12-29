@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<!-- a tree on three roots, as most Arabic roots have three letters -->
+<defs><clipPath id="t"><rect width="64" height="64" rx="14"/></clipPath></defs>
+<g clip-path="url(#t)"><path fill="#a9d4e6" d="M0 0h64v64H0z"/><path fill="#3a281d" d="M0 38q32-5 64 0v26H0z"/><path fill="#4f8a43" d="M0 38q32-5 64 0v3q-32-5-64 0z"/>
+<g fill="none" stroke="#ffc46b" stroke-width="4.6" stroke-linecap="round"><path d="M32 40C27 44 19 45 13 53"/><path d="M32 40c1 6-1 11 0 18"/><path d="M32 40c5 4 13 5 19 13"/></g>
+<path fill="#7a4a26" d="M28.6 24h6.8c0 8 .6 13 2.6 17H26c2-4 2.600-9 2.600-17z"/>
+<g fill="#0f5a34"><circle cx="21" cy="22" r="10.500"/><circle cx="43" cy="22" r="10.500"/><circle cx="32" cy="15.500" r="11.500"/><path d="M21 22h22v10.500H21z"/></g><g fill="#2f8a4e"><circle cx="28" cy="13" r="6.500"/><circle cx="18.500" cy="20" r="5"/><circle cx="40" cy="19" r="5"/></g></g></svg>

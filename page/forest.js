@@ -4,6 +4,7 @@ import { LETTERS, CLEARING, TALL, layout } from './lib/forest.js';
 import { seeded, clamp, lerp, mix } from './lib/roots.js';
 import { land, earth, sapling, seedling, turf, top, sheet, slip, LOOK } from './scene.js';
 import { kindOf } from './grow.js';
+import { address } from './trail.js';
 const $ = i => document.getElementById(i), html = document.documentElement, still = () => matchMedia('(prefers-reduced-motion: reduce)').matches, night = () => html.dataset.theme === 'dark', TW = 640, NAME = { ء: 'الهمزة' };
 let info, groves = [], total = 0, k = 1, FH = 0, ground = 0, W = 0, go, keep, made = '', tiles = new Map(), links = new Map(), at = 0, busy = false, been = false, near = null, soil;
 const walk = () => $('walk'), pos = () => -walk().scrollLeft, dpr = () => Math.min(devicePixelRatio || 1, 1.5), wide = x => x * k;
@@ -50,7 +51,7 @@ function step() {
 function load(p) { for (const g of groves) if (!g.items && !g.wait && g.x < p + W * 2.5 && g.x + wide(g.w) > p - W * 1.5) g.wait = get(`data/forest/f-${String(g.i).padStart(2, '0')}.txt`).then(t => { g.items = layout(t.split('\n').map(l => { const [r, w, b] = l.split(' '); return [r, +w, +b]; })).items; paintSoon(); }).catch(() => { g.wait = null; }); }
 // the names of the roots, as links a reader can tap, tab to and hear
 function label(p) {
-  const want = new Set(); for (const [t, x, h] of items(p - 60, p + W + 60)) { if (x < p - 80 || x > p + W + 80) continue; want.add(t.root); if (links.has(t.root)) continue; const a = el('a', 'root r' + t.row, wsp(t.root)); a.href = '#'; a.dataset.root = t.root; a.title = t.words ? count(t.words) : 'جذر في المعاجم'; const y = foot(t.row, total - x), z = t.row ? 0 : Math.max(18, h * .13); a.style.cssText = `right:${x}px;top:${(y + (t.row ? 1 : z)).toFixed(0)}px;font-size:${(t.row ? [0, 19, 16][t.row] * lerp(.85, 1.12, clamp(k - .4)) : clamp(h * .13, 24, 44)).toFixed(1)}px`; $('ground').append(a); links.set(t.root, a); }
+  const want = new Set(); for (const [t, x, h] of items(p - 60, p + W + 60)) { if (x < p - 80 || x > p + W + 80) continue; want.add(t.root); if (links.has(t.root)) continue; const a = el('a', 'root r' + t.row, wsp(t.root)); a.href = address(wsp(t.root)); a.dataset.root = t.root; a.title = t.words ? count(t.words) : 'جذر في المعاجم'; const y = foot(t.row, total - x), z = t.row ? 0 : Math.max(18, h * .13); a.style.cssText = `right:${x}px;top:${(y + (t.row ? 1 : z)).toFixed(0)}px;font-size:${(t.row ? [0, 19, 16][t.row] * lerp(.85, 1.12, clamp(k - .4)) : clamp(h * .13, 24, 44)).toFixed(1)}px`; $('ground').append(a); links.set(t.root, a); }
   for (const [r, a] of links) if (!want.has(r)) { a.remove(); links.delete(r); }
 }
 const count = n => n === 1 ? 'كلمة واحدة' : n === 2 ? 'كلمتان' : n < 11 ? `${ar(n)} كلمات` : `${ar(n)} كلمة`;

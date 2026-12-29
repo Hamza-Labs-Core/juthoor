@@ -9,6 +9,10 @@ export function fits(q, w) {
 // The first reading should be the word that was written. With marks: the readings that carry them all, and a word of the list before a word with something joined to it.
 // Without: عدلي is the word عَدْلِيّ, which the list has, before "my عدل".
 export function aim(q, list) {
+  const l = order(q, list), a = l[0], root = l.at(-1); if (!root?.late || a === root) return l;                // the letters are a root of the books too: before a rare form of another word, after a common one
+  return a.root && a.lp < -8.5 && a.pos !== 'noun_prop' && plain(a.lex || '') !== plain(q) ? [root, ...l.slice(0, -1)] : l;
+}
+function order(q, list) {
   q = q.normalize('NFC').replace(/[^\u0621-\u0652\u0670\u0671]/g, '');  if (list.length < 2 || list[0].asRoot) return list; const marked = new RegExp(`[${M}]`).test(q), n = plain(q).length, own = a => a.lex && plain(a.lex).length === n;
   const rank = a => marked ? (fits(q, a.diac) ? 0 : 2) + (own(a) && fits(q, a.lex) ? 0 : 1) : 0;
   if (marked) { const r = new Map(list.map(a => [a, rank(a)])), best = Math.min(...r.values()); return best > 1 ? list : [...list].sort((a, b) => r.get(a) - r.get(b)); }

@@ -16,6 +16,8 @@ Server address: https://juthoor.hamzalabs.dev/mcp (Streamable HTTP, no sign-in)
 - `GET https://juthoor.hamzalabs.dev/api/check?q=أصتاذ`
 - `GET https://juthoor.hamzalabs.dev/api/books`
 
+The page of a word or a root, for a person: `https://juthoor.hamzalabs.dev/كلمة/كتاب` and `https://juthoor.hamzalabs.dev/جذر/كتب`. The first meanings are in its HTML. All of them are in /sitemap.xml.
+
 Parameters of /api/lookup:
 
 - `q`: one Arabic word, with or without vowel marks, or a root with spaces between its letters (`س ق ي`). URL-encode it.

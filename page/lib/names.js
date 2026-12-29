@@ -1,0 +1,10 @@
+// The address and the title of a word or a root, the same on the page, in the Worker that answers a direct visit, and in the site maps.
+// A root is written with spaces between its letters (ك ت ب). Its address is /جذر/كتب, and a word's is /كلمة/كتاب
+const isRoot = w => /^\S( \S)+$/.test(w), MARKS = /[\u064b-\u065f\u0670]/g;
+export const slug = key => key.replace(/ء/g, 'أ');                       // a root as people write it: أخذ, سأل, قرأ
+export const pathOf = w => !w ? '/' : isRoot(w) ? '/جذر/' + slug(w.replace(/ /g, '')) : '/كلمة/' + w.replace(/ /g, '_');
+export function wordAt(path) {
+  let p; try { p = decodeURIComponent(path).normalize('NFC'); } catch { return ''; } const m = /^\/(جذر|كلمة)\/([^/]{1,80})\/?$/.exec(p); if (!m) return '';
+  return m[1] === 'جذر' ? [...m[2].replace(MARKS, '').replace(/[ _-]/g, '')].join(' ') : m[2].replace(/_/g, ' ').trim();
+}
+export const titleOf = w => !w ? 'جذور: معجم عربي على الجذور' : isRoot(w) ? `معنى ${slug(w.replace(/ /g, ''))} في المعاجم العربية: الجذر ${slug(w)} وكلماته` : `معنى ${w} في المعاجم العربية | جذور`;

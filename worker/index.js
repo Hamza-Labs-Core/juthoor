@@ -1,7 +1,8 @@
-// Runs only for /api/* and /mcp (run_worker_first in wrangler.jsonc). Everything else is a plain file and never reaches this code.
+// Runs for /api/* and /mcp (run_worker_first in wrangler.jsonc) and for an address that is not a file, such as /كلمة/كتاب (pages.js). The files never reach this code.
 import { lookup, listBooks, lexicon, BadRequest } from './api.js';
 import { checkWords } from './check.js';
 import { mcp } from './mcp.js';
+import { page } from './pages.js';
 import { report, reports } from './reports.js';
 export { Reports } from './reports.js';
 
@@ -17,9 +18,10 @@ export function callerOf(ip) {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url), caller = callerOf(request.headers.get('cf-connecting-ip')); let r;
     try {
+      if (!/^\/(api(\/|$)|mcp$)/.test(url.pathname)) return request.method === 'GET' || request.method === 'HEAD' ? await page(request, env, ctx) : say('method_not_allowed', 'Use GET.', 405, { allow: 'GET' });
       if (url.pathname === '/api/report') return await report(request, env, caller);
       if (url.pathname === '/api/reports') return (await env.CALLER.limit({ key: caller })).success ? await reports(request, env) : say('too_many_requests', 'Wait a minute.', 429);
       if (request.method === 'OPTIONS') r = new Response(null, { status: 204, headers: { 'access-control-allow-methods': 'GET, POST', 'access-control-allow-headers': 'content-type, accept, mcp-protocol-version, mcp-method, mcp-name', 'access-control-max-age': '86400' } });
@@ -35,7 +37,7 @@ export default {
       if (e instanceof BadRequest) r = say('bad_request', e.message, 400);
       else { console.error(e); if (/^\/api\/reports?$/.test(url.pathname)) return say('server_error', 'It failed. Try again.', 500); r = say('server_error', 'The lookup failed. Try again.', 500); }
     }
-    r = new Response(r.body, r); for (const [k, v] of Object.entries(OPEN)) r.headers.set(k, v);
+    r = new Response(r.body, r); r.headers.set('x-robots-tag', 'noindex'); for (const [k, v] of Object.entries(OPEN)) r.headers.set(k, v);
     return r;
   },
 };

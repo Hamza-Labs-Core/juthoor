@@ -37,3 +37,9 @@ The API runs code, so it counts. On the free plan (checked December 2026):
 - **If the day's requests run out:** the API stops until midnight UTC. The page goes on working. Other Workers in the same account would stop too, if the account is on the free plan.
 
 The limit is counted in each Cloudflare location separately and is approximate. To stop a flood before it reaches the code, add one rate limiting rule for the zone in Cloudflare's dashboard: path starts with `/api/` or equals `/mcp`, more than 15 requests in 10 seconds from one IP, block for 10 seconds. The free plan allows one such rule per zone, so check that hamzalabs.dev isn't using it already.
+
+## Addresses and search engines
+
+A word's address is `/كلمة/كتاب` and a root's is `/جذر/كتب`. A direct visit to one is answered by `worker/pages.js` with that word's title, preview and first meanings; every other move happens inside the page and costs no request. A form points search engines to its word, and what is not in the word lists is kept out of them. `build/sitemap.mjs` writes the site maps. Old links with `#w-` still open.
+
+On Cloudflare's free plan the Worker answers 100,000 requests a day, shared by these pages, the API and MCP.

@@ -93,6 +93,7 @@ export async function stretch(limbs, opt) { return toCanvas(await hand(limbs, op
 /* Trees already grown are kept as one flat picture each, so a root is drawn once and then only its words change. */
 const kept = new Map(); let live = null; const gone = (n, now) => { clearTimeout(n.bye); if (now) return n.remove(); n.classList.add('out'); n.bye = setTimeout(() => { n.remove(); n.classList.remove('out'); }, 450); }, back = n => { clearTimeout(n.bye); n.classList.remove('out'); return n; };
 export const grown = key => kept.has(key), growing = key => live?.key === key;
+export const forget = key => kept.delete(key);
 export function clear(box, now) { live?.stop(); live = null; for (const n of [...box.children]) gone(n, now); }
 export function hurry() { live?.hurry(); }
 function keep(key, cv, small) { kept.delete(key); kept.set(key, cv); for (const [k, c] of kept) { if (kept.size <= (small ? 4 : 6)) break; kept.delete(k); if (!c.isConnected) c.width = 1; } }

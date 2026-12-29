@@ -1,8 +1,8 @@
 // The page in a simulated browser: jsdom for the document, Skia for the canvases, the files of page/ for the network. Behaviour, not looks.
 import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath, pathToFileURL } from 'node:url'; import { JSDOM } from 'jsdom'; import { createCanvas, Path2D } from '@napi-rs/canvas';
 export const page = path.join(path.dirname(fileURLToPath(import.meta.url)), '../page');
-export async function open({ hash = '', width = 1440, height = 850, theme = 'light' } = {}) {
-  const html = fs.readFileSync(page + '/index.html', 'utf8'), w = new JSDOM(html.replace(/<script type="module"[\s\S]*?<\/script>/g, ''), { url: 'https://x.test/' + hash, pretendToBeVisual: true }).window, P = w.HTMLElement.prototype, get = (o, k, f) => Object.defineProperty(o, k, { get: f, configurable: true });
+export async function open({ site = 'https://x.test/', hash = '', width = 1440, height = 850, theme = 'light' } = {}) {
+  const html = fs.readFileSync(page + '/index.html', 'utf8'), w = new JSDOM(html.replace(/<script type="module"[\s\S]*?<\/script>/g, ''), { url: site + hash, pretendToBeVisual: true }).window, P = w.HTMLElement.prototype, get = (o, k, f) => Object.defineProperty(o, k, { get: f, configurable: true });
   w.innerWidth = width; w.innerHeight = height; w.document.documentElement.dataset.theme = theme; for (const k of ['clientWidth', 'offsetWidth']) get(P, k, () => width); get(P, 'clientHeight', () => height);
   const map = new WeakMap(), C = w.HTMLCanvasElement.prototype; C.getContext = function () { let c = map.get(this); if (!c) map.set(this, c = createCanvas(this.width || 1, this.height || 1)); const x = c.getContext('2d'); if (!x.own) { x.own = x.drawImage; x.drawImage = (i, ...a) => x.own(map.get(i) || i, ...a); } return x; };
   for (const k of ['width', 'height']) { const D = Object.getOwnPropertyDescriptor(C, k); Object.defineProperty(C, k, { ...D, set(v) { D.set.call(this, v); const c = map.get(this); if (c) c[k] = Math.max(1, v); } }); }

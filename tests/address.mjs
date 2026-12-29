@@ -1,0 +1,13 @@
+// The address holds the word itself on the site, old links still open, and a private copy of the page keeps to one address. usage: node tests/address.mjs [start]
+import { spawnSync } from 'node:child_process'; import { open } from './browser.mjs'; const SITE = 'https://juthoor.hamzalabs.dev/', at = process.argv[2]; let bad = 0; const ok = (n, c, x = '') => { if (!c) bad++; console.log(c ? 'ok  ' : 'FAIL', n, x); };
+if (at === undefined) { let n = 0; for (const s of ['site', 'root', 'old', 'copy']) { const r = spawnSync(process.execPath, [process.argv[1], s], { encoding: 'utf8', timeout: 100000 }); process.stdout.write(r.stdout.replace(/^(?!ok|FAIL).*\n/gm, '')); if (r.status) { n++; console.log(s, 'failed', r.stderr.slice(-600)); } } console.log(n ? n + ' failed' : 'all address checks pass'); process.exit(n ? 1 : 0); }
+const start = { site: [SITE, ''], root: [SITE, encodeURI('جذر/تنج')], old: [SITE, '#w-36x2bx45'], copy: ['https://x.test/', ''] }[at], b = await open({ site: start[0], hash: start[1] }), { $, all, text, go, w } = b, here = () => decodeURIComponent(w.location.pathname + w.location.hash);
+if (at === 'site') {
+  ok('the first page is the bare address', here() === '/'); await go('كتاب'); ok('a word is its own address', here() === '/كلمة/كتاب', here()); ok('and is in the title', w.document.title.includes('كتاب'), w.document.title);
+  const leaf = all('#leaves a.berry').find(a => a.textContent.normalize('NFC').startsWith('كَاتِب')); ok('a fruit links to its own page', decodeURI(leaf.href).startsWith(SITE + 'كلمة/كَاتِب'), decodeURI(leaf.href)); w.history.back(); await b.wait(80); await b.ready(); ok('back is the first page', here() === '/', here());
+  await go('تنج'); ok('letters that are a root of the books open it', /ت ن ج/.test(text('#tell')) && /الطَّيْرِ|الطير/.test(text('#more')), text('#tell')); ok('and the other readings stay on offer', all('#alts button').length > 3, all('#alts button').map(x => x.textContent).join(' ')); await go('قلت'); ok('a common word stays first', /ق و ل/.test(text('#tell'))); await go('درهم'); ok('and so does a loan word', !/درر|د ر ر/.test(text('#tell')), text('#tell'));
+}
+if (at === 'root') ok('a direct visit opens the root', /ت ن ج/.test(text('#tell')) && here() === '/جذر/تنج', here()); if (at === 'root') ok('the plain text gives way to the page', !$('#read'));
+if (at === 'old') ok('an old link opens the right word, and turns into the new address', /ض ث م/.test(text('#tell')) && here() === '/جذر/ضثم', here());
+if (at === 'copy') { await go('كتاب'); ok('a private copy keeps to one address', here().startsWith('/#w-'), here()); }
+process.exit(bad ? 1 : 0);

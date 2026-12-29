@@ -8,7 +8,11 @@ export const clean = q => q.trim().replace(/\s+/g, ' ');
 export async function readings(morph, roots, q) {
   const parts = q.split(/[ .\-]/), isRoot = parts.length > 1 && parts.every(c => dediac(c).length === 1), one = isRoot ? parts.join('') : q.split(' ')[0];
   const list = isRoot ? [] : (await morph.analyze(one)).list, key = rootKey(one);
-  if (isRoot || (!list.length && roots.has(key))) list.push({ asRoot: 1, root: one, key, diac: one, segs: [], alts: [], feats: { ar: [], en: [] } });
+  const root = { asRoot: 1, root: one, key, diac: one, segs: [], alts: [], feats: { ar: [], en: [] } };
+  if (isRoot || (!list.length && roots.has(key))) list.push(root);
+  // The letters are also a root of the books that none of the readings has: تنج is a root of its own, and not only "you escape" without its last letter.
+  // It stands last here, and aim() in lib/kin.js brings it forward when the other readings are rare forms.
+  else if (roots.has(key) && one === dediac(one) && list[0].x !== 'guess' && !list.some(a => a.key === key || (a.also && rootKey(a.also) === key))) list.push({ ...root, late: 1 });
   return { one, list };
 }
 
