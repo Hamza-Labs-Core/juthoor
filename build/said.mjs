@@ -53,6 +53,12 @@ for (const [k, v] of Object.entries(M)) {
   for (const x of ex) { if (x.g) { x.g = x.g.filter(i => !gone.has(i)); if (!x.g.length) delete x.g; } if (x.v && x.k !== 'q') { const own = L([].concat(x.t).join(' ')), had = new Set([own]); x.v = x.v.filter(([, w]) => { const l = L([].concat(w).join(' ')); if (had.has(l)) { count.same++; return false; } had.add(l); return true; }); if (!x.v.length) delete x.v; } }
   lite[k] = { has, n: lite[k].filter(r => r && !(r[5] >= 0)).length, m: lite[k] };
 }
+// One word that two books print with different letters (texts/spellings.json): where each stands, so the page shows both. tw: [row, word, book, row, word, book]. A pair with a hidden book is left out
+for (const [k, a, ab, b, bb] of J(new URL('../texts/spellings.json', import.meta.url)).pairs) {
+  const A = man.books.indexOf(ab), B = man.books.indexOf(bb), m = lite[k]?.m; if (A < 0 || B < 0) throw Error('no such book: ' + ab + ' ' + bb); if (!m || H.has(A) || H.has(B)) continue;
+  const up = i => { while (m[i]?.[5] >= 0) i = m[i][5]; return i; }, row = (w, b) => up(m.findIndex(r => r && r[2].includes(b.toString(16)) && RegExp('(?<![\u0621-\u064a])[وف]?' + bare(w) + '(?![\u0621-\u064a])').test(bare(r[1])))), i = row(a, A), j = row(b, B);
+  if (j < 0) { console.log('spelling not found:', b, 'under', k); process.exitCode = 1; continue; } (lite[k].tw ??= []).push([i < 0 ? j : i, a, A, j, b, B]); count.spellings = (count.spellings || 0) + 1;
+}
 for (const k in spoken) if (!lite[k]) lite[k] = { has: { am: spoken[k] }, n: 0, m: [] };
 write('p', places, 60e3); write('x', X, 60e3); // one word tied to the same other word twice is one line, with the places of both
 for (const f of SECT) { const L_ = O[f]; for (const v of Object.values(L_)) for (const k of ['synonym', 'opposite', 'form']) if (v[k]) { const had = new Map(); v[k] = v[k].filter(x => { const id = [L(x.w || ''), L(x.to || ''), x.tr, x.f].join(); const o = had.get(id); if (!o) { had.set(id, x); return true; } o.r.push(...x.r.filter(p => !o.r.some(q => q.join() === p.join()))); count.tied = (count.tied || 0) + 1; return false; }); } for (const [r, v] of Object.entries(L_)) for (const k of ['synonym', 'opposite', 'form']) if (v[k] && lite[r]) lite[r].has[k] = v[k].length; write(f, L_, f === 'd' ? 40e3 : 60e3); } write('q', withForms(all('quran/roots')), 90e3); write('m', lite, 40e3);

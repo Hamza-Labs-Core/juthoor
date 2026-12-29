@@ -1,0 +1,14 @@
+{
+  "about": "One word that two books print with different letters, under the same root and with the same meaning. Neither is corrected: the page shows both, each with its book. Found by comparing القاموس with تاج العروس, which explains it line by line, and looked over by hand. Each pair: root, word and book, word and book.",
+  "pairs": [
+    ["جرب", "الاجْرِنْبَاءُ", "qamus", "الاجْرِنْنَاءُ", "taj"],
+    ["سحج", "السَّحُوجُ", "qamus", "السَّخْوج", "taj"],
+    ["حيي", "التَّحابِي", "qamus", "التَّحايِي", "taj"],
+    ["سوي", "السايَةُ", "qamus", "السَّابَةُ", "taj"],
+    ["لبن", "بَلابِنُ", "qamus", "يَلابِنُ", "taj"],
+    ["فخز", "فَخُورٌ", "qamus", "فَخُوزٌ", "taj"],
+    ["خدم", "أَخْدَمَه", "qamus", "أَخْذَمَه", "taj"],
+    ["زنب", "الأَرْنَبُ", "qamus", "الأَزْنَبُ", "taj"],
+    ["جنن", "جُهَيْنَةَ", "qamus", "جُنَيْنَةُ", "taj"]
+  ]
+}
