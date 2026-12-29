@@ -29,9 +29,9 @@ export function rise({ T, R, spec, P, st, small, night, seed, wordLeaf, carve, w
     // the round of a limb that is still thin: dark on the far side, a line of light on the near one
     const left = 1 - age; if (left < .04) return; const [lx, ly] = P.light, line = (off, w, color, a) => { c.globalAlpha = a * left * base; c.strokeStyle = color; c.lineWidth = Math.max(.7, wide * w); c.lineCap = 'butt'; c.beginPath(); for (let i = 0; i <= m; i++) { const j = Math.max(0, i - 1), l = Math.min(m, i + 1), dx = o.x[l] - o.x[j], dy = o.y[l] - o.y[j], h = Math.hypot(dx, dy) || 1, nx = -dy / h, ny = dx / h, d = clamp((nx * lx + ny * ly) * 1.6, -1, 1) * off * o.w[i] / 2; c[i ? 'lineTo' : 'moveTo'](o.x[i] + nx * d, o.y[i] + ny * d); } c.stroke(); }, base = c.globalAlpha; line(-.72, .26, col[0], .6); line(.5, .16, col[3], .42); c.globalAlpha = base;
   };
-  // k: how grown, 0 to 1
-  const draw = (c, k) => {
-    const D = far * (.075 * soft(clamp(k / .14)) + .925 * soft(clamp((k - .1) / .84)) ** 1.05), G = clamp(D / far), Q = clamp(k * 1.12), RD = .1 * soft(clamp(Q / .12)) + .9 * soft(clamp((Q - .08) / .85));
+  // k: how grown, 0 to 1. e: how far the branches have run, 0 to 1. They run out first, so that every word has its branch early, and thicken and fill with leaves after that
+  const draw = (c, k, e = k) => {
+    const slow = far * (.075 * soft(clamp(k / .14)) + .925 * soft(clamp((k - .1) / .84)) ** 1.05), E = far * (.075 * soft(clamp(e / .14)) + .925 * clamp((e - .06) / .88) ** 1.12), D = lerp(slow, E, .5), G = clamp(D / far), Q = clamp(lerp(k, e, .4) * 1.12), RD = .1 * soft(clamp(Q / .12)) + .9 * soft(clamp((Q - .08) / .85));
     const below = () => {
       // roots first, thin threads that thicken as they run on
       for (const o of RL) { const f = clamp((RD * 1.14 - (o.back ? .14 : 0)) * o.pace), m = Math.floor(f * (o.n - 1)), a = o.p[0], thick = soft(clamp(RD * 1.02)), sx = lerp(.06, 1, thick) - 1; o.m = m; for (let i = 0; i <= m; i++) { const q = o.p[i], u = i / o.n, near = (1 - u) ** 2.2, up = q.y < ground ? 1 : 0, dy = (up ? (q.y - ground) : (q.y - ground) * near) * (lerp(.12, 1, thick) - 1); o.x[i] = q.x + (q.x - cx) * sx * (up ? 1 : near); o.y[i] = q.y + dy; o.w[i] = Math.max(.8, q.w * clamp((f - u) / (1.0001 - u)) ** 1.1 * lerp(.3, 1, thick)); } for (let i = 0; i < Math.min(3, m); i++) o.w[i] *= [.7, .86, .96][i] ** (1 - thick); if (f > .02) band(c, o, m, COL.root, false, soft(clamp((k - .55) / .4))); }
@@ -41,9 +41,9 @@ export function rise({ T, R, spec, P, st, small, night, seed, wordLeaf, carve, w
     if (!T) return below();
     // where every limb is now
     for (const o of L) {
-      const run = o.own || o.len, f = (D * o.pace * (k > .9 ? lerp(1, 1.1, (k - .9) * 10) : 1) - o.d) / run; o.f = f; if (f <= 0) { o.m = -1; continue; } const ff = clamp(f), age = soft(clamp((D - o.d) / (far - o.d) * 1.05)), phi = (o.at?.phi || 0) + o.turn * (1 - soft(clamp((D - o.d) / (run * 1.6 + far * .22) * lerp(1, 1.5, G)))) * (1 - soft(clamp((k - .72) / .28))); o.phi = phi;
+      const run = o.own || o.len, f = (E * o.pace * (e > .85 ? lerp(1, 1.12, (e - .85) / .15) : 1) - o.d) / run; o.f = f; if (f <= 0) { o.m = -1; continue; } const ff = clamp(f), age = soft(clamp((D - o.d) / (far - o.d) * 1.05)), phi = (o.at?.phi || 0) + o.turn * (1 - soft(clamp((E - o.d) / (run * 1.6 + far * .22) * lerp(1, 1.5, E / far)))) * (1 - soft(clamp((e - .6) / .4))); o.phi = phi;
       const co = Math.cos(phi), si = Math.sin(phi), a = o.p[0], bx = o.at ? o.at.x[Math.min(o.k, o.at.m)] : a.x, by = o.at ? o.at.y[Math.min(o.k, o.at.m)] : a.y, ox = o.at ? a.x - o.at.p[o.k].x : 0, oy = o.at ? a.y - o.at.p[o.k].y : 0, m = o.foot > 0 ? o.foot + Math.ceil(ff * (o.n - 1 - o.foot)) : Math.ceil(ff * (o.n - 1)); o.m = Math.min(o.n - 1, Math.max(1, m)); if (o.at && o.at.m < 0) { o.m = -1; continue; }
-      for (let i = 0; i <= o.m; i++) { const q = o.p[i], x = q.x - a.x, y = q.y - a.y, u = o.foot > 0 ? clamp((i - o.foot) / (o.n - 1 - o.foot)) : i / (o.n - 1), s = o.d + run * u, g = clamp((D - s) / Math.max(1, far - s)); if (o.at) { o.x[i] = bx + ox + x * co - y * si; o.y[i] = by + oy + x * si + y * co; } else { o.x[i] = q.x; o.y[i] = i < o.foot ? ground + (q.y - ground) * lerp(.1, 1, G) : q.y; } o.w[i] = Math.max(1.3, q.w * lerp(g ** 1.25, 1, soft(clamp((k - .82) / .18)))); }
+      for (let i = 0; i <= o.m; i++) { const q = o.p[i], x = q.x - a.x, y = q.y - a.y, u = o.foot > 0 ? clamp((i - o.foot) / (o.n - 1 - o.foot)) : i / (o.n - 1), s = o.d + run * u, g = clamp((D - s) / Math.max(1, far - s)); if (o.at) { o.x[i] = bx + ox + x * co - y * si; o.y[i] = by + oy + x * si + y * co; } else { o.x[i] = q.x; o.y[i] = i < o.foot ? ground + (q.y - ground) * lerp(.1, 1, G) : q.y; } o.w[i] = Math.max(1.3, q.w * Math.max(.42 * clamp((E - s) / (far * .12)), lerp(g ** 1.25, 1, soft(clamp((k - .82) / .18))))); }
     }
     const spot = (o, i) => { i = Math.min(i, o.m); return [o.x[i], o.y[i]]; }, tuft = (c, S, t, z) => { const [x0, y0] = spot(t.o, t.k), n = Math.min(3, Math.floor(t.g * 4)), f = clamp(t.g * 4 - n), [img, d] = S[t.v % S.length][n], h = d * z * lerp(.72, 1, t.g) * (n ? 1 : lerp(.25, 1, clamp(f * 1.6))), co = Math.cos(t.o.phi || 0) * lerp(.4, 1, t.g), si = Math.sin(t.o.phi || 0) * lerp(.4, 1, t.g), x = x0 + t.dx * co - t.dy * si, y = y0 + t.dx * si + t.dy * co; c.save(); c.translate(x, y - h * .06); c.rotate(Math.sin(t.a + k * 11) * .1 * (1 - k)); c.drawImage(img, -h / 2, -h / 2, h, h); c.restore(); };
     for (const t of tufts) t.g = soft(clamp((D - t.s) / (far * .2) - t.late * .4 + (k > .8 ? (k - .8) * 5 : 0)));
@@ -57,5 +57,9 @@ export function rise({ T, R, spec, P, st, small, night, seed, wordLeaf, carve, w
       for (const o of L) { if (o.m < 1 || (!o.i && G < .12)) continue; const z = (o.i ? .34 : .4 * soft(clamp((G - .12) / .1))) * clamp(o.f * 3); if (z < .04) continue; const j = Math.max(0, o.m - 1), dir = Math.atan2(o.y[o.m] - o.y[j], o.x[o.m] - o.x[j]), g = z * 2.6, X = c.getTransform(); for (let q = 0; q < 6; q++) { const back = Math.min(o.m, q > 3 ? 1 : 0), a = dir + [0, .7, -.7, 1.15, -1.1, .3][q], u = Math.cos(a) * g, v = Math.sin(a) * g; c.transform(u, v, -v, u, o.x[o.m - back], o.y[o.m - back]); c.drawImage(st.out[6 + (q + o.i) % 5], -1, -st.h / 2, st.w, st.h); c.setTransform(X); } }
       for (const [i, t] of tufts.entries()) if (i % 5 < 3 && t.g > .02 && t.o.m >= 0) tuft(c, near, t, t.z * .84);
     }; before(c); draw.leaves = { behind, before };
-  }; return draw;
+  };
+  // A word hangs from the nearest point of a limb. place() says where that point has come to, or nothing while the limb has not come so far
+  draw.tie = l => { let b = 1e9; for (const o of L) for (let j = 0; j < o.n; j++) { const h = (o.p[j].x - l.x) ** 2 + (o.p[j].y - l.y) ** 2; if (h < b) { b = h; l.on = o; l.k = j; } } };
+  draw.place = l => { const o = l.on; if (!o) return [0, 0]; if (o.m < l.k) return null; const q = o.p[l.k], co = Math.cos(o.phi || 0), si = Math.sin(o.phi || 0), dx = l.x - q.x, dy = l.y - q.y; return [o.x[l.k] + dx * co - dy * si - l.x, o.y[l.k] + dx * si + dy * co - l.y]; };
+  return draw;
 }

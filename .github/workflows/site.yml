@@ -66,6 +66,7 @@ jobs:
           node tests/first.mjs
           node tests/first.mjs silent
           node tests/first.mjs broken
+          node tests/first.mjs still
           node tests/device.mjs
           node tests/small.mjs
           node tests/quran.mjs
