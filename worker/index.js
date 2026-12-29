@@ -2,6 +2,8 @@
 import { lookup, listBooks, lexicon, BadRequest } from './api.js';
 import { checkWords } from './check.js';
 import { mcp } from './mcp.js';
+import { report, reports } from './reports.js';
+export { Reports } from './reports.js';
 
 const OPEN = { 'access-control-allow-origin': '*', 'x-content-type-options': 'nosniff' };
 const say = (code, message, status, extra) => Response.json({ error: { code, message } }, { status, headers: extra });
@@ -16,10 +18,12 @@ export function callerOf(ip) {
 
 export default {
   async fetch(request, env) {
-    const url = new URL(request.url); let r;
+    const url = new URL(request.url), caller = callerOf(request.headers.get('cf-connecting-ip')); let r;
     try {
+      if (url.pathname === '/api/report') return await report(request, env, caller);
+      if (url.pathname === '/api/reports') return (await env.CALLER.limit({ key: caller })).success ? await reports(request, env) : say('too_many_requests', 'Wait a minute.', 429);
       if (request.method === 'OPTIONS') r = new Response(null, { status: 204, headers: { 'access-control-allow-methods': 'GET, POST', 'access-control-allow-headers': 'content-type, accept, mcp-protocol-version, mcp-method, mcp-name', 'access-control-max-age': '86400' } });
-      else if (!(await env.CALLER.limit({ key: callerOf(request.headers.get('cf-connecting-ip')) })).success)
+      else if (!(await env.CALLER.limit({ key: caller })).success)
         r = say('too_many_requests', 'Too many requests from this address. Wait a minute, then go on more slowly. The limits are in /llms.txt.', 429, { 'retry-after': '60' });
       else if (url.pathname === '/mcp') r = await mcp(request, env);
       else if (request.method !== 'GET' && request.method !== 'HEAD') r = say('method_not_allowed', 'Use GET.', 405, { allow: 'GET' });
@@ -29,7 +33,7 @@ export default {
       else r = say('not_found', 'There is /api/lookup, /api/check and /api/books. See /llms.txt.', 404);
     } catch (e) {
       if (e instanceof BadRequest) r = say('bad_request', e.message, 400);
-      else { console.error(e); r = say('server_error', 'The lookup failed. Try again.', 500); }
+      else { console.error(e); if (/^\/api\/reports?$/.test(url.pathname)) return say('server_error', 'It failed. Try again.', 500); r = say('server_error', 'The lookup failed. Try again.', 500); }
     }
     r = new Response(r.body, r); for (const [k, v] of Object.entries(OPEN)) r.headers.set(k, v);
     return r;

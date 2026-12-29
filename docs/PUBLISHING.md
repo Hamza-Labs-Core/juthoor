@@ -22,6 +22,8 @@ If a new token is ever needed, use Cloudflare's "Edit Cloudflare Workers" templa
 
 Push the change to `main`, and the site follows.
 
+**Versions.** Each push to `main` that publishes the site is then tagged and released: v1.0.0, v1.0.1 and so on. For a bigger step, raise `version` in `package.json`. A release holds the code alone. The draft `data-1` is the data, and it must stay a draft.
+
 **What strangers can see.** The repository is public, and so are the logs of its Actions, so the tests print no more than a few words of any book. The data stays in the draft release. A pull request runs only the word tests: it gets no secret, no data and no right to write. The job that can read the draft and publish runs for `main` alone. Never upload the made site as an Actions artifact, because anyone could download it.
 
 ## What it costs
