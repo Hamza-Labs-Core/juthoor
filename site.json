@@ -3,7 +3,7 @@
   "contact": "contact@hamzalabs.dev",
   "hidden_books": [],
   "notes": {"show": true, "hidden_books": []},
-  "voice": {"on": false, "maker": "hamsa", "model": "realtime", "voice": "Salem", "version": 1, "month_sounds": 4000, "ahead_sounds": 0, "megabytes": 900, "say": {}, "leave": []},
+  "voice": {"on": false, "maker": "hamsa", "model": "jobs", "voice": "Idrees", "version": 1, "month_sounds": 250, "ahead_sounds": 0, "megabytes": 900, "say": {}, "leave": []},
   "text": {"about": "texts/shamela.json"},
   "data": {"release": "data-1", "file": "juthoor-data-1.tar.xz", "sha256": "9109a200fb8126aa7d2d8fa7ca8d541dabefeaa7c331057768a24cf6945d7839"}
 }

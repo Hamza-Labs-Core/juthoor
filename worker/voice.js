@@ -43,8 +43,8 @@ export class Voices {
     this.sql.exec('UPDATE spent SET failed = failed + 1 WHERE month = ? AND what = ?', m, what);
     // the same word is not tried again at once: ten minutes, then an hour, then a day
     const times = (this.one('SELECT times FROM trouble WHERE name = ?', name)?.times || 0) + 1; this.sql.exec('INSERT OR REPLACE INTO trouble VALUES (?, ?, ?)', name, times, now + [10 * MIN, 60 * MIN][times - 1] || now + 1440 * MIN);
-    // and the company is left alone for a while when the key or the credit is the trouble, or after three failures in a row
-    if ([401, 402, 403].includes(status)) this.rest = now + 15 * MIN; else if (status === 429) this.rest = now + MIN; else if (bad === 'down' && ++this.fails >= 3) { this.rest = now + 3 * MIN; this.fails = 0; }
+    // and the company is left alone for a while when the key, the credit or the name of the voice is the trouble, or after three failures in a row
+    if ([401, 402, 403, 404].includes(status)) this.rest = now + 15 * MIN; else if (status === 429) this.rest = now + MIN; else if (bad === 'down' && ++this.fails >= 3) { this.rest = now + 3 * MIN; this.fails = 0; }
     console.error('voice:', status || 'no answer', bad); return bad;
   }
 }

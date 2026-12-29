@@ -4,19 +4,21 @@ A word is asked for. If its sound is kept, it plays. If not, Hamsa makes it once
 
 **It is off.** `voice.on` in `site.json` is `false`, and there is no key yet.
 
+**The voice is Idrees**, picked on 29 December 2026 by Juthoor's owner, who heard the voices on Hamsa's page for formal Arabic. Adnan was ruled out: he doesn't read the harakat. Don't go back to him, and listen for this first in any other voice.
+
 ## Switches, in `site.json` under `voice`
 
 | Setting | |
 |---|---|
 | `on` | `false` takes every made sound off the site at the next publish, and the device speaks. A browser that already has a sound may play it for one more day |
-| `maker`, `model`, `voice`, `version` | who speaks. `hamsa` + `realtime` + `Salem` or `Tamim`, or `hamsa` + `jobs` + a voice's ID for the others. A new voice makes its own sounds; the old ones stay kept, so going back costs nothing |
+| `maker`, `model`, `voice`, `version` | who speaks. `hamsa` + `realtime` + `Salem` or `Tamim`, or `hamsa` + `jobs` + a voice's ID or name for the others. A name (`Idrees`) is looked up once in Hamsa's list of voices, only among those of formal Arabic. If it fits none or more than one, nothing is made: put the ID there instead. A new voice makes its own sounds; the old ones stay kept, so going back costs nothing |
 | `month_sounds` | how many new sounds may be made in a month. Other forms of a word (فَأَسْقَيْنَاكُمُوهُ) get at most half |
 | `ahead_sounds` | how many of the words made ahead of time, in a month. 0 is none |
 | `megabytes` | when the store is this full, nothing new is made |
 | `say` | a word it says wrong, and what to give it instead: `{"ضَيْثَم": "ضَيْثَمْ"}` |
 | `leave` | words left to the device |
 
-The key is the secret `HAMSA_API_KEY` in GitHub. The workflow hands it to Cloudflare at each publish. It needs two scopes at Hamsa: Create on Realtime, and Create on TTS.
+The key is the secret `HAMSA_API_KEY` in GitHub. The workflow hands it to Cloudflare at each publish. It needs two scopes at Hamsa, both on TTS: Create, and View to look the voice up. Create on Realtime is needed only for Salem and Tamim.
 
 ## What is refused
 
@@ -49,5 +51,7 @@ Realtime is 3 credits a minute, jobs 2. Another company's measurements say each 
 At 75 a minute all the words take about 25 hours.
 
 ## Not checked
+
+**Idrees through the API.** Hamsa's documents say that its list of voices holds every voice a key can use, its whole library included, and that `jobs` takes any of them by ID. The page where Idrees was heard says that it uses the same model as the API. But no document names Idrees or gives his ID, and `realtime` has only Salem and Tamim for formal Arabic, so he can only be asked for through `jobs`. With the key, before switching on: see that the list has one Idrees with the language `ar`, and hear a few words of his with harakat (عِلْم, عَلَم, عَلَّم) beside the page.
 
 No real sound was made: the tests use a stand-in. Whether it says each vowel right has to be heard. The first real call may answer in a form its documents don't show; `sound()` in `worker/voice-makers.js` takes a wave, bare samples or MP3 and refuses the rest.
