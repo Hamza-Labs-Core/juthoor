@@ -75,6 +75,8 @@ export async function open({ x, visit, keep: hold }) {
     const v = groves.find(v => v.l === 'ج'); load(v.x); await v.wait; const t = v.items?.find(t => t.root === 'جذر'); at = t ? v.x + wide(t.x) - W / 2 : v.x; walk().scrollLeft = -at; }
   paintSoon(); await new Promise(r => setTimeout(r)); return true;
 }
+// the roots with the most words. The count of a root with a weak letter runs a little high, so the page says "among the richest" and gives no number
+export const rich = () => info?.rich || [];
 export const close = () => { const f = $('forest'); if (!f.hidden) at = pos(); f.hidden = true; busy = false; };
 export const redraw = () => { made = ''; soil = null; for (const t of tiles.values()) t.remove(); tiles.clear(); size(true); paintSoon(); };
 function size(again) {
