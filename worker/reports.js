@@ -31,9 +31,10 @@ export async function report(request, env, caller) {
   const x = { word: clean(o.word, 80), kind: KINDS.includes(o.kind) ? o.kind : 'other', place: clean(o.place, 200), text: clean(o.text, 1000) }; if ([...x.text].length < 3) return no('bad_request', 'The report is empty.', 400);
   const r = await (await ask(env, { do: 'add', ...x })).json(); return r.ok ? json({ ok: true }) : no('full', 'Too many reports today. Try tomorrow.', 503);
 }
+export async function keyed(request, env) { const key = /^Bearer (.{32,})$/.exec(request.headers.get('authorization') || '')?.[1]; return !!(env.REPORTS_KEY && key && await same(key, env.REPORTS_KEY)); }
 // GET /api/reports lists the open ones, and POST /api/reports { ids } takes away those that were moved to the list of the people who fix them. Both need the key
 export async function reports(request, env) {
-  const key = /^Bearer (.{32,})$/.exec(request.headers.get('authorization') || '')?.[1]; if (!env.REPORTS_KEY || !key || !await same(key, env.REPORTS_KEY)) return no('not_found', 'There is /api/lookup, /api/check and /api/books. See /llms.txt.', 404);
+  if (!await keyed(request, env)) return no('not_found', 'There is /api/lookup, /api/check and /api/books. See /llms.txt.', 404);
   if (request.method === 'GET') return ask(env, { do: 'list' }); if (request.method !== 'POST') return no('method_not_allowed', 'Use GET or POST.', 405);
   const o = await body(request, 8000), ids = o?.ids; if (!Array.isArray(ids) || ids.length > 100 || !ids.every(Number.isSafeInteger)) return no('bad_request', 'ids: a list of numbers.', 400); return ask(env, { do: 'done', ids });
 }

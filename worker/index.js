@@ -5,6 +5,10 @@ import { mcp } from './mcp.js';
 import { page } from './pages.js';
 import { report, reports } from './reports.js';
 export { Reports } from './reports.js';
+import { voice, keeper } from './voice.js';
+import { keyed } from './reports.js';
+import site from '../site.json' with { type: 'json' };
+export { Voices } from './voice.js';
 
 const OPEN = { 'access-control-allow-origin': '*', 'x-content-type-options': 'nosniff' };
 const say = (code, message, status, extra) => Response.json({ error: { code, message } }, { status, headers: extra });
@@ -26,6 +30,10 @@ export default {
       if (!/^\/(api(\/|$)|mcp$)/.test(url.pathname)) return request.method === 'GET' || request.method === 'HEAD' ? await page(request, env, ctx) : say('method_not_allowed', 'Use GET.', 405, { allow: 'GET' });
       if (url.pathname === '/api/report') return await report(request, env, caller);
       if (url.pathname === '/api/reports') return (await env.CALLER.limit({ key: caller })).success ? await reports(request, env) : say('too_many_requests', 'Wait a minute.', 429);
+      if (url.pathname === '/api/voice') {
+        if (request.headers.has('authorization')) return !(await env.LISTENER.limit({ key: 'keeper' })).success ? say('too_many_requests', 'Wait a minute.', 429) : await keyed(request, env) ? await keeper(request, env, { site }) : say('not_found', 'No such page.', 404);
+        return await voice(request, env, caller, { site, wait: p => ctx?.waitUntil(p), forms: async w => (await lexicon(env).analyze(w.replace(/[\u064b-\u0652\u0670]/g, ''))).list.filter(a => a.x !== 'guess').map(a => a.diac) });
+      }
       if (request.method === 'OPTIONS') r = new Response(null, { status: 204, headers: { 'access-control-allow-methods': 'GET, POST', 'access-control-allow-headers': 'content-type, accept, mcp-protocol-version, mcp-method, mcp-name', 'access-control-max-age': '86400' } });
       else if (!(await env.CALLER.limit({ key: caller })).success)
         r = say('too_many_requests', 'Too many requests from this address. Wait a minute, then go on more slowly. The limits are in /llms.txt.', 429, { 'retry-after': '60' });
@@ -37,7 +45,7 @@ export default {
       else r = say('not_found', 'There is /api/lookup, /api/check and /api/books. See /llms.txt.', 404);
     } catch (e) {
       if (e instanceof BadRequest) r = say('bad_request', e.message, 400);
-      else { console.error(e); if (/^\/api\/reports?$/.test(url.pathname)) return say('server_error', 'It failed. Try again.', 500); r = say('server_error', 'The lookup failed. Try again.', 500); }
+      else { console.error(e); if (/^\/api\/(reports?|voice)$/.test(url.pathname)) return say('server_error', 'It failed. Try again.', 500); r = say('server_error', 'The lookup failed. Try again.', 500); }
     }
     r = new Response(r.body, r); r.headers.set('x-robots-tag', 'noindex'); for (const [k, v] of Object.entries(OPEN)) r.headers.set(k, v);
     return r;

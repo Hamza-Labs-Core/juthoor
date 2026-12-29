@@ -37,6 +37,6 @@ about = J(f"{top}/{site['text']['about']}"); other = about.pop('with_notes', Non
 if show and other:
     about['credit'] = other['credit']
     for l, t in other['about'].items(): about['page'][l]['about'] = t
-about |= {'notes': show, 'contact': site['contact'] or None}
+about |= {'notes': show, 'contact': site['contact'] or None, 'voice': bool(site.get('voice', {}).get('on'))}
 json.dump({'about': about, 'books': ix['books'], 'r': [[r, f, m & keep] for r, f, m in ix['r'] if m & keep]}, open(dst + '/index.json', 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
 print(n, 'entries', f'without {", ".join(sorted(hide))}' if hide else 'from all books', f'and {sum(count)} notes' if show else 'and no notes')

@@ -66,7 +66,7 @@ jobs:
           node tests/first.mjs
           node tests/first.mjs silent
           node tests/first.mjs broken
-          node tests/voice.mjs
+          node tests/device.mjs
           node tests/small.mjs
           node tests/quran.mjs
           node tests/api.mjs
@@ -74,6 +74,8 @@ jobs:
           node tests/data.mjs
           node tests/live.mjs
           node tests/reports.mjs
+          node tests/voice.mjs
+          node tests/voice_page.mjs
 
       # Nothing goes public until "open" in site.json is true and every piece is there. Until then main stays green and says what is missing.
       - name: Check that the site is ready to publish
@@ -95,8 +97,9 @@ jobs:
         if: steps.ready.outputs.yes
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          HAMSA_API_KEY: ${{ secrets.HAMSA_API_KEY }} # for the site's voice. Without it nothing new is made (docs/VOICE.md)
         run: |
-          key=$(node build/reports_key.mjs); echo "::add-mask::$key"; printf '{"REPORTS_KEY":"%s"}' "$key" > "$RUNNER_TEMP/keys.json"
+          key=$(node build/reports_key.mjs); echo "::add-mask::$key"; REPORTS_KEY="$key" node -p 'const { REPORTS_KEY, HAMSA_API_KEY } = process.env; JSON.stringify({ REPORTS_KEY, ...(HAMSA_API_KEY && { HAMSA_API_KEY }) })' > "$RUNNER_TEMP/keys.json"
 
       - name: Publish to juthoor.hamzalabs.dev
         if: steps.ready.outputs.yes

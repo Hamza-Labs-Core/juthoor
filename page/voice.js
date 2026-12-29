@@ -1,12 +1,9 @@
-// Reads a word aloud with the Arabic voice of the reader's own device. Nothing is downloaded or sent by this page.
+// Reads a word aloud: with the site's own voice where it has one (made.js), else with the Arabic voice of the reader's own device.
+import { atRest, alone } from './voice-text.js'; import * as made from './made.js'; export { atRest };
 const S = globalThis.speechSynthesis; let voices = [], now = null; const load = () => { voices = S?.getVoices?.() || []; }; load(); S?.addEventListener?.('voiceschanged', load);
 // ar-SA on a computer, ar_SA in Chrome on Android, ara-SAU-f00 in Firefox on Android
 const LAND = { sau: 'sa', egy: 'eg', are: 'ae', lbn: 'lb', irq: 'iq', yem: 'ye', lby: 'ly', mar: 'ma', sdn: 'sd', tun: 'tn', dza: 'dz', omn: 'om' }, tongue = v => { const [l, r = ''] = (v.lang || '').toLowerCase().replace(/_/g, '-').split('-'); return (l === 'ara' ? 'ar' : l) + (r ? '-' + (LAND[r] || r) : ''); };
 const arabic = () => voices.filter(v => /^ar(-|$)/.test(tongue(v))), pick = where => { const l = arabic(); return l.find(v => where && tongue(v) === where) || l.find(v => v.default) || l.find(v => /-(sa|001)$/.test(tongue(v))) || l[0]; };
-// At a stop the last short vowel or tanwin is not said
-export const atRest = w => w.replace(/[\u064b\u064c\u064d\u064e\u064f\u0650]+$/, '').replace(/\u064b(?=[اى]$)/, '\u064e');
-// A lone letter with a short vowel is often read as the name of the letter, so its vowel is cut short with a hamza, as a speaker stops it: تَ is given as تَأْ, إِ as إِئْ
-const STOP = { '\u064e': 'أ\u0652', '\u064f': 'ؤ\u0652', '\u0650': 'ئ\u0652' }, alone = t => /^[\u0621-\u064a]\u0651?[\u064e\u064f\u0650]$/.test(t) ? t + (/^[أء]\u064e/.test(t) ? 'ء\u0652' : STOP[t.at(-1)]) : t;
 let turn = 0; const quiet = () => { turn++; if (S?.speaking || S?.pending) S.cancel();      // on some phones a cancel with nothing to stop swallows the next word
   if (now) { now.classList.remove('on'); const f = now.over; now = null; f?.(); } };
 const NONE = 'لا صوت عربي على جهازك.', UNSURE = 'ليس في قائمة جهازك صوت عربي.';
@@ -20,7 +17,13 @@ export function howTo(label = 'كيف أضيفه؟') {
   }; return b;
 }
 // says a list of pieces with a rest between them; each(i) tells which one is being said. Answers '' or why there is no sound.
-function speak(list, { where = '', rate = .9, rest = 170, each, over, mark, b }) {
+function speak(list, o = {}) {
+  const { k = 'w', b } = o; if (o.where || !made.can(list, k)) return device(list, o); quiet(); const me = turn; now = b; b.classList.add('on'); b.over = () => { made.stop(); o.over?.(); };
+  made.play(list, k, { rest: k === 's' && list.length > 1 ? 40 : o.rest, each: i => { if (me === turn) o.each?.(i); }, over: () => { if (me === turn) quiet(); },
+    fail: i => { if (me !== turn) return; const why = device(list.slice(i), { ...o, each: n => o.each?.(n + i) }); if (why) { quiet(); mute(b, why); } } });
+  return '';
+}
+function device(list, { where = '', rate = .9, rest = 170, each, over, mark, b }) {
   load(); const v = pick(where); if (!S) return 'هذا المتصفح لا ينطق'; if (v && list.some(t => t.includes('گ')) && tongue(v) !== 'ar-eg') return 'يحتاج إلى صوت مصري على جهازك';
   quiet(); const me = turn; now = b; b.over = over; b.classList.add('on'); let began = 0; const blind = !v && voices.length > 0, end = why => { if (me !== turn) return; quiet(); if (why) mute(b, why); };
   const next = i => { if (me !== turn) return; if (i >= list.length) return end(blind ? UNSURE : ''); const u = new SpeechSynthesisUtterance(alone(list[i]).replace(/گ/g, 'ج').replace(/چ/g, 'تش')); u.lang = v?.lang || 'ar-SA'; if (v) u.voice = v; u.rate = Array.isArray(rate) ? rate[i] : rate; let done = false; u.onstart = () => { began ||= Date.now(); if (me === turn) each?.(i); }; u.onboundary = x => { if (me === turn && x.name !== 'sentence') mark?.(x.charIndex); }; u.onend = () => { if (done) return; done = true; if (blind && Date.now() - (began || Date.now()) < 160) return end(NONE); if (i + 1 >= list.length) next(i + 1); else setTimeout(() => next(i + 1), rest); }; u.onerror = x => { if (!/interrupted|canceled/.test(x.error)) end(!v || /language|voice/.test(x.error) ? NONE : 'تعذر تشغيل الصوت على جهازك'); }; S.resume?.(); S.speak(u); speak.last = u; };   // the last one is kept, or some browsers drop it before it ends
@@ -35,12 +38,13 @@ export function player(text, label, where) {
 // The word whole, and beside it a button that opens it into its parts. Each part can be heard alone; the button says them one after another in one breath.
 // the parts in one breath, hardly slower than the word itself; each lights up as the voice reaches it
 function spell(syl, b, light) {
+  if (made.can(syl, 's')) return speak(syl, { k: 's', b, rate: .92, each: light, over: () => light(-1) });
   const T = syl.map(alone), text = T.join(' '), starts = T.map((_, i) => T.slice(0, i).join(' ').length + (i ? 1 : 0)), size = syl.map(t => t.replace(/[^\u0621-\u064a]/g, '').length + 1.2), all = size.reduce((a, x) => a + x, 0); let marks = false, clock = [];
   const why = speak([text], { rate: .92, b, each: () => { const me = turn, ms = all * 105; let at = 0; light(0); size.forEach((z, i) => { if (i) clock.push(setTimeout(() => { if (!marks && me === turn) light(i); }, at * ms / all)); at += z; }); }, mark: n => { marks = true; light(starts.findLastIndex(x => x <= n)); }, over: () => { clock.forEach(clearTimeout); light(-1); } }); return why;
 }
 export function parted(word, s, label) {
   const out = document.createElement('span'), whole = player(word, label), box = document.createElement('span'), flat = document.createElement('span'); out.className = 'sounds'; box.className = 'ut'; flat.textContent = s.flat; box.append(flat); out.append(whole, box); if (s.syl.length < 2) return out;
-  const b = make('apart', 'اسمعها مقطعا مقطعا', '<span>مقاطع</span>'), chips = s.syl.map((t, i) => { const c = make('syl' + (i === s.at ? ' strong' : ''), 'المقطع ' + t, ''); c.textContent = t; c.onclick = e => { e.stopPropagation(); mute(b); mute(b, speak([t], { rate: .85, b: c, each: () => light(i), over: () => light(-1) })); }; return c; }), light = n => chips.forEach((c, i) => c.classList.toggle('now', n === i));
+  const b = make('apart', 'اسمعها مقطعا مقطعا', '<span>مقاطع</span>'), chips = s.syl.map((t, i) => { const c = make('syl' + (i === s.at ? ' strong' : ''), 'المقطع ' + t, ''); c.textContent = t; c.onclick = e => { e.stopPropagation(); mute(b); mute(b, speak([t], { k: 's', rate: .85, b: c, each: () => light(i), over: () => light(-1) })); }; return c; }), light = n => chips.forEach((c, i) => c.classList.toggle('now', n === i));
   const open = on => { b.ariaPressed = String(on); out.classList.toggle('open', on); box.replaceChildren(...(on ? chips : [flat])); }; open(false);
   b.onclick = e => { e.stopPropagation(); mute(b); if (now === b) { quiet(); return; } if (b.ariaPressed === 'true') return open(false); open(true); mute(b, spell(s.syl, b, light)); };
   out.append(b); return out;

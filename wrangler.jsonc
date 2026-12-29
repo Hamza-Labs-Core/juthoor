@@ -17,10 +17,13 @@
   // namespace_id must stay unique in the Cloudflare account, or two sites would share one count.
   "ratelimits": [{ "name": "CALLER", "namespace_id": "20261229", "simple": { "limit": 20, "period": 60 } },
                  // how often one reader may send a report of a mistake
-                 { "name": "REPORTER", "namespace_id": "20261230", "simple": { "limit": 4, "period": 60 } }],
+                 { "name": "REPORTER", "namespace_id": "20261230", "simple": { "limit": 4, "period": 60 } },
+                 // the site's own voice: how many sounds one reader may play, and how many new ones may be made for one reader
+                 { "name": "LISTENER", "namespace_id": "20261231", "simple": { "limit": 120, "period": 60 } },
+                 { "name": "SPEAKER", "namespace_id": "20261232", "simple": { "limit": 12, "period": 60 } }],
   // The reports wait here until they are moved to the private list (docs/REPORTS.md)
-  "durable_objects": { "bindings": [{ "name": "REPORTS", "class_name": "Reports" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Reports"] }],
+  "durable_objects": { "bindings": [{ "name": "REPORTS", "class_name": "Reports" }, { "name": "VOICES", "class_name": "Voices" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Reports"] }, { "tag": "v2", "new_sqlite_classes": ["Voices"] }],
   // The number of each deploy, so that a page kept near the reader is dropped when the site changes
   "version_metadata": { "binding": "VERSION" },
   "observability": { "enabled": true }

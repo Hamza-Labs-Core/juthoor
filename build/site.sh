@@ -20,3 +20,4 @@ node build/forest.mjs page/data
 node --max-old-space-size=5000 build/found.mjs page
 node build/home.mjs page
 node build/sitemap.mjs page
+node build/voice_known.mjs page "$tmp/words/site/family" "$from/voice-words.txt"      # which words may be given the site's voice
