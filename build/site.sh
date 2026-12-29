@@ -9,7 +9,8 @@ rm -rf page/data/s page/data/said page/data/found page/data/forest page/data/che
 python3 build/site_text.py "$from/text" "$tmp/text"            # the settings: hidden books, notes, contact
 python3 build/shards.py "$tmp/text" "$from/family" page/data/s
 python3 build/check_split.py "$from/check" page/data/check
-node --max-old-space-size=5000 build/said.mjs "$from/relations" "$from/spoken" page/data/said "$hidden"
+python3 pipelines/relations/whole.py "$from/relations" "$from/text" "$tmp/whole" "$hidden"      # each meaning as one whole passage of its book
+node --max-old-space-size=5000 build/said.mjs "$tmp/whole" "$from/spoken" page/data/said "$hidden"
 node build/forest.mjs page/data
 node --max-old-space-size=5000 build/found.mjs page
 node build/home.mjs page

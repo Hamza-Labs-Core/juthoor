@@ -42,6 +42,7 @@ npm test
 | `tests/page_dom.mjs` | the page in a simulated browser, wide and narrow: behaviour, not looks |
 | `tests/api.mjs` | the API and MCP answer as the page does |
 | `tests/data.mjs` | a hidden book is quoted and named nowhere |
+| `tests/check_whole.py` | every meaning is one unbroken passage of its book |
 | `tests/live.mjs` | the site under Cloudflare's local runtime, with the real rate limiter |
 
 `tests/` also has checks for a new import of the books. What was measured is in [docs/ACCURACY.md](docs/ACCURACY.md).

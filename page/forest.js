@@ -24,7 +24,8 @@ function stamp(c, t, x, y, h, row) {                 // the tree of one root, it
   c.drawImage(img, x - T.cx * z, y - T.ground * z, T.W * z, T.H * z);
 }
 const lift = row => [0, 50, 104][row] * k, foot = (row, wx) => row ? ground - lift(row) + Math.sin(wx / 210 + row * 2) * 7 * k + Math.sin(wx / 83 + row) * 3 * k : top(wx, ground) + 2;
-function items(a, b) { const out = []; for (const g of groves) if (g.items && g.x < b && g.x + wide(g.w) > a) for (const t of g.items) { const x = g.x + wide(t.x), h = TALL[t.row] * t.size * k; if (x + h > a && x - h < b) out.push([t, x, h]); } return out; }
+const near_ = (g, a, b) => g.x - wide(TALL[0]) < b && g.x + wide(g.w + TALL[0]) > a;   // a tree at the edge of its grove reaches over the edge
+function items(a, b) { const out = []; for (const g of groves) if (g.items && near_(g, a, b)) for (const t of g.items) { const x = g.x + wide(t.x), h = TALL[t.row] * t.size * k; if (x + h > a && x - h < b) out.push([t, x, h]); } return out; }
 function paint(i) {
   const a = i * TW, b = Math.min(total, a + TW), w = b - a, s = dpr(), [cv, c] = sheet(w, FH, s), P = LOOK[night() ? 'night' : 'day'], world = total - b, X = x => b - x, L = items(a, b).sort((p, q) => p[1] - q[1]), T = trees();
   const ridge = (row, col) => { c.fillStyle = col; c.beginPath(); c.moveTo(0, FH); for (let x = 0; x <= w + 6; x += 6) c.lineTo(x, foot(row, world + x)); c.lineTo(w, FH); c.fill(); };
@@ -34,7 +35,7 @@ function paint(i) {
   for (let n = Math.floor(world / 1024); n * 1024 < world + w; n++) { c.save(); c.translate(n * 1024 - world, ground - 8); if (n % 2) { c.translate(1024, 0); c.scale(-1, 1); } c.drawImage(soil, 0, 0, 1024, FH - ground + 10); c.restore(); }
   const g = c.createLinearGradient(0, ground, 0, FH); g.addColorStop(0, P.soil[0] + 'f2'); g.addColorStop(.22, P.soil[0] + '8a'); g.addColorStop(1, P.soil[0] + '10'); c.fillStyle = g; c.fillRect(0, ground - 8, w, FH); c.restore();
   const grass = (front, seed) => { c.save(); c.translate(-world, 0); turf(c, seeded(seed + i), 0, ground, P, front, world, world + w); c.restore(); }; grass(0, 'g'); for (const [t, x, h] of L) if (!t.row) stamp(c, t, X(x), foot(0, world + X(x)), h, 0); grass(1, 'h');
-  for (const v of groves) { const x = v.x + wide(CLEARING / 2 - 20); if (x > a - 90 && x < b + 90) sign(c, v, X(x), foot(0, world + X(x)), P); } cv.style.cssText = `position:absolute;top:0;right:${a}px;width:${w}px;height:${FH}px`; return Object.assign(cv, { done: T.full ? 3 : T.n >= 5 ? 2 : 1, full: groves.every(v => v.items || v.x > b || v.x + wide(v.w) < a) });
+  for (const v of groves) { const x = v.x + wide(CLEARING / 2 - 20); if (x > a - 90 && x < b + 90) sign(c, v, X(x), foot(0, world + X(x)), P); } cv.style.cssText = `position:absolute;top:0;right:${a}px;width:${w}px;height:${FH}px`; return Object.assign(cv, { done: T.full ? 3 : T.n >= 5 ? 2 : 1, full: groves.every(v => v.items || !near_(v, a, b)) });
 }
 // the letter of a grove, on a board at its edge
 function sign(c, v, x, y, P) { const h = 150 * k, w = 116 * k, dark = night(); c.fillStyle = dark ? '#1b2440' : '#4a2f18'; for (const d of [-.3, .3]) c.fillRect(x + d * w - 4 * k, y - h, 8 * k, h + 6); slip(c, { x, y: y - h + 34 * k, w, h: 84 * k }, dark); c.fillStyle = dark ? '#ffd9a0' : '#3a1c06'; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.font = `400 ${62 * k}px Rakkas`; c.fillText(v.l, x, y - h + 56 * k); }
@@ -44,7 +45,7 @@ function step() {
   raf = 0; const box = $('ground'); if (!box || $('forest').hidden) return; const p = pos(), i0 = Math.max(0, Math.floor((p - TW * .6) / TW)), i1 = Math.min(Math.ceil(total / TW) - 1, Math.floor((p + W + TW * .6) / TW)); load(p);
   for (const [i, t] of tiles) if (i < i0 - 1 || i > i1 + 1) { t.remove(); t.width = 1; tiles.delete(i); }
   const mid = (p + W / 2) / TW, S = trees(), goal = S.full ? 3 : S.n >= 5 ? 2 : 1; let todo = []; if (S.n) for (let i = i0; i <= i1; i++) { const t = tiles.get(i); if (!t || t.done < goal || !t.full) todo.push(i); } todo.sort((a, b) => Math.abs(a + .5 - mid) - Math.abs(b + .5 - mid));
-  const ready = todo.filter(i => groves.every(v => v.items || v.x > (i + 1) * TW || v.x + wide(v.w) < i * TW)); if (ready.length) { const i = ready[0], old = tiles.get(i), w0 = performance.now(), t = paint(i); (open.cost ??= []).push(performance.now() - w0); box.prepend(t); tiles.set(i, t); old?.remove(); if (ready.length > 1) paintSoon(); } label(p); where(p);
+  const ready = todo.filter(i => groves.every(v => v.items || !near_(v, i * TW, (i + 1) * TW))); if (ready.length) { const i = ready[0], old = tiles.get(i), w0 = performance.now(), t = paint(i); (open.cost ??= []).push(performance.now() - w0); box.prepend(t); tiles.set(i, t); old?.remove(); if (ready.length > 1) paintSoon(); } label(p); where(p);
 }
 function load(p) { for (const g of groves) if (!g.items && !g.wait && g.x < p + W * 2.5 && g.x + wide(g.w) > p - W * 1.5) g.wait = get(`data/forest/f-${String(g.i).padStart(2, '0')}.txt`).then(t => { g.items = layout(t.split('\n').map(l => { const [r, w, b] = l.split(' '); return [r, +w, +b]; })).items; paintSoon(); }).catch(() => { g.wait = null; }); }
 // the names of the roots, as links a reader can tap, tab to and hear
