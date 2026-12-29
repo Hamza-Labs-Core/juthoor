@@ -7,7 +7,7 @@ m   as before, and: a place may run on into a later paragraph (j2); "o": where e
 x r d s   as before, with the new numbers of the meanings"""
 import json,re,os,sys,glob,shutil
 from collections import defaultdict
-from multiprocessing import Pool
+from multiprocessing import get_context
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from lib import DIA,PM,derived
 REL,TXT,OUT=sys.argv[1:4] if len(sys.argv)>3 else (None,)*3; HIDE=set()
@@ -191,7 +191,8 @@ if __name__=='__main__':
         for e in json.load(open(f,encoding='utf-8')): ents[e[0]][e[1]].append(e[6])
     if os.path.exists(OUT): sys.exit(OUT+' is already there')
     shutil.copytree(REL,OUT,ignore=lambda d,n:[x for x in n if d==REL and x in 'mxrds']); only=os.environ.get('ROOTS_ONLY','').split(',') if os.environ.get('ROOTS_ONLY') else sorted(M)
-    with Pool(os.cpu_count()) as p: res=list(p.imap_unordered(root_,((r,M[r]['m'],{b:l for b,l in ents[r].items() if b not in HIDE},0) for r in only if M[r]['m']),20))
+    # each worker needs HIDE as it is now, and newer Pythons no longer hand it on by themselves
+    with get_context('fork').Pool(os.cpu_count()) as p: res=list(p.imap_unordered(root_,((r,M[r]['m'],{b:l for b,l in ents[r].items() if b not in HIDE},0) for r in only if M[r]['m']),20))
     new={}; st=[0,0,0]; before=0; tot=0
     for r,m,n,o in res:
         before+=len(M[r]['m']); M[r]['m']=m; M[r]['n']=len(m); new[r]=n; tot+=len(m)
