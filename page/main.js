@@ -1,4 +1,4 @@
-import { open, ready, search, fill, get, draw, el, FORM, ar, cite, wsp, bare } from './lib/dictionary.js';
+import { open, ready, known, analyze, search, fill, get, draw, el, FORM, ar, cite, wsp, bare } from './lib/dictionary.js';
 import { partsOf } from './lib/parts.js';
 import * as Said from './lib/said.js';
 import { nameOf, isTool } from './lib/small.js';
@@ -6,6 +6,7 @@ import { seeded, strand, laterals, mix, stops, luma, fit, lerp, clamp } from './
 import { land, grow, grown, growing, forget, clear, hurry, earth, stretch, LOOK } from './scene.js';
 import * as T from './trail.js';
 import { titleOf } from './lib/names.js';
+import { explain } from './lib/sarf.js';
 import * as Touch from './touch.js';
 const $ = i => document.getElementById(i), html = document.documentElement, ZWJ = '\u200d', still = () => matchMedia('(prefers-reduced-motion: reduce)').matches, dark = () => html.dataset.theme === 'dark';
 const SOIL = { day: ['#3a281d', '#5a3a26', '#86502d', '#b0723a', '#c4894a', '#b5683c', '#a2523a', '#c39a72', '#c2a27a', '#a58560', '#7d6045', '#5a4230'], night: ['#170f0b', '#231610', '#321e13', '#422a17', '#4a321c', '#472616', '#401f17', '#463628', '#4a3a2b', '#3d2f24', '#2d221a', '#1e1611'] };
@@ -39,6 +40,8 @@ function tell(id) {
   if (a.asRoot) return say(`الجذر ${wsp(a.root)}`, model.family.length ? 'المس كلمة على الشجرة لتفتحها، أو انزل إلى المعاجم.' : 'معناه في المعاجم تحت.');
   const st = a.segs.find(s => s.k === 'stem'); if (!a.root) return say(nameOf(a) || st.ar, `${isTool(a.pos) ? 'الأدوات والضمائر لا جذر لها، فلا شجرة هنا.' : 'اسم لا جذر له، فلا شجرة هنا.'}${model.small ? ' ومعناها في المعاجم تحت.' : ''}`);
   say(`${st.ar}${a.wazn ? ` على وزن ${a.wazn}` : ''}`, `${a.feats.ar.length ? a.feats.ar.join('، ') + '. ' : ''}${a.lex && bare(a.lex) !== bare(a.diac) ? `أصلها ${a.lex}. ` : ''}`.trim()); if (EN() && a.gloss) { const g = el('p', 'en', a.gloss.split(';').join(', ')); g.lang = 'en'; g.dir = 'ltr'; t.append(g); }
+  // how the word came to look so: the word as its pattern asks for it, and what it became
+  const me = model, way = me.way || {}; if (!me.way) (me.waying ??= explain(a, known)).then(w => { me.way = w; if (me === model && w.steps?.length) tell(T.now().part); }); if (way.steps?.length) { const c = el('p', 'chain'), l = [way.from, ...way.steps.map(s => s.t)].filter((w, i, l) => w !== l[i - 1]), few = l.length > 4 ? [l[0], '…', l.at(-2), l.at(-1)] : l; few.forEach((w, i) => { if (i) c.append(el('i', '', ' ← ')); c.append(el('span', i === few.length - 1 ? 'end' : '', w)); }); c.append(btn('كيف؟', 'how', () => same({ tab: 'sarf', spot: '' }))); t.append(c); }
   // the parts of the word by name, each in the colour it has in the word
   const row = el('div', 'bits'), own = parts.find(p => p.whole), pat = parts.find(p => p.kind === 'pattern'), chip = (p, name, text) => { const b = btn('', p.kind, () => pick(p.id)); b.append(el('span', '', name), ' ', el('b', '', text)); row.append(b); };
   for (const p of parts.filter(p => p.kind === 'added' && p.side === 'pre' && p.say)) chip(p, p.role, p.t); if (own) chip(own, 'الجذر', own.whole); if (pat && a.wazn) chip(pat, 'الوزن', a.wazn); for (const p of parts.filter(p => p.kind === 'added' && p.side !== 'pre' && p.say)) chip(p, p.role, p.t); if (row.children.length > 1) t.append(row);
@@ -102,13 +105,13 @@ function plant(animate) {
 const parts0 = () => { const P = partsOf(model.a); if (P.length) return P; const L = model.letters?.length ? model.letters : [...(model.one || '')].map(t => ({ t, r: -1 })), out = L.map((l, i) => ({ id: i, t: l.t, from: i, n: 1, kind: l.r >= 0 ? 'root' : 'plain', r: l.r, say: '' })); return Object.assign(out, { letters: L }); };
 
 /* under the tree: one tab at a time, only those this word has something for, and nothing loads before it is opened */
-const GROUPS = { m: 'المعاني', pair: 'المترادف والضد', ex: 'الأمثلة', dia: 'لهجات العرب', more: 'فوائد أخرى', ammiya: 'العامية', say: 'النطق', words: 'كلمات الجذر', books: 'الكتب', clips: 'مقاطع' };
+const GROUPS = { m: 'المعاني', pair: 'المترادف والضد', ex: 'الأمثلة', dia: 'لهجات العرب', more: 'فوائد أخرى', ammiya: 'العامية', sarf: 'كيف جاءت', say: 'النطق', words: 'كلمات الجذر', books: 'الكتب', clips: 'مقاطع' };
 let secs = [], Tabs, Word, Forest; const same = o => T.step({ ...T.now(), ...o }, 'same');
 async function sections() {
-  const out = [], add = (id, n, make, bare) => { if (n) out.push({ id, title: GROUPS[id], n: bare ? 0 : n, make }); }, k = model.key; Tabs ??= await import('./tabs.js'); Tabs.use({ model, books, T, link, btn, toBook, same });
+  const out = [], add = (id, n, make, bare) => { if (n) out.push({ id, title: GROUPS[id], n: bare ? 0 : n, make }); }, k = model.key; Tabs ??= await import('./tabs.js'); Tabs.use({ model, known, analyze, books, T, link, btn, toBook, same });
   const [said, c] = await Promise.all([k ? Said.meanings(k).catch(() => null) : null, model.checking]), has = model.has = { ...said?.has }, sum = l => l.reduce((s, x) => s + (has[x] || 0), 0), am = (has.am || []).slice(0, 3).reduce((a, b) => a + b, 0); model.check = c; model.ranked = null; model.exact = has.quran && model.a && !model.a.asRoot && !model.guess ? await Tabs.exact().catch(() => []) : []; has.q = (has.q || 0) + model.exact.filter(x => x.fresh).length;
   add('m', (model.small ? 0 : said?.n) || (model.small || (model.a?.gloss && !model.guess) ? 1 : 0), Tabs.meanings, model.small || !said?.n); if (!model.small) for (const t of ['pair', 'ex', 'dia', 'more']) if (t === 'ex') add(t, sum(['q', 'p', 'h']) || has.quran, Tabs.examples); else add(t, sum(Tabs.IN[t]), () => Tabs.sections(t));
-  add('ammiya', (model.small ? 0 : am) || (c?.spoken && !c.spoken.from ? 1 : 0), Tabs.spoken, model.small || !am); add('say', model.a && !model.guess && !model.a.asRoot && model.a.marks !== false ? 1 : 0, Tabs.saying, true); add('words', model.family.length, familyList); add('books', new Set(model.entries.map(e => e.b)).size); add('clips', model.clips?.length, null);
+  add('ammiya', (model.small ? 0 : am) || (c?.spoken && !c.spoken.from ? 1 : 0), Tabs.spoken, model.small || !am); add('sarf', (model.waying ??= explain(model.a, known)) && await model.waying.then(w => w.steps?.length || w.altered) ? 1 : 0, Tabs.changes, true); add('say', model.a && !model.guess && !model.a.asRoot && model.a.marks !== false ? 1 : 0, Tabs.saying, true); add('words', model.family.length, familyList); add('books', new Set(model.entries.map(e => e.b)).size); add('clips', model.clips?.length, null);
   return out;
 }
 /* is it a word, and how is it said */

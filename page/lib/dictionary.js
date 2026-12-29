@@ -16,6 +16,8 @@ export const lexicon = () => M;
 const headFile = n => textFile(n).replace('/e-', '/h-');
 // The page itself needs the books and the first word. The list of roots and the rules of words come when a word is asked for.
 export async function open() { const p = await get('data/s/page.json'); books = p.books; about = p.about; return p; }
+// the bare readings of a spelling, and the readings as the page shows them, for the page's own questions: what is the past of this verb?
+export const known = async w => { await ready(); return M.known(w); }, analyze = async w => { await ready(); return (await M.analyze(w)).list; };
 export const ready = () => full ??= Promise.all([get('data/s/roots.txt'), get('data/root_fixes.json')]).then(([t, fx]) => { R = new Map(); order = []; t.split('\n').forEach((l, n) => l.split(' ').forEach(k => { R.set(k, [k, n]); order.push(k); })); M = new Morph(n => get('data/morph/' + n), R, fx.fix); return M.init(); }).catch(e => { full = null; throw e; });
 const WEAK = 'ويء', SEAT = 'اوىيءئؤأإآ';
 // Which letters of the word are the root's own. Letters are given with their marks: [{t, r: 0..3 or -1, part: pre|stem|suf}]

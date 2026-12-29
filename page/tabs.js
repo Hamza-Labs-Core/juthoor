@@ -150,6 +150,17 @@ export async function spoken() {
   const box = parts('ammiya', kinds.map(([id, title, l, n]) => ({ id, title, n: l.length, make: () => some(l, item, n, 'a' + id) }))); if (!cards.length) box.append(note('لا كلمات عامية هنا بعد.')); box.append(note('كلام الناس اليوم، من معاجم مفتوحة لا من الكتب القديمة. أكثر المعاني بالإنجليزية كما في مصادرها. المصادر ورخصها في أسفل الصفحة.')); return box;
 }
 
+/* how it came to look as it does, by the rules of صرف, one step at a time */
+export async function changes() {
+  const S = await import('./lib/sarf.js'), a = X.model.a, d = el('div'), R = [...(a.root || '')].join(' '), verb = a.pos === 'verb', lex = (a.lex || '').replace(/ٱ/g, 'ا'); const way = await X.model.waying;
+  const list = (w, first) => { const o = el('ol', 'way'), row = (t, say, c) => { const li = el('li', c); li.append(el('b', '', t), el('span', '', say)); o.append(li); }; row(w.from, first, 'from'); w.steps.forEach((s, i) => row(s.t, s.say, i === w.steps.length - 1 ? 'end' : '')); return o; };
+  const whose = `هكذا هي على وزنها قبل أي تغيير، وأحرف الجذر ${R} كلها في مواضعها.`;
+  if (!way.steps?.length) { d.append(note(`تغير في هذه الكلمة حرف من الجذر ${R}، ولم أصل إلى خطوات تنتهي بها حرفا وحركة، فلا أشرحه هنا.`)); return d; }
+  // a form of a verb is told from its verb on: نَجَا first, and then تَنْجُو and تَنْجُ
+  if (verb && a.form && bare(lex) !== bare(way.steps.at(-1).t)) { const v = (await X.analyze(lex)).find(x => x.pos === 'verb' && x.lex === a.lex && x.root === a.root && x.segs.length === 1), w = v && await S.explain(v, X.known); d.append(el('h3', '', `الفعل «${lex}»`)); if (w?.steps?.length) d.append(list(w, whose)); }
+  d.append(el('h3', '', `«${way.steps.at(-1).t}»`)); if (a.feats.ar.length) d.append(note(a.feats.ar.join('، ') + (a.feats.ar.includes('مجزوم') ? '. ويجزم المضارع بعد «لم» و«لا» الناهية، كما في: لم ' + bare(way.steps.at(-1).t) + '.' : '.'))); d.append(list(way, whose), note('خطوات محسوبة بقواعد الصرف المعروفة، ولا تعرض إلا إذا انتهت إلى الكلمة نفسها حرفا وحركة.')); return d;
+}
+
 /* how it is said, in Arabic letters, a syllable at a time */
 export const spoken_ = s => { const w = el('span', 'ut'); s.syl.forEach((t, i) => { if (i) w.append(el('small', '', '-')); w.append(i === s.at && s.syl.length > 1 ? el('i', '', t) : t); }); return w; };
 export const sounds = (diac, s) => parted(atRest(diac), s, bare(diac));
