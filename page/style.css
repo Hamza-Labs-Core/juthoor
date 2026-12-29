@@ -143,3 +143,4 @@ dialog{border:0;padding:0;margin:0;width:100vw;max-width:none;height:100dvh;max-
 @media(max-width:899px){#heard:has(>.mute)>:not(.sounds):not(.mute){display:none}}
 .js #scene:has(>#sky:empty){min-height:100dvh;background:linear-gradient(#5fa3c9,#a9d0db 48%,#f4e8c8)}.js[data-theme=dark] #scene:has(>#sky:empty){background:linear-gradient(#040817,#0d1a3d 48%,#2b3c6b)}
 .js:has(#sky:empty):has(#fsky:empty) :is(body,#forest){min-height:100dvh;background:linear-gradient(#5fa3c9,#a9d0db 48%,#f4e8c8) no-repeat}.js[data-theme=dark]:has(#sky:empty):has(#fsky:empty) :is(body,#forest){background:linear-gradient(#040817,#0d1a3d 48%,#2b3c6b) no-repeat}
+.js:has(#fsky:empty) :is(#ways,.stride){visibility:hidden}
