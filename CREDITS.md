@@ -10,6 +10,7 @@ Names and licences of everything here that others made. The page shows the credi
 | Lookup method in `page/morph.js` | follows [camel_tools](https://github.com/CAMeL-Lab/camel_tools) | MIT |
 | Fonts, `page/fonts/` | Noto Naskh Arabic, Rakkas, Readex Pro | SIL Open Font License 1.1, texts beside the fonts |
 | When each word of a verse is recited, `texts/recitation/` | [Quran Word Timings](https://github.com/muslimappuz/quran-word-timings) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changed: three recitations only, packed smaller, and moved to the word breaks of the Uthmani text |
+| Words and labels, `texts/all-words/` | the old books named with each, Camel Morph (CC BY 4.0), [Wiktionary](https://www.wiktionary.org) through [qamus-data](https://github.com/2plus1star/qamus-data), the misspellings of إملاء, the word list of يسمو (CC0) | `wiktionary.tsv`, `misspelled.tsv` and what the site makes of them: [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Changed: words and labels only, joined with those of the books |
 | `pipelines/relations/QURAN_NOTICE.txt` | the notices of the two Quran sources below, word for word | |
 
 **Changes to the lexicon**, which CC BY asks us to state: converted to JSON and packed smaller, names collected from Wikipedia and guessed entries left out, the verb أَرَى added, and some roots corrected in `page/data/root_fixes.json`.

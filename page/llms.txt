@@ -29,6 +29,8 @@ In an entry's text, `⟦14:391⟧` means that volume 14, page 391 starts there. 
 
 When the site shows the modern editors' notes, an entry that has some carries `editor_notes`: a list of `label` (the number as printed), `at` (its place in the entry's `text`, counted in UTF-16 units from 0) and `text`. Only notes inside the text you got are listed. They are the words of the modern editor of that printed edition, not of the author: never quote them as the dictionary. The entry's own `text` carries no numbers. When the notes are off, the field is absent.
 
+The reading you get carries `standing`: whether a word is correct, weak, borrowed, modern, a name or called wrong, with `sources_say`, each with its book, volume and page. Where the books differ, all of them are there and none is chosen: give both sides. "Modern" means that the old books here don't have it, not that it is wrong. The labels were gathered by rule, and about 1 in 15 may be misplaced, so check the page of the book.
+
 /api/check looks at words, not sentences: a real word in the wrong place passes, and a word that is not found is not proven wrong. Spoken words in its answers come from open lists with their own licences, some non-commercial: https://juthoor.hamzalabs.dev/data/said/ammiya-licences.txt
 
 ## Limits

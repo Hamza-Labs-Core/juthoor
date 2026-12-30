@@ -78,6 +78,7 @@ jobs:
           node tests/word_first.mjs
           node tests/tap.mjs 40
           node tests/source.mjs
+          node tests/standing.mjs
           node tests/wide.mjs
           node tests/loud.mjs
           node tests/heard.mjs

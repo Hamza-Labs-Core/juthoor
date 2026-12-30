@@ -5,7 +5,7 @@ set -eu
 cd "$(dirname "$0")/.."
 from=${1:-.data}; tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 hidden=$(node -p "JSON.parse(require('fs').readFileSync('site.json','utf8')).hidden_books.join()")
-rm -rf page/data/s page/data/said page/data/found page/data/forest page/data/check page/data/w
+rm -rf page/data/s page/data/said page/data/found page/data/forest page/data/check page/data/w page/data/st
 python3 build/mend.py "$from/relations" "$from/text" "$tmp/mended"         # spaces that Shamela's copy of a book lost, and letters it added
 python3 build/run_on.py "$tmp/mended/relations" "$tmp/mended/text" "$tmp/own"         # entries that ran on into the next one go back to their own root
 [ -f "$from/added.jsonl" ] || export ADDED=0         # without the entries that were lost, a few words of the lists have no place
@@ -20,6 +20,7 @@ wait $words || { tail -20 "$tmp/words.log"; exit 1; }; grep -v '^\[' "$tmp/words
 python3 pipelines/words/strays.py "$tmp/words/site/family"
 python3 build/word_roots.py "$tmp/words/site/family" "$tmp/words/juthoor-words.db" "$tmp/text" texts/settled.tsv texts/two-roots.json "$tmp/word-roots.db" "$tmp/family" page/data/w      # one list of words, each with its roots and the books behind them: the trees, the search and the check all read it
 python3 build/shards.py "$tmp/text" "$tmp/family" page/data/s
+python3 build/standing.py page/data                         # what the sources say of a word: wrong, weak, borrowed, the better of two
 node build/first.mjs page                                    # a spelling that is a verb and a noun: which one it opens with
 node build/quran.mjs page                                    # every word of the Quran opens on itself, under its own root
 node build/came.mjs page                                     # how a word that never changes came about, in the books' words: texts/came.json

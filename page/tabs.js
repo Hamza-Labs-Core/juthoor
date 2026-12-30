@@ -3,7 +3,7 @@ import { player, parted, atRest, recording, howTo } from './voice.js';
 import { el, ar, cite, bare, wsp } from './lib/dictionary.js';
 import * as Said from './lib/said.js'; import * as made from './made.js'; import * as Recite from './recite.js';
 import { madeFrom, fits as agrees } from './lib/kin.js'; import { sorter, which, matches } from './lib/which.js'; import { modern } from './lib/exact.js';
-import { says, isTool } from './lib/small.js';
+import { says, isTool } from './lib/small.js'; import * as Stand from './lib/standing.js';
 // a verb, also one that only the books have
 const isVerb = a => a?.pos === 'verb' || a?.kind === 'v';
 let X;                                    // what main.js hands over: { model, books, link, btn, T, toBook, same }
@@ -76,6 +76,17 @@ export async function meanings() {
   const n = count(mine) + count(maybe), box = parts('m', [{ id: 'mine', title: `«${a?.lex ? rest(a.lex) : ''}»`, n: n && n + count(twins) < count(all) ? n : 0, keep: X.model.small || (hit && !mine.length), make: whole }, { id: 'root', title: X.model.trees?.length > 1 ? `كل ما تحت ${X.model.trees.map(t => wsp(t.root)).join('، ')}` : `كل الجذر ${wsp(X.model.root)}`, n: X.model.small ? 0 : count(all), make: () => show(all, 'root') }]);
   box.reach = async i => { const p = [...under].find(([, l]) => l.includes(i)); if (p) i = p[0]; await box.open('root', true); box.list?.to(i); return 'm-' + i; }; return box;
 }
+
+/* what the sources say of the word itself: called wrong, weak, borrowed, or the better of two. Each with its book and place; where they differ, all of them. A mistake here is easy to report */
+export async function judged(report) {
+  const S = X.model.stand, st = S?.says || []; if (!S || !(st.length || S.src.length || S.is === 'differ')) return null; const more = await Stand.sources(X.get), name = b => (typeof b === 'number' ? X.books[b].title : more[b]?.title || b), box = el('section', 'judged'); box.id = 'judged'; box.append(el('h4', '', 'ما قيل في الكلمة نفسها'));
+  const line = s => { const q = Stand.sentence(s, name), li = el('li'), via = (s.via || '').split(' / ').filter(v => v.length > 3).join('، '); q.says.forEach((t, i) => li.append(i === 1 ? (/[\u0621-\u064a] [\u0621-\u064a]/.test(t) ? t : X.link(t)) : t)); if (q.one) li.append(el('i', '', `، ${q.one}`)); li.append('.', el('small', '', `${q.by}${via ? `، عن ${via}` : ''}`)); return li; };
+  const rank = { accepted: 0, wrong: 1, spelling: 1, weak: 2, better: 3 }, l = [...st].sort((a, b) => (a.one || 0) - (b.one || 0) || (rank[a.is] ?? 4) - (rank[b.is] ?? 4)); if (l.length) box.append(some(l, line, 3, 'judged'));
+  if (X.model.a.in?.length && l.some(s => s.is === 'wrong' || s.is === 'spelling' || s.is === 'weak')) box.append(note(`وهي في ${X.model.a.in.map(b => X.books[b].title).slice(0, 4).join('، ')}${X.model.a.in.length > 4 ? ` و${ar(X.model.a.in.length - 4)} غيرها` : ''}. نقلت كلام الكتب كما هو، ولم أرجح بينها.`));
+  if (S.src.length) { const p = note('الكلمة من '); S.src.forEach((s, i) => { const [b, ...at] = s.split(':'), m = more[b] || {}, n = at.length ? `، ${at.length > 1 ? `ج${ar(at[0])} ` : ''}ص${ar(at.at(-1))}` : ''; p.append(i ? '، و' : '', m.link ? out(m.link, MODERN[b] || m.title) : name(b), n); }); p.append(S.is === 'modern' || S.is === 'name' ? '. لم أجدها في المعاجم القديمة، وليس معنى ذلك أنها خطأ.' : '.'); box.append(p); }
+  box.append(report('أهذا الحكم في غير موضعه؟ أبلغ عنه')); return box;
+}
+const MODERN = { wiktionary: 'ويكاموس', ysmu: 'قائمة «يسمو» لكلمات الحاسوب', imla: 'قائمة «إملاء» للأخطاء الشائعة', camel: 'قائمة حديثة للكلمات' };
 
 /* the examples, by kind */
 // The examples of the root, and how near each is to the word that was opened: 0 the very word, as it was typed; 1 the same word with other things joined to it; 2 another word of the root.

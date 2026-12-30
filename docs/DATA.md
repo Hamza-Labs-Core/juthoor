@@ -57,6 +57,17 @@ The source files name an entry by its heading, and a heading is not always a roo
 - `added.jsonl` in the private data holds 2,665 entries of العين, تهذيب, القاموس and المجمل that the first cut of the books had lost. Without that file the site is built without them.
 - The places in `texts/roots.tsv` count the entries as `importers` cut them today. If the books are cut again, make the table again.
 
+## Where a word stands
+`texts/all-words/` comes from the grown list of words, a private database, by `build/all_words.py`: words, labels, and the book, volume and page of each, with no passage. `build/word_roots.py` brings its words into the one list (`more.l` says from where: b these books, o other old books, p a place, w modern, n a modern name, x a form that a source calls wrong, s spoken), and `build/standing.py` writes what the sources say to `data/st/`. `page/lib/standing.js` reads that for the page and the API.
+
+- A word shows what a source says, with its name and place. Where one calls it wrong and others have it, the page says that they differ and shows both. It never picks one.
+- A word found only in a modern source is called modern, never wrong.
+- A form that is called wrong leads to the form that the source gives in its place.
+- A word that only a list or another old book has comes after every word that one of the 14 books explains.
+- A spoken word stays in its own part, and leads to its word in the books where a dictionary of spoken Arabic says so.
+- Labels were gathered by rule. In small samples read by hand about 1 label in 15 and 1 brought-back word in 12 were wrong. Under each there is a link to report it.
+- To take a label or a word out for good, add it to `NOT` in `build/all_words.py`.
+
 ## Words and roots
 
 A word is stored once, and the link between a word and a root is a row of its own, one word to many roots. `build/word_roots.py` makes that table (`words`, `roots`, `word_roots`) while the site is built, and cuts the trees' lists and `w/` from it. Each row of `word_roots` has the book, the volume, the page, the place in the entry, and how the book is behind it:

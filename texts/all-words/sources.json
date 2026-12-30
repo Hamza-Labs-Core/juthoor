@@ -1,0 +1,184 @@
+{
+ "ubab": {
+  "title": "العباب الزاخر واللباب الفاخر",
+  "author": "الصغاني",
+  "died": 650,
+  "kind": "old book"
+ },
+ "takmila": {
+  "title": "التكملة والذيل والصلة",
+  "author": "الصغاني",
+  "died": 650,
+  "kind": "old book"
+ },
+ "umda": {
+  "title": "عمدة الحفاظ في تفسير أشرف الألفاظ",
+  "author": "السمين الحلبي",
+  "died": 756,
+  "kind": "old book"
+ },
+ "gharibayn": {
+  "title": "الغريبين في القرآن والحديث",
+  "author": "الهروي",
+  "died": 401,
+  "kind": "old book"
+ },
+ "jamhara": {
+  "title": "جمهرة اللغة",
+  "author": "ابن دريد",
+  "died": 321,
+  "kind": "old book"
+ },
+ "shams": {
+  "title": "شمس العلوم ودواء كلام العرب من الكلوم",
+  "author": "نشوان الحميري",
+  "died": 573,
+  "kind": "old book"
+ },
+ "afal": {
+  "title": "كتاب الأفعال",
+  "author": "ابن القطاع الصقلي",
+  "died": 515,
+  "kind": "old book"
+ },
+ "taqwim": {
+  "title": "تقويم اللسان",
+  "author": "ابن الجوزي",
+  "died": 597,
+  "kind": "book of errors"
+ },
+ "tashih": {
+  "title": "تصحيح التصحيف وتحرير التحريف",
+  "author": "الصفدي",
+  "died": 764,
+  "kind": "book of errors"
+ },
+ "durra": {
+  "title": "درة الغواص في أوهام الخواص",
+  "author": "الحريري",
+  "died": 516,
+  "kind": "book of errors"
+ },
+ "buldan": {
+  "title": "معجم البلدان",
+  "author": "ياقوت الحموي",
+  "died": 626,
+  "kind": "old book of places"
+ },
+ "bakri": {
+  "title": "معجم ما استعجم",
+  "author": "البكري",
+  "died": 487,
+  "kind": "old book of places"
+ },
+ "hayawan": {
+  "title": "حياة الحيوان الكبرى",
+  "author": "الدميري",
+  "died": 808,
+  "kind": "old book of animals"
+ },
+ "camel": {
+  "title": "Camel Morph MSA",
+  "author": "CAMeL Lab, NYU Abu Dhabi",
+  "kind": "modern list",
+  "licence": "CC BY 4.0",
+  "link": "https://github.com/CAMeL-Lab/camel_morph"
+ },
+ "wiktionary": {
+  "title": "Wiktionary, Arabic entries (English, French and Arabic editions)",
+  "author": "Wiktionary editors",
+  "kind": "modern dictionary",
+  "licence": "CC BY-SA 4.0",
+  "link": "https://github.com/2plus1star/qamus-data"
+ },
+ "imla": {
+  "title": "إملاء, common misspellings",
+  "author": "bilarabiya",
+  "kind": "modern list of errors",
+  "licence": "CC BY-SA 4.0",
+  "link": "https://github.com/bilarabiya/imla"
+ },
+ "ysmu": {
+  "title": "يسمو, computing words",
+  "author": "noureddin",
+  "kind": "modern list",
+  "licence": "CC0",
+  "link": "https://github.com/noureddin/ysmu"
+ },
+ "maknuune": {
+  "title": "Maknuune, Palestinian Arabic",
+  "author": "NYU Abu Dhabi",
+  "kind": "spoken",
+  "licence": "CC BY-SA 4.0",
+  "link": "https://github.com/CAMeL-Lab/maknuune_lexicon"
+ },
+ "derja-ninja": {
+  "title": "Derja.Ninja, Tunisian",
+  "author": "Derja.Ninja",
+  "kind": "spoken",
+  "licence": "CC BY-SA 4.0",
+  "link": "https://derja.ninja/"
+ },
+ "spoken-wiktionary": {
+  "title": "Wiktionary, spoken Arabic entries",
+  "author": "Wiktionary editors",
+  "kind": "spoken",
+  "licence": "CC BY-SA 4.0",
+  "link": "https://en.wiktionary.org/"
+ },
+ "gahwa": {
+  "title": "Gulf Arabic list (gahwa)",
+  "kind": "spoken"
+ },
+ "vicav-tunis": {
+  "title": "VICAV, Tunis",
+  "author": "Austrian Academy of Sciences",
+  "kind": "spoken",
+  "licence": "CC BY 4.0",
+  "link": "https://arche.acdh.oeaw.ac.at/browser/oeaw_detail/19400"
+ },
+ "vicav-cairo": {
+  "title": "VICAV, Cairo",
+  "author": "Austrian Academy of Sciences",
+  "kind": "spoken",
+  "licence": "CC BY 4.0",
+  "link": "https://arche.acdh.oeaw.ac.at/browser/oeaw_detail/19400"
+ },
+ "vicav-damascus": {
+  "title": "VICAV, Damascus",
+  "author": "Austrian Academy of Sciences",
+  "kind": "spoken",
+  "licence": "CC BY 4.0",
+  "link": "https://arche.acdh.oeaw.ac.at/browser/oeaw_detail/19400"
+ },
+ "vicav-baghdad": {
+  "title": "VICAV, Baghdad",
+  "author": "Austrian Academy of Sciences",
+  "kind": "spoken"
+ },
+ "doda": {
+  "title": "DODa, Moroccan",
+  "author": "DODa volunteers",
+  "kind": "spoken",
+  "licence": "CC BY-NC 4.0",
+  "link": "https://github.com/darija-open-dataset/dataset"
+ },
+ "darija-lexemes": {
+  "title": "Moroccan lexemes in Wikidata",
+  "author": "Wikidata",
+  "kind": "spoken",
+  "licence": "CC0",
+  "link": "https://www.wikidata.org/"
+ },
+ "swadesh": {
+  "title": "Core word lists of 14 places",
+  "kind": "spoken"
+ },
+ "wikidata": {
+  "title": "Spoken lexemes in Wikidata",
+  "author": "Wikidata",
+  "kind": "spoken",
+  "licence": "CC0",
+  "link": "https://www.wikidata.org/"
+ }
+}

@@ -87,6 +87,35 @@ for r, rows in fam.items():
         if len(w) > 6 and w[6] or r not in file_of: continue
         b_ = {b for id_, k in kept.get((r, said(w[0])), []) if (k == 'v') == (w[1] == 'v') for b, p in src_.execute('select book,printed from places where word=?', (id_,)) if b in shown and stands(p, w[0], k)}
         if b_: w += [0] * (7 - len(w)); w[6] = sum(1 << b for b in b_); w[5] = 3; adopted.add((r, said(w[0]))); count_['words of the modern list that a book has too'] += 1
+# The grown list (texts/all-words, by build/all_words.py): words that a book explains and that the rule left out, words of other old books, and modern ones. more: { l: layer, src: where it stands }
+extra, bare_, ALL = {}, [], os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'texts', 'all-words'); ours = {b['id']: i for i, b in enumerate(index['books'])}; there_ = collections.defaultdict(set)
+for r, rows in fam.items():
+    for x in rows: there_[said(x[0])].add(r)
+for f_ in ('words', 'wiktionary'):
+    if not os.path.exists(f'{ALL}/{f_}.tsv'): continue
+    for line in open(f'{ALL}/{f_}.tsv', encoding='utf-8'):
+        w, l, rs_, sure_, src__ = line.rstrip('\n').split('\t'); k = said(w); src__ = src__.split(); b_ = sum(1 << ours[s.split(':')[0]] for s in src__ if s.split(':')[0] in ours and ours[s.split(':')[0]] in shown); rs_ = [GONE[r][0] if r in GONE and r not in file_of else r for r in rs_.split()]
+        if any(r in FRUIT['tool'] or r in FRUIT['empty'] for r in rs_): continue
+        if l[0] in 'bo' and rs_:
+            r = rs_[0]
+            if b_:                                                                                   # a book gives it this root: it leaves the one that only the modern list made for it
+                for q in there_.get(k, set()) - {r, ''}:
+                    for x in [x for x in fam[q] if said(x[0]) == k and not (len(x) > 6 and x[6])]:
+                        fam[q].remove(x); count_['words that left a root no book gives'] += 1
+                        if not any(said(y[0]) == k and (y[1] == 'v') == (x[1] == 'v') for y in fam.get(r, [])): fam.setdefault(r, []).append([x[0], x[1], x[2], x[3], x[4], 3, b_]); there_[k].add(r); adopted.add((r, k))
+            ks_ = {('v' if x == 'v' else 'n') for _, x in kept.get((r, k), [])} or {l[1:] or 'n'}
+            old = [x for x in fam.get(r, []) if said(x[0]) == k]
+            if old:
+                for x in old:
+                    if not (len(x) > 6 and x[6]) and b_: x += [0] * (7 - len(x)); x[6] = b_; x[5] = 3; adopted.add((r, k)); count_['words that got their books back'] += 1
+                continue
+            if there_.get(k) and not b_: continue
+            for kind_ in sorted(ks_): fam.setdefault(r, []).append([w, kind_, '', '', 0, 3, b_])
+            there_[k].add(r); adopted.add((r, k)); count_['words brought in, ' + l[0]] += 1
+            if not b_: extra[k] = {'l': l[0], 'src': src__}
+        elif k in there_: continue
+        elif rs_ and l[0] in 'wn' and rs_[0] in file_of: fam.setdefault(rs_[0], []).append([w, l[1:] or 'n', '', '', 0, 1, 0]); there_[k].add(rs_[0]); extra[k] = {'l': l[0], 'src': src__}; count_['words brought in, ' + l[0]] += 1
+        else: bare_.append((k, w, l, src__)); there_[k].add(''); count_['words with no root brought in, ' + l[0]] += 1
 lists = collections.defaultdict(lambda: collections.defaultdict(list))       # word -> root -> its rows
 for r, rows in fam.items():
     for w in rows: lists[said(w[0])][r].append(w)
@@ -98,8 +127,8 @@ for r, rows in fam.items():
         if MARKED.search(w[0]): full[letters(w[0])].add(said(w[0]))
     for w in rows:
         k = said(w[0]); to = full.get(letters(w[0]), ())
-        if MARKED.search(w[0]) or not to or k in to and re.fullmatch('[\u0621-\u064a]ا[\u0621-\u064a]', w[0]) or r not in lists.get(k, {}): continue      # غاب is said as غَاب: it stands in the same list already
-        lists[min(to, key=lambda t: -max(bits(x[6] if len(x) > 6 else 0) + 20 * (x[4] or 0) for x in lists[t][r]))][r].append(w); lists[k][r] = [x for x in lists[k][r] if x is not w]; count_['joined to the same word with its vowels'] += 1
+        if MARKED.search(w[0]) or 'آ' in w[0] or not to or k in to and re.fullmatch('[\u0621-\u064a]ا[\u0621-\u064a]', w[0]) or r not in lists.get(k, {}): continue      # غاب is said as غَاب: it stands in the same list already
+        lists[min(sorted(to), key=lambda t: -max(bits(x[6] if len(x) > 6 else 0) + 20 * (x[4] or 0) for x in lists[t][r]))][r].append(w); lists[k][r] = [x for x in lists[k][r] if x is not w]; count_['joined to the same word with its vowels'] += 1
         if not lists[k][r]: del lists[k][r]
         if not lists[k]: del lists[k]
 settled = {}
@@ -202,6 +231,7 @@ for i, (k, nth, same, rs, frm, by, claims) in enumerate(words):
     if sum(1 for v in at_.values() if v) > 1: more['at'] = {r: f'{v:x}' for r, v in at_.items() if v}
     if part.get((k, nth)): more['pos'] = part[k, nth]
     if k in common_: more['common'] = 1
+    if k in extra and not all_: more |= extra[k]
     if fixed.get(k) == rs[0]: more['whole'] = 1                                          # whoever writes these letters means this word: سعديك, and not سَعْدِيّ with a pronoun
     c1 = letters(name); off = claims and trees != 'all' and c1 not in trees
     if off: more.pop('two', None)
@@ -222,6 +252,8 @@ for i, (k, nth, same, rs, frm, by, claims) in enumerate(words):
                 for z in more.get('two', {}).get(r, []): w[6] |= 1 << z[0]
             if same > 1 or not MARKED.search(name): w = w[:7] + [w[7] if len(w) > 7 else '', (name, row)]      # 99 and up: a word without its vowels is asked for by its own letters
             family[r].append(w)
+for k, w, l, s in bare_:                                                       # a place, a name, a borrowed word, a form that a book calls wrong: it is found, and stands under no root
+    c1 = letters(w); found[shard(c1)][c1].append((0, (9, 0), [w, '', '0' + (l[1:] or 'n'), {'l': l[0], **({'src': s} if s else {})}]))
 # a root of the books with no fruit: the words that a book explains there hang on it too, though most books put them under another root
 here = {}
 for r in file_of:

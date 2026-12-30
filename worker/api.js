@@ -2,7 +2,7 @@
 // It runs the page's own lookup on the page's own files.
 import { Morph } from '../page/morph.js';
 import { MAX_LENGTH, clean, keysOf, textFile, noteFile, entriesOf, volumeOf } from '../page/lookup.js';
-import { look } from '../page/lib/placed.js';
+import { look } from '../page/lib/placed.js'; import { standing, sources } from '../page/lib/standing.js';
 import { setup } from './check.js';
 import { BadRequest } from './refuse.js';
 import core from '../page/data/morph/core.json' with { type: 'json' };
@@ -47,6 +47,14 @@ function reading(a) {
   };
 }
 
+// Where a word stands, and who says so. "correct": these books have it and no source here finds fault. Where sources differ, each is given, and none is chosen
+const STANDS = { ok: 'correct', wrong: 'called wrong', differ: 'called wrong by one source, accepted by others', weak: 'weak', better: 'the better of two forms', borrowed: 'borrowed', later: 'coined later', left: 'no longer used', people: "common people's speech", doubt: 'doubted', modern: 'modern: not found in the old books, which does not make it wrong', name: 'a name', place: 'a place', old: 'from other old books' };
+const SAYS = { wrong: 'wrong', spelling: 'a common misspelling', use: 'often used in the wrong place', better: 'better than the other form', weak: 'weak', rare: 'rare', people: "common people's speech", left: 'no longer used', doubt: 'doubted', borrowed: 'borrowed', 'borrowed?': 'perhaps borrowed', later: 'coined later', 'later?': 'perhaps coined later', own: 'Arabic, not borrowed', rootless: 'has no root in Arabic', unknown: 'its origin is not known', accepted: 'correct' };
+async function stands(a, env) {
+  const s = await standing(a, json(env)); if (!s) return {}; const more = s.says.length || s.src.length ? await sources(json(env)) : {}, name = b => (typeof b === 'number' ? books[b].title : more[b]?.title || b);
+  return { standing: { is: STANDS[s.is] || s.is, ...(s.says.length && { sources_say: s.says.map(x => ({ says: SAYS[x.is] || x.is, ...(x.other && { other_form: x.other }), ...(x.lang && { from_language: x.lang }), ...(x.one && { of_one_meaning_only: true }), by: Array.isArray(x.by) ? x.by.map(name) : name(x.by), ...(x.who && { who: x.who }), ...(x.v && { volume: x.v }), ...(x.p && { page: x.p }) })) }), ...(s.src.length && { found_in: s.src.map(x => name(x.split(':')[0])) }) } };
+}
+
 export async function lookup(env, { q, reading: at = 0, book, chars = DEFAULT_CHARS }) {
   if (typeof q !== 'string' || !(q = clean(q))) throw new BadRequest('Give a word or a root in q, such as q=استقاموا or q=س ق ي.');
   if (q.length > MAX_LENGTH) throw new BadRequest(`q is longer than ${MAX_LENGTH} characters. Send one word at a time.`);
@@ -70,7 +78,7 @@ export async function lookup(env, { q, reading: at = 0, book, chars = DEFAULT_CH
       entries.push({ book: bookOf(bk), heading, ...(vol && { volume: vol }), page, ...(inferred && { root_inferred: true }), text, ...(all.length > chars && { truncated: true, full_length: all.length }), ...(editors?.length && { editor_notes: editors }) });
     }
   }
-  return { query: q, reading: a ? at : null, ...(!sure && list.length && { exact: false, note: 'No list or analysis here has this word with these vowel marks. The readings are the nearest words.' }), readings: list.map(reading), entries, credits };
+  return { query: q, reading: a ? at : null, ...(!sure && list.length && { exact: false, note: 'No list or analysis here has this word with these vowel marks. The readings are the nearest words.' }), readings: await Promise.all(list.map(async (x, i) => ({ ...reading(x), ...(i === at && !x.asRoot && x.x !== 'guess' && await stands(x, env)) }))), entries, credits };
 }
 function cut(s, n) {                                // at a space, never between a letter and its vowel mark
   if (s.length <= n) return s; const t = s.slice(0, n), sp = t.lastIndexOf(' ');
