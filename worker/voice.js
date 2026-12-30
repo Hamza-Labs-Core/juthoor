@@ -2,15 +2,15 @@
 // The sounds and the count of what was spent are in one database (a Durable Object). See docs/VOICE.md.
 import { wordText, partText, atRest, nameOf, digest, landText, LANDS } from '../page/voice-text.js';
 import { MAKERS, sound as check } from './voice-makers.js';
-import { louder, TARGET } from '../page/lib/loud.js'; import { wrong, trace, VERSION } from './heard.js';
-const MIN = 60e3, no = (why, status, extra) => Response.json({ why }, { status, headers: { 'cache-control': 'no-store', ...extra } }), month = () => new Date().toISOString().slice(0, 7), length = t => [...t].length;
+import { louder, TARGET } from '../page/lib/loud.js'; import { wrong, cut, trace, VERSION } from './heard.js';
+const MIN = 60e3, no = (why, status, extra) => Response.json({ why }, { status, headers: { 'cache-control': 'no-store', ...extra } }), month = (renews = 1) => new Date(Date.now() - (renews - 1) * 864e5).toISOString().slice(0, 7), length = t => [...t].length;
 
 const LEVEL = `1 ${TARGET}`;                       // how the sounds are made louder. Another number, and each is worked out again from the sound as it came
 const TAKES = 3;                                   // how often one word is asked for when what came back has another haraka
 
 export class Voices {
   constructor(state, env) {
-    this.env = env; this.sql = state.storage.sql; this.making = new Map(); this.fails = 0; this.rest = 0;
+    this.env = env; this.sql = state.storage.sql; this.making = new Map(); this.lines = new Map(); this.fails = 0; this.rest = 0;
     this.sql.exec('CREATE TABLE IF NOT EXISTS sounds (name TEXT PRIMARY KEY, text TEXT, voice TEXT, type TEXT, audio BLOB, at INTEGER)');
     this.sql.exec('CREATE TABLE IF NOT EXISTS raised (name TEXT PRIMARY KEY, level TEXT, audio BLOB, was REAL, now REAL)');       // the same sounds at one loudness. The first table keeps each as the company made it
     this.sql.exec('CREATE TABLE IF NOT EXISTS heard (name TEXT PRIMARY KEY, version TEXT, wrong TEXT, takes INTEGER)');       // what was measured of each sound: '' when nothing speaks against it (heard.js), and how often it was asked for
@@ -34,7 +34,7 @@ export class Voices {
   // A kept sound that says another haraka is not played: it is asked for again, and after a few takes the word is left to the reader's own device
   heard(name) {
     const h = this.one('SELECT wrong, takes, version FROM heard WHERE name = ?', name); if (h?.version === VERSION) return h; const r = this.one('SELECT type, text, voice, audio FROM sounds WHERE name = ?', name); if (!r) return { wrong: '', takes: 0 };
-    let w = ''; if (r.type === 'audio/wav' && r.voice.split('/').length < 5) try { w = wrong(new Uint8Array(r.audio), r.text); } catch (e) { console.error('voice: heard', e.name); }
+    let w = ''; if (r.type === 'audio/wav' && r.voice.split('/').length < 5) try { const b = new Uint8Array(r.audio); w = wrong(b, r.text) || (r.voice.startsWith('silma/') ? cut(b, r.text) : ''); } catch (e) { console.error('voice: heard', e.name); }
     const takes = h?.takes || 1; this.sql.exec('INSERT OR REPLACE INTO heard VALUES (?, ?, ?, ?)', name, VERSION, w, takes); return { wrong: w, takes };
   }
   right(name) { return this.heard(name).wrong ? null : this.sound(name); }
@@ -51,19 +51,25 @@ export class Voices {
   async make(job) {
     for (;;) { const had = this.heard(job.name).wrong ? this.heard(job.name).takes : 0, why = await this.take(job, had); if (why) return why; this.sql.exec('INSERT OR REPLACE INTO heard VALUES (?, NULL, NULL, ?)', job.name, had + 1); const h = this.heard(job.name); if (!h.wrong || h.takes >= TAKES) return ''; console.log('voice: again,', h.wrong); }
   }
-  async take({ name, text, what, v }, had) {
-    const now = Date.now(), m = month(), n = length(text), maker = MAKERS[v.maker], key = maker && this.env[maker.secret];
+  // Some companies let one account ask for one or two sounds at a time (at_once in site.json). The others wait in line
+  line(v) { return this.lines.get(v.maker) ?? this.lines.set(v.maker, { busy: 0, next: [] }).get(v.maker); }
+  async turn(v, f) { if (!v.at_once) return f(); const l = this.line(v); if (l.busy >= v.at_once) await new Promise(go => l.next.push(go)); else l.busy++; try { return await f(); } finally { const go = l.next.shift(); if (go) go(); else l.busy--; } }
+  async take({ name, text, what: kind, v }, had) {
+    const now = Date.now(), m = month(v.renews), give = had === 1 && !/\.$/.test(text) ? text + '.' : text, n = length(give), maker = MAKERS[v.maker], key = maker && this.env[maker.secret];
     if (!key) return 'off'; if (now < this.rest) return 'down'; const no_ = 'land ' + v.land, waits = n => this.one('SELECT until FROM trouble WHERE name = ?', n)?.until > now; if (waits(name) || (v.land && waits(no_))) return 'down'; if (this.full(v.megabytes)) return 'full';
-    const used = w => this.one('SELECT sum(asked) n FROM spent WHERE month = ? AND what IN (SELECT value FROM json_each(?))', m, JSON.stringify(w)).n || 0;
-    if (this.one('SELECT sum(asked) n FROM spent').n >= v.total_sounds) return 'cap';        // the credit was given once, so this sum never starts again
-    if (what === 'land' && this.one('SELECT sum(asked) n FROM spent WHERE what = ?', what).n >= v.lands.total_sounds) return 'cap';
-    if (what === 'ahead' ? used(['ahead']) >= v.ahead_sounds : used(['word', 'form', 'land']) >= v.month_sounds || (what === 'form' && used(['form']) >= v.month_sounds / 2)) return 'cap';
+    if (v.at_once && this.line(v).next.length >= 12) return 'down';
+    // each company has its own credit, so each is counted apart: Hamsa's as 'word', the others' as 'silma/word'
+    const own = v.maker === 'hamsa' ? '' : v.maker + '/', what = own + kind, used = w => this.one('SELECT sum(asked) n FROM spent WHERE month = ? AND what IN (SELECT value FROM json_each(?))', m, JSON.stringify(w.map(x => own + x))).n || 0, all = this.one(`SELECT sum(asked) n, sum(characters) c FROM spent WHERE what ${own ? 'LIKE ?' : 'NOT LIKE ?'}`, own ? own + '%' : '%/%');
+    if (all.n >= v.total_sounds || (v.total_characters && (all.c || 0) + n > v.total_characters)) return 'cap';        // the credit was given once, so this sum never starts again
+    if (v.month_characters && (this.one('SELECT sum(characters) c FROM spent WHERE month = ? AND what LIKE ?', m, own + '%').c || 0) + n > v.month_characters) return 'cap';        // a paid plan: never more than it holds. Its month begins on the day it renews (renews in site.json)
+    if (kind === 'land' && this.one('SELECT sum(asked) n FROM spent WHERE what = ?', what).n >= v.lands.total_sounds) return 'cap';
+    if (kind === 'ahead' ? used(['ahead']) >= v.ahead_sounds : used(['word', 'form', 'land']) >= v.month_sounds || (kind === 'form' && used(['form']) >= v.month_sounds / 2)) return 'cap';
     // counted before the company is asked, so many at once can't go over the cap. What fails stays counted, because the company may have charged for it
     this.sql.exec('INSERT INTO spent VALUES (?, ?, 1, 0, 0, ?) ON CONFLICT DO UPDATE SET asked = asked + 1, characters = characters + excluded.characters', m, what, n);
     let bad = 'down', status = 0;
     try {
-      const until = AbortSignal.timeout(20e3), call = (path, init) => fetch(/^https?:/.test(path) ? path : (this.env.VOICE_AT || maker.at) + path, { ...init, signal: until, redirect: 'manual' }), r = await maker.make(v, had === 1 && !/\.$/.test(text) ? text + '.' : text, key, call); status = r.status;        // the second time with a full stop: a voice reads a word that ends a sentence more carefully
-      if (r.ok) { const x = check(new Uint8Array(await r.arrayBuffer()), r.headers.get('content-type') || ''); if (x) { this.sql.exec('UPDATE spent SET seconds = seconds + ? WHERE month = ? AND what = ?', Math.ceil(x.seconds), m, what); this.keep(name, text, voiceId(v), x.type, x.audio); this.fails = 0; return ''; } bad = 'bad'; } else await r.body?.cancel();
+      const r = await this.turn(v, async () => { const until = AbortSignal.timeout(20e3), call = (path, init) => fetch(/^https?:/.test(path) ? path : (this.env.VOICE_AT || maker.at) + path, { ...init, signal: until, redirect: 'manual' }), r = await maker.make(v, give, key, call, had); if (!r.ok) await r.body?.cancel(); return { status: r.status, ok: r.ok, type: r.ok && r.headers.get('content-type'), bytes: r.ok && new Uint8Array(await r.arrayBuffer()) }; }); status = r.status;        // the second time with a full stop: a voice reads a word that ends a sentence more carefully
+      if (r.ok) { const x = check(r.bytes, r.type || ''); if (x) { this.sql.exec('UPDATE spent SET seconds = seconds + ? WHERE month = ? AND what = ?', Math.ceil(x.seconds), m, what); this.keep(name, text, voiceId(v), x.type, x.audio); this.fails = 0; return ''; } bad = 'bad'; }
     } catch (e) { console.error('voice:', e.name); }
     this.sql.exec('UPDATE spent SET failed = failed + 1 WHERE month = ? AND what = ?', m, what);
     // the same word is not tried again at once: ten minutes, then an hour, then a day
@@ -94,8 +100,12 @@ export function piece(body, type, range) {
 // the settings of site.json, and what a wrongly said word should be given as, or that it should be left to the device
 const ready = s => { const v = s.voice; return v?.on ? { month_sounds: 0, ahead_sounds: 0, total_sounds: 0, megabytes: 900, say: {}, leave: [], ...v } : null; };
 const given = (v, text) => { const same = w => (v.land ? landText(v.land, w) : wordText(w)) === text; return v.leave.some(same) ? '' : Object.entries(v.say).find(([w]) => same(w))?.[1] || text; };
+// A country's voice is a name, or { maker, model, voice } where another company has it. Of a company that does not read the formal words only lands.total_sounds is the limit
+const countryOf = (v, L, x) => { const o = typeof x === 'string' ? { maker: L.maker || v.maker, model: L.model || v.model, voice: x } : { model: x.maker, ...x }; return o.maker === v.maker ? o : { ...o, at_once: x.at_once || 0, total_sounds: 1e9, month_sounds: 1e9, total_characters: 0 }; };
+// The voice that read before this one: what is kept of it is played where the new one has no sound and can't make it
+const former = async (env, v, text) => { const b = v.before && { ...v, say: {}, leave: [], ...v.before }, say = b && given(b, text), r = say && await ask(env, '/get', { name: await nameOf(b, say) }); return r?.ok ? r : null; };
 // The settings for a country's own words: its voice, and its own corrections. null when that country has no voice here
-const landed = (v, c) => { const L = v.lands; return L?.on && Object.hasOwn(LANDS, c) && Object.hasOwn(L.voices || {}, c) ? { ...v, model: L.model || v.model, voice: L.voices[c], version: L.version || 1, land: c, say: L.say?.[c] || {}, leave: L.leave?.[c] || [], lands: { total_sounds: L.total_sounds || 0 } } : null; };
+const landed = (v, c) => { const L = v.lands; return L?.on && Object.hasOwn(LANDS, c) && Object.hasOwn(L.voices || {}, c) ? { ...v, ...countryOf(v, L, L.voices[c]), version: L.version || 1, land: c, say: L.say?.[c] || {}, leave: L.leave?.[c] || [], lands: { total_sounds: L.total_sounds || 0 } } : null; };
 
 // GET /api/voice?w=word or ?s=syllable, or ?c=egy&w=word for a word of Egypt in its own voice. forms(word) -> the vowelled spellings that the word analysis knows for these letters
 export async function voice(request, env, caller, { site, forms, wait }) {
@@ -108,13 +118,14 @@ export async function voice(request, env, caller, { site, forms, wait }) {
   const cache = globalThis.caches?.default, hit = await cache?.match(near); if (hit) return play(hit);
   let r = await ask(env, '/get', { name });
   if (!r.ok) {
-    if ((await r.clone().json()).why === 'left') return r;
+    const old = async r => { const o = land === null && await former(env, v, text); return o ? piece(await o.arrayBuffer(), o.headers.get('content-type'), range) : r; };
+    if ((await r.clone().json()).why === 'left') return old(r);
     // from here on it may cost money: only from the site's own page, only a word Juthoor knows, and only so many new ones a minute for one reader
     if (request.headers.get('sec-fetch-site') !== 'same-origin') return no('new', 404);
     const bare = syllable || land !== null ? '' : bareOf(text), what = land !== null ? await listed(env, `${land}\n${text}`, 'c') ? 'land' : '' : await listed(env, text) || (bare && await listed(env, bare)) ? 'word' : !syllable && (await forms(q.get('w'))).some(w => wordText(w) === text) ? 'form' : ''; if (!what) return no('unknown', 404);
     if (!(await env.SPEAKER.limit({ key: caller })).success) return no('wait', 429, { 'retry-after': '60' });
     // the making goes on even if the reader leaves, so what was paid for is kept
-    const p = store(env).fetch('https://voices/make', { method: 'POST', body: JSON.stringify({ name, text: say, what, v }) }); wait?.(p.then(() => {}, () => {})); r = await p; if (!r.ok) return r;
+    const p = store(env).fetch('https://voices/make', { method: 'POST', body: JSON.stringify({ name, text: say, what, v }) }); wait?.(p.then(() => {}, () => {})); r = await p; if (!r.ok) return old(r);
   }
   const body = await r.arrayBuffer(), type = r.headers.get('content-type'); if (cache) { const put = cache.put(near, new Response(body.slice(0), { headers: { 'content-type': type, 'cache-control': 'public, max-age=2592000' } })); wait ? wait(put) : await put; }
   return piece(body, type, range);

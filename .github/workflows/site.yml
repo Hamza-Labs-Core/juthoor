@@ -106,6 +106,7 @@ jobs:
           node tests/live.mjs
           node tests/reports.mjs
           node tests/voice.mjs
+          node tests/voice_silma.mjs
           node tests/voice_page.mjs
           node tests/lands_page.mjs
           node tests/recite.mjs
@@ -140,11 +141,12 @@ jobs:
         if: steps.ready.outputs.yes
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          SILMA_API_KEY: ${{ secrets.SILMA_API_KEY }} # the same, for Silma
           HAMSA_API_KEY: ${{ secrets.HAMSA_API_KEY }} # for the site's voice. Without it nothing new is made (docs/VOICE.md)
           QURAN_CLIENT_ID: ${{ secrets.QURAN_CLIENT_ID }} # for the recitation, only when its source is quran.com (docs/RECITATION.md)
           QURAN_CLIENT_SECRET: ${{ secrets.QURAN_CLIENT_SECRET }}
         run: |
-          key=$(node build/reports_key.mjs); echo "::add-mask::$key"; REPORTS_KEY="$key" node -p 'const { REPORTS_KEY, ...rest } = process.env, more = Object.fromEntries(["HAMSA_API_KEY", "QURAN_CLIENT_ID", "QURAN_CLIENT_SECRET"].filter(k => rest[k]).map(k => [k, rest[k]])); JSON.stringify({ REPORTS_KEY, ...more })' > "$RUNNER_TEMP/keys.json"
+          key=$(node build/reports_key.mjs); echo "::add-mask::$key"; REPORTS_KEY="$key" node -p 'const { REPORTS_KEY, ...rest } = process.env, more = Object.fromEntries(["HAMSA_API_KEY", "SILMA_API_KEY", "QURAN_CLIENT_ID", "QURAN_CLIENT_SECRET"].filter(k => rest[k]).map(k => [k, rest[k]])); JSON.stringify({ REPORTS_KEY, ...more })' > "$RUNNER_TEMP/keys.json"
 
       - name: Publish to juthoor.hamzalabs.dev
         if: steps.ready.outputs.yes

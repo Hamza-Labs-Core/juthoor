@@ -21,6 +21,26 @@ A word is asked for. If its sound is kept, it plays. If not, Hamsa makes it once
 
 The key is the secret `HAMSA_API_KEY` in GitHub. The workflow hands it to Cloudflare at each publish. It needs two scopes at Hamsa, both on TTS: Create, and View to look the voice up. Create on Realtime is needed only for Salem and Tamim.
 
+## Silma, the voice to come
+
+On 30 December 2026 Juthoor's owner asked for Silma in place of Hamsa and picked Abdulaziz by ear. Its key is the secret `SILMA_API_KEY`. **Nothing changes yet:** its terms give the free characters for evaluation (8.7), so he reads here only once a plan is paid for, which is the owner's to do. Then the switch is this block in `site.json`, which stands ready on the branch `silma`:
+
+```json
+"voice": {"on": true, "maker": "silma", "model": "silma-tts-v2-msa", "voice": "abdulaziz", "version": 1, "at_once": 2, "renews": 1, "month_characters": 95000, "month_sounds": 12000, "total_sounds": 1000000, "ahead_sounds": 0, "megabytes": 900, "say": {}, "leave": [],
+  "before": {"maker": "hamsa", "model": "jobs", "voice": "Idrees", "version": 1, "say": {"مِرْبَع": "مِرْبَع."}},
+  "lands": { … as it is … }}
+```
+
+- **How the sounds change over:** word by word. The first time a word is asked for after the switch, Silma makes it and it is kept. Idrees's sounds are not deleted. Where Silma can't make a word (its limit is reached, it is down, or it said the word wrong three times), the one kept of Idrees plays, and only then the device. Putting the old block back brings him back at no cost.
+- **Its price is by the character**, harakat included as far as its page tells: 5,000 once for free, then $10 a month for 100,000 or $50 a month for 1,000,000 (read 30 December 2026). Plans renew by themselves and are not paid back, and what goes over a plan is charged (terms 8.3).
+- **`month_characters`** therefore stops it by itself before the plan is used up. Every asking counts, also one that failed. `renews` is the day of the month on which the plan began, so that its month and ours are the same. `total_characters` is the same for a credit that is given once. Each company is counted apart (`silma/word` in `?state`).
+- **`at_once`**: the free plan lets one sound be made at a time, the $10 and $50 plans two. The others wait in line.
+- **The store is the nearer limit:** a word is about 40 KB as it comes and as much again at one loudness, so 900 MB hold about 11,000 words, a month of the $10 plan. When it is full, no new word is made, and the words kept go on playing. For more, the sounds have to be kept as MP3 or in R2.
+- **All the words once:** the 120,684 words and 10,024 syllables of the first list are 928,000 characters, one month at $50. The 332,571 real words of the newer list would be about 2.4 million. Count about a tenth more for words said wrong and asked for again.
+- **What it cuts:** Silma sometimes ends a file before the word is over. In the first trial the م of الضَّيْثَم was swallowed in nine voices of ten, and كُتِب stopped in Abdulaziz's last vowel. The files came so from Silma: only quiet was taken off here. `cut` in `heard.js` finds such a sound, and the word is asked for again like one with a wrong haraka.
+- **Countries:** Silma has only a Saudi model, `silma-tts-v2-ksa`. For it, write `"ksa": {"maker": "silma", "model": "silma-tts-v2-ksa", "voice": "NAME"}` in `lands.voices`. The others stay with Hamsa (`lands.maker`).
+- The same seed gives the same sound, so a word asked for again is asked for with another seed.
+
 ## Loudness
 
 Hamsa's sounds come quiet, about -21 to -24 LUFS, and one word more than another. The database keeps each as it came, and beside it a copy at one loudness, -14 LUFS with no peak over -1 dB (`page/lib/loud.js`). The copy is made on the first play, from the kept sound, so Hamsa is not asked again. `/api/voice?w=WORD&level` says how loud a kept word came and how loud it plays. To change the loudness, change `TARGET`: each copy is then made again.

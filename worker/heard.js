@@ -43,3 +43,10 @@ export function wrong(b, text) {
     && !(want === 'a' && m.first === 'i' && m.f[0] >= 400) && !(want === 'i' && m.first === 'a' && /^.\u0651?\u0650[عح]/.test(text.normalize('NFC')));     // after ك and before ع a vowel leans to its neighbour
   return sure ? `${m.first} for ${want}` : m.seconds > .6 + .3 * vowels(text) ? 'long' : '';
 }
+// Was the sound cut? Silma sometimes ends a file before the word is over: كُتِب stopped in the middle of its last vowel, and the م of الضَّيْثَم was swallowed in nine voices of ten, while the tenth held it for a tenth of a second (30 December 2026, by the ear of Juthoor's owner).
+// '' | 'cut at the start' | 'cut at the end': loud from the first moment, or still loud at the last one; or a last م or ن that is gone within 60 thousandths of a second after the vowel. Other endings are short by nature, so only the first two are asked of them.
+export function cut(b, text) {
+  const d = new DataView(b.buffer, b.byteOffset, b.byteLength), h = Math.round(d.getUint32(24, true) * STEP), n = Math.floor(((b.byteLength - 44) >> 1) / h), L = []; if (n < 12) return ''; for (let i = 0; i < n; i++) { let e = 0; for (let j = i * h; j < (i + 1) * h; j++) { const v = d.getInt16(44 + j * 2, true) / 32768; e += v * v; } L.push(10 * Math.log10(e / h + 1e-10)); }
+  const top = Math.max(...L); if (top < -50) return ''; if (L[0] > top - 20) return 'cut at the start'; if ((L[n - 1] + L[n - 2]) / 2 > top - 22) return 'cut at the end';
+  if (!/[من][\u064b-\u0652]*[.]?$/.test(text.normalize('NFC'))) return ''; const last = L.findLastIndex(v => v > top - 8), gone = L.findIndex((v, i) => i > last && v < top - 25); return gone > 0 && gone - last <= 6 ? 'cut at the end' : '';
+}

@@ -1,5 +1,5 @@
 name: Voice trial, Silma
-# Ten voices of Silma on the same words, inside its free minutes, so that one can be picked by ear. It publishes nothing. Runs by hand, or when its script changes on main; never for a pull request
+# Silma's voice on a few words, inside its free characters, so that it can be judged by ear. It publishes nothing. Runs by hand, or when its script changes on main; never for a pull request
 on:
   workflow_dispatch:
   push:
