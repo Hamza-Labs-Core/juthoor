@@ -1,7 +1,7 @@
 // Plays the site's own voice: one sound file for a word or a syllable, kept by the site (worker/voice.js). When there is none, the caller goes on with the device's voice.
 // The first word of a kind that the site has no voice for costs one short question; after that it is not asked again.
 import { wordText, partText, landText, landsOf } from './voice-text.js'; import { evened, HUSH } from './even.js';
-const LOUD = 2;                                    // the address changed when the sounds were made louder, so that a browser doesn't play the quiet one it kept
+const LOUD = 3;                                    // the address changed when the sounds were made louder and then checked, so that a browser does not play an older one it kept
 const LATE = 4500, no = new Map(), KEEP = { off: Infinity, unknown: Infinity, left: Infinity }; let off = true, lands = new Set(), au = null, clock = 0, turn = 0;
 export const stop = () => { turn++; clearTimeout(clock); if (au) { au.onended = au.onerror = au.onplaying = null; au.pause(); } };
 // c: a country, for a word of its own in its own voice

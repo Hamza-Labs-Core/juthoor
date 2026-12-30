@@ -1,0 +1,38 @@
+// Did the voice read the word with its harakat? It slips now and then: مِرْبَع came back as مُرْبَع, though it was given with every mark, and right when it was asked again. So each sound is measured before it is kept.
+// Only what can be told with some certainty: the first haraka (a, i and u differ in the two lowest tones of the mouth), and whether something was said after the word. The other harakat are not checked, and a doubtful sound passes.
+const FIRST = { '\u064e': 'a', '\u0650': 'i', '\u064f': 'u' }, N = 10, STEP = .01, WIN = .03;
+export const VERSION = '1';
+
+// the haraka of the first letter, where it stands alone or before a long vowel of its kind. '' where it says little: a diphthong, a hamzat wasl
+export const firstOf = t => { const m = /^[\u0621-\u064a]\u0651?([\u064e-\u0650])\u0651?(?=(.\u0652?)?)/.exec(t.normalize('NFC')); return !m || (m[1] === '\u064e' && /^[وي]\u0652?$/.test(m[2] || '') && !/^[وي][\u064e-\u0651]/.test(t.slice(m[0].length))) ? '' : FIRST[m[1]]; };
+const vowels = t => { let n = 0; for (const c of t.normalize('NFC')) n += /[\u064b-\u0650]/.test(c) ? 1 : /[اىآ]/.test(c) ? .6 : 0; return Math.max(1, n); };
+
+// 10,000 samples a second are enough for the tones wanted here
+function thin(x, rate) { const k = rate / 1e4, n = Math.floor(x.length / k), y = new Float32Array(n), w = Math.ceil(k * 3), h = []; for (let i = -w; i <= w; i++) { const a = Math.PI * i / k * .94; h.push((i ? Math.sin(a) / a : 1) * (.54 + .46 * Math.cos(Math.PI * i / (w + 1)))); } const sum = h.reduce((a, b) => a + b); for (let j = 0; j < n; j++) { const c = Math.round(j * k); let s = 0; for (let i = -w; i <= w; i++) s += (x[c + i] || 0) * h[i + w]; y[j] = s / sum; } return y; }
+// the two lowest tones of one short piece: the peaks of its smoothed spectrum (linear prediction)
+function tones(w) {
+  const n = w.length, r = new Float64Array(N + 1), z = new Float64Array(n); for (let i = 0; i < n; i++) z[i] = (w[i] - .95 * (w[i - 1] || w[0])) * (.54 - .46 * Math.cos(2 * Math.PI * i / (n - 1)));
+  for (let k = 0; k <= N; k++) for (let i = k; i < n; i++) r[k] += z[i] * z[i - k]; r[0] *= 1.0001; if (!r[0]) return []; const a = new Float64Array(N + 1); a[0] = 1; let e = r[0];
+  for (let i = 1; i <= N; i++) { let k = r[i]; for (let j = 1; j < i; j++) k += a[j] * r[i - j]; k /= -e; const b = a.slice(); for (let j = 1; j < i; j++) b[j] = a[j] + k * a[i - j]; b[i] = k; a.set(b); e *= 1 - k * k; }
+  const p = [], out = []; for (let f = 200; f <= 3000; f += 20) { let re = 0, im = 0; for (let i = 0; i <= N; i++) { const t = -2 * Math.PI * f * i / 1e4; re += a[i] * Math.cos(t); im += a[i] * Math.sin(t); } p.push(1 / (re * re + im * im)); }
+  for (let i = 1; i < p.length - 1; i++) if (p[i] > p[i - 1] && p[i] >= p[i + 1]) out.push(200 + i * 20); return out;
+}
+// { first: 'a' | 'i' | 'u' | '', f: [lower, higher tone], seconds } of a plain wave
+export function measure(b) {
+  const d = new DataView(b.buffer, b.byteOffset, b.byteLength), rate = d.getUint32(24, true), n = (b.byteLength - 44) >> 1, x = new Float32Array(n); for (let i = 0; i < n; i++) x[i] = d.getInt16(44 + i * 2, true) / 32768;
+  const y = thin(x, rate), hop = STEP * 1e4, win = WIN * 1e4, L = []; for (let i = 0; i + win <= y.length; i += hop) { let e = 0; for (let j = i; j < i + win; j++) e += y[j] * y[j]; L.push([i, 10 * Math.log10(e / win + 1e-10)]); }
+  const top = Math.max(...L.map(l => l[1])), on = L.findIndex(l => l[1] > top - 25), off = L.findLastIndex(l => l[1] > top - 25), seconds = (off - on) * STEP + WIN; let run = [], gap = 0;
+  for (const [i, e] of L.slice(Math.max(0, on))) {
+    let ok = false; if (e > top - 10) { const w = y.subarray(i, i + win); let r0 = 0, best = 0; for (let j = 0; j < win; j++) r0 += w[j] * w[j]; for (let lag = 28; lag < 143; lag++) { let s = 0; for (let j = lag; j < win; j++) s += w[j] * w[j - lag]; if (s > best) best = s; }
+      if (best / r0 > .34) { const [f1, f2] = tones(w); ok = f1 >= 260 && f1 < 950 && f2 > 640 && f2 < 2500 && { e, f1, f2, at: i / 1e4 - on * STEP }; } }
+    if (ok) { run.push(ok); gap = 0; if (run.length > 9) break; } else if (run.length && !gap) gap = 1; else { if (run.length > 2) break; run = []; gap = 0; if (i / 1e4 - on * STEP > .24) break; }
+  }
+  if (run.length < 3) return { first: '', seconds }; const loud = Math.max(...run.map(r => r.e)), mid = k => { const l = run.filter(r => r.e > loud - 5).map(r => r[k]).sort((a, b) => a - b); return l[l.length >> 1]; }, f1 = mid('f1'), f2 = mid('f2');
+  return { first: f1 < 460 && f2 > 1500 ? 'i' : f1 < 440 && f2 < 1200 ? 'u' : f1 > 500 && f2 < 1660 ? 'a' : '', f: [f1, f2], at: run[0].at, seconds };
+}
+// '' when nothing speaks against the sound; else what was wrong: 'a for i', or 'long'
+export function wrong(b, text) {
+  const want = firstOf(text), m = measure(b), sure = want && m.first && m.first !== want && m.at <= .16           // a later one is the second vowel, and the first was too weak to measure
+    && !(want === 'a' && m.first === 'i' && m.f[0] >= 400) && !(want === 'i' && m.first === 'a' && /^.\u0651?\u0650[عح]/.test(text.normalize('NFC')));     // after ك and before ع a vowel leans to its neighbour
+  return sure ? `${m.first} for ${want}` : m.seconds > .6 + .3 * vowels(text) ? 'long' : '';
+}

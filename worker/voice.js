@@ -2,42 +2,56 @@
 // The sounds and the count of what was spent are in one database (a Durable Object). See docs/VOICE.md.
 import { wordText, partText, atRest, nameOf, digest, landText, LANDS } from '../page/voice-text.js';
 import { MAKERS, sound as check } from './voice-makers.js';
-import { louder, TARGET } from '../page/lib/loud.js';
+import { louder, TARGET } from '../page/lib/loud.js'; import { wrong, VERSION } from './heard.js';
 const MIN = 60e3, no = (why, status, extra) => Response.json({ why }, { status, headers: { 'cache-control': 'no-store', ...extra } }), month = () => new Date().toISOString().slice(0, 7), length = t => [...t].length;
 
 const LEVEL = `1 ${TARGET}`;                       // how the sounds are made louder. Another number, and each is worked out again from the sound as it came
+const TAKES = 3;                                   // how often one word is asked for when what came back has another haraka
 
 export class Voices {
   constructor(state, env) {
     this.env = env; this.sql = state.storage.sql; this.making = new Map(); this.fails = 0; this.rest = 0;
     this.sql.exec('CREATE TABLE IF NOT EXISTS sounds (name TEXT PRIMARY KEY, text TEXT, voice TEXT, type TEXT, audio BLOB, at INTEGER)');
     this.sql.exec('CREATE TABLE IF NOT EXISTS raised (name TEXT PRIMARY KEY, level TEXT, audio BLOB, was REAL, now REAL)');       // the same sounds at one loudness. The first table keeps each as the company made it
+    this.sql.exec('CREATE TABLE IF NOT EXISTS heard (name TEXT PRIMARY KEY, version TEXT, wrong TEXT, takes INTEGER)');       // what was measured of each sound: '' when nothing speaks against it (heard.js), and how often it was asked for
     this.sql.exec('CREATE TABLE IF NOT EXISTS spent (month TEXT, what TEXT, asked INTEGER, failed INTEGER, seconds INTEGER, characters INTEGER, PRIMARY KEY (month, what))');
     this.sql.exec('CREATE TABLE IF NOT EXISTS trouble (name TEXT PRIMARY KEY, times INTEGER, until INTEGER)');
   }
   one(q, ...a) { return [...this.sql.exec(q, ...a)][0]; }
   async fetch(request) {
     const url = new URL(request.url), name = url.searchParams.get('name');
-    if (url.pathname === '/get') return this.sound(name) || no('new', 404);
-    if (url.pathname === '/level') { if (!this.sound(name)) return no('new', 404); const r = this.one('SELECT was, now FROM raised WHERE name = ?', name); return Response.json({ loudness: r ? { as_made: +r.was.toFixed(1), as_played: +r.now.toFixed(1) } : null }, { headers: { 'cache-control': 'no-store' } }); }
-    if (url.pathname === '/put') { const x = check(new Uint8Array(await request.arrayBuffer())); if (!x) return no('bad', 400); if (this.full(+url.searchParams.get('megabytes'))) return no('full', 503); this.keep(name, url.searchParams.get('text'), url.searchParams.get('voice'), x.type, x.audio); return Response.json({ ok: true }); }
-    if (url.pathname === '/clear') { const n = this.one('SELECT count(*) n FROM sounds').n; this.sql.exec('DELETE FROM sounds'); this.sql.exec('DELETE FROM raised'); this.sql.exec('DELETE FROM trouble'); return Response.json({ dropped: n }); }
-    if (url.pathname === '/drop') { this.sql.exec('DELETE FROM trouble WHERE name = ?', name); this.sql.exec('DELETE FROM raised WHERE name = ?', name); return Response.json({ dropped: this.sql.exec('DELETE FROM sounds WHERE name = ?', name).rowsWritten > 0 }); }
+    if (url.pathname === '/get') return this.right(name) || no(this.given_up(name) ? 'left' : 'new', 404);
+    if (url.pathname === '/level') { if (!this.sound(name)) return no('new', 404); const r = this.one('SELECT was, now FROM raised WHERE name = ?', name); return Response.json({ loudness: r ? { as_made: +r.was.toFixed(1), as_played: +r.now.toFixed(1) } : null, heard: this.heard(name).wrong || 'nothing wrong found' }, { headers: { 'cache-control': 'no-store' } }); }
+    if (url.pathname === '/put') { const x = check(new Uint8Array(await request.arrayBuffer())); if (!x) return no('bad', 400); if (this.full(+url.searchParams.get('megabytes'))) return no('full', 503); this.keep(name, url.searchParams.get('text'), url.searchParams.get('voice'), x.type, x.audio); this.sql.exec("INSERT OR REPLACE INTO heard VALUES (?, ?, '', 0)", name, VERSION); return Response.json({ ok: true }); }       // one that a person brought in was heard by them
+    if (url.pathname === '/clear') { const n = this.one('SELECT count(*) n FROM sounds').n; this.sql.exec('DELETE FROM sounds'); this.sql.exec('DELETE FROM raised'); this.sql.exec('DELETE FROM heard'); this.sql.exec('DELETE FROM trouble'); return Response.json({ dropped: n }); }
+    if (url.pathname === '/drop') { this.sql.exec('DELETE FROM trouble WHERE name = ?', name); this.sql.exec('DELETE FROM raised WHERE name = ?', name); this.sql.exec('DELETE FROM heard WHERE name = ?', name); return Response.json({ dropped: this.sql.exec('DELETE FROM sounds WHERE name = ?', name).rowsWritten > 0 }); }
     if (url.pathname === '/state') return Response.json({ sounds: [...this.sql.exec('SELECT voice, count(*) sounds, sum(length(audio)) bytes FROM sounds GROUP BY voice')], spent: [...this.sql.exec('SELECT * FROM spent ORDER BY month DESC, what LIMIT 24')], trouble: [...this.sql.exec('SELECT * FROM trouble ORDER BY until DESC LIMIT 50')], megabytes: Math.round(this.sql.databaseSize / 1e5) / 10 });
-    const job = await request.json(), kept = this.sound(job.name); if (kept) return kept;
+    const job = await request.json(), kept = this.right(job.name); if (kept) return kept; if (this.given_up(job.name)) return no('left', 404);
     // two readers who ask for the same new word at once wait for the same one. No await stands between this line and set, so there is no gap to slip through
     let p = this.making.get(job.name); if (!p) { p = this.make(job).finally(() => this.making.delete(job.name)); this.making.set(job.name, p); }
-    const why = await p; return why ? no(why, 503) : this.sound(job.name);
+    const why = await p; return why ? no(why, 503) : this.right(job.name) || no('left', 404);
   }
+  // A kept sound that says another haraka is not played: it is asked for again, and after a few takes the word is left to the reader's own device
+  heard(name) {
+    const h = this.one('SELECT wrong, takes, version FROM heard WHERE name = ?', name); if (h?.version === VERSION) return h; const r = this.one('SELECT type, text, voice, audio FROM sounds WHERE name = ?', name); if (!r) return { wrong: '', takes: 0 };
+    let w = ''; if (r.type === 'audio/wav' && r.voice.split('/').length < 5) try { w = wrong(new Uint8Array(r.audio), r.text); } catch (e) { console.error('voice: heard', e.name); }
+    const takes = h?.takes || 1; this.sql.exec('INSERT OR REPLACE INTO heard VALUES (?, ?, ?, ?)', name, VERSION, w, takes); return { wrong: w, takes };
+  }
+  right(name) { return this.heard(name).wrong ? null : this.sound(name); }
+  given_up(name) { const h = this.heard(name); return !!h.wrong && h.takes >= TAKES; }
   sound(name) {
     const say = (audio, type) => new Response(audio, { headers: { 'content-type': type } }), up = this.one('SELECT audio FROM raised WHERE name = ? AND level = ?', name, LEVEL); if (up) return say(up.audio, 'audio/wav');
     const r = this.one('SELECT type, audio FROM sounds WHERE name = ?', name); if (!r) return; let x = null; try { x = louder(r.audio, r.type); } catch (e) { console.error('voice: louder', e.name); } if (!x) return say(r.audio, r.type);
     this.sql.exec('INSERT OR REPLACE INTO raised VALUES (?, ?, ?, ?, ?)', name, LEVEL, x.audio, x.was, x.now); return say(x.audio, 'audio/wav');
   }
-  keep(name, text, voice, type, audio) { this.sql.exec('INSERT OR REPLACE INTO sounds VALUES (?, ?, ?, ?, ?, ?)', name, text, voice, type, audio, Date.now()); this.sql.exec('DELETE FROM raised WHERE name = ?', name); this.sql.exec('DELETE FROM trouble WHERE name = ?', name); }
+  keep(name, text, voice, type, audio) { this.sql.exec('INSERT OR REPLACE INTO sounds VALUES (?, ?, ?, ?, ?, ?)', name, text, voice, type, audio, Date.now()); this.sql.exec('DELETE FROM raised WHERE name = ?', name); this.sql.exec('DELETE FROM trouble WHERE name = ?', name); this.sql.exec('UPDATE heard SET version = NULL WHERE name = ?', name); }
   full(megabytes) { return this.sql.databaseSize > megabytes * 1e6; }
   // answers '' when the sound is made and kept, or why not. what: 'word' for a word of the lists, 'form' for another form of a known word, 'land' for a country's own word, 'ahead' for the words made ahead
-  async make({ name, text, what, v }) {
+  // A take that says another haraka is asked for again at once, up to TAKES in all. Each take is counted like any other sound
+  async make(job) {
+    for (;;) { const had = this.heard(job.name).wrong ? this.heard(job.name).takes : 0, why = await this.take(job, had); if (why) return why; this.sql.exec('INSERT OR REPLACE INTO heard VALUES (?, NULL, NULL, ?)', job.name, had + 1); const h = this.heard(job.name); if (!h.wrong || h.takes >= TAKES) return ''; console.log('voice: again,', h.wrong); }
+  }
+  async take({ name, text, what, v }, had) {
     const now = Date.now(), m = month(), n = length(text), maker = MAKERS[v.maker], key = maker && this.env[maker.secret];
     if (!key) return 'off'; if (now < this.rest) return 'down'; const no_ = 'land ' + v.land, waits = n => this.one('SELECT until FROM trouble WHERE name = ?', n)?.until > now; if (waits(name) || (v.land && waits(no_))) return 'down'; if (this.full(v.megabytes)) return 'full';
     const used = w => this.one('SELECT sum(asked) n FROM spent WHERE month = ? AND what IN (SELECT value FROM json_each(?))', m, JSON.stringify(w)).n || 0;
@@ -48,7 +62,7 @@ export class Voices {
     this.sql.exec('INSERT INTO spent VALUES (?, ?, 1, 0, 0, ?) ON CONFLICT DO UPDATE SET asked = asked + 1, characters = characters + excluded.characters', m, what, n);
     let bad = 'down', status = 0;
     try {
-      const until = AbortSignal.timeout(20e3), call = (path, init) => fetch(/^https?:/.test(path) ? path : (this.env.VOICE_AT || maker.at) + path, { ...init, signal: until, redirect: 'manual' }), r = await maker.make(v, text, key, call); status = r.status;
+      const until = AbortSignal.timeout(20e3), call = (path, init) => fetch(/^https?:/.test(path) ? path : (this.env.VOICE_AT || maker.at) + path, { ...init, signal: until, redirect: 'manual' }), r = await maker.make(v, had === 1 ? text + '.' : text, key, call); status = r.status;        // the second time with a full stop: a voice reads a word that ends a sentence more carefully
       if (r.ok) { const x = check(new Uint8Array(await r.arrayBuffer()), r.headers.get('content-type') || ''); if (x) { this.sql.exec('UPDATE spent SET seconds = seconds + ? WHERE month = ? AND what = ?', Math.ceil(x.seconds), m, what); this.keep(name, text, voiceId(v), x.type, x.audio); this.fails = 0; return ''; } bad = 'bad'; } else await r.body?.cancel();
     } catch (e) { console.error('voice:', e.name); }
     this.sql.exec('UPDATE spent SET failed = failed + 1 WHERE month = ? AND what = ?', m, what);
@@ -62,7 +76,7 @@ export class Voices {
   }
 }
 
-const nearby = (origin, name) => `${origin}/api/voice/kept/${encodeURIComponent(LEVEL)}/${name}`;
+const nearby = (origin, name) => `${origin}/api/voice/kept/${encodeURIComponent(LEVEL)}/${VERSION}/${name}`;
 const voiceId = v => [v.maker, v.model, v.voice, v.version, ...(v.land ? [v.land] : [])].join('/'), store = env => env.VOICES.get(env.VOICES.idFromName('all')), ask = (env, path, q, init) => store(env).fetch(`https://voices${path}?${new URLSearchParams(q)}`, init);
 // Is it a word of the lists? 256 small files of fingerprints, so a question reads about 3 KB
 async function listed(env, text, shelf = 'k') {
@@ -94,6 +108,7 @@ export async function voice(request, env, caller, { site, forms, wait }) {
   const cache = globalThis.caches?.default, hit = await cache?.match(near); if (hit) return play(hit);
   let r = await ask(env, '/get', { name });
   if (!r.ok) {
+    if ((await r.clone().json()).why === 'left') return r;
     // from here on it may cost money: only from the site's own page, only a word Juthoor knows, and only so many new ones a minute for one reader
     if (request.headers.get('sec-fetch-site') !== 'same-origin') return no('new', 404);
     const bare = syllable || land !== null ? '' : bareOf(text), what = land !== null ? await listed(env, `${land}\n${text}`, 'c') ? 'land' : '' : await listed(env, text) || (bare && await listed(env, bare)) ? 'word' : !syllable && (await forms(q.get('w'))).some(w => wordText(w) === text) ? 'form' : ''; if (!what) return no('unknown', 404);

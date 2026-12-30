@@ -27,6 +27,12 @@ Hamsa's sounds come quiet, about -21 to -24 LUFS, and one word more than another
 
 A speaker's own recording is brought to the same loudness in the reader's browser (`page/even.js`), and plays as it is when the browser can't. The recitation of the Quran is played as Quran Foundation sends it, and is never touched.
 
+## Is it said right?
+
+Idrees slips now and then. On 30 December 2026 a reader heard مِرْبَع wrong. The text sent was right, with every mark; the first vowel of the kept sound measured as u (مُرْبَع). The same text asked again came back right. Of 39 words tried as they are written, 3 or 4 had another first vowel or something said after the word. Other ways to write the word (a last sukun, a tanwin, a full stop, a kashida) slip too, so no spelling cures it. 11,587 words that three books or more have share their letters with a commoner word.
+
+So each sound is measured before it is kept (`worker/heard.js`, about 3 ms): the first haraka, by the two lowest tones of the mouth, and the length. One that is clearly wrong is asked for again, three takes in all, each counted in `total_sounds`. If all three are wrong the word is left to the reader's device, for good. Sounds kept earlier are measured when they are next played. A doubtful sound passes, and the other harakat are not checked: those need an ear. `/api/voice?w=WORD&level` says what was found. A sound brought in with PUT is not judged.
+
 ## A country's own words, in that country's voice
 
 **Off.** `voice.lands.on` in `site.json` is `false`. When it is on, the spoken words under عامية and النطق are read by a voice of their country, and Idrees keeps the formal words. The order is: a speaker's own recording where there is one, named beside it; the country's voice; the reader's device, as before.

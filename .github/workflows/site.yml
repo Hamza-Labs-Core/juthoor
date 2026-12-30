@@ -80,6 +80,7 @@ jobs:
           node tests/source.mjs
           node tests/wide.mjs
           node tests/loud.mjs
+          node tests/heard.mjs
           node tests/roots.mjs
           node tests/fits.mjs 320
           node tests/fits.mjs 390 1.7

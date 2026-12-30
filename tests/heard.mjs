@@ -1,0 +1,7 @@
+// Is a sound read with another haraka found out? With made-up vowels, since real sounds are not kept here. usage: node tests/heard.mjs
+import { firstOf, measure, wrong } from '../worker/heard.js'; import { wave } from '../page/lib/loud.js'; import { speak } from './vowels.mjs'; let bad = 0; const ok = (n, c, x = '') => { if (!c) bad++; console.log(c ? 'ok  ' : 'FAIL', n, x); };
+const say = (v, rate, long) => wave(Float32Array.from(speak(v, rate, long), x => x / 32768), rate);
+for (const rate of [16000, 24000, 44100]) for (const v of ['a', 'i', 'u']) { const m = measure(say([v, 'a'], rate)); ok(`${v} is heard at ${rate}`, m.first === v, JSON.stringify(m)); }
+for (const [w, f] of [['مِرْبَع', 'i'], ['مُرَبَّع', 'u'], ['مَرْبَع', 'a'], ['بُرّ', 'u'], ['كِتَاب', 'i'], ['يَوْم', ''], ['بَيْت', ''], ['وَلَد', 'a'], ['قَوِيّ', 'a'], ['الْمِرْبَع', ''], ['اسْم', '']]) ok('the first haraka of ' + w, firstOf(w) === f, firstOf(w));
+ok('مُرْبَع is not مِرْبَع', wrong(say(['u', 'a'], 24000), 'مِرْبَع') === 'u for i'); ok('and مِرْبَع is', wrong(say(['i', 'a'], 24000), 'مِرْبَع') === ''); ok('مَدْرَس is not مِدْرَس', wrong(say(['a', 'a'], 24000), 'مِدْرَس') === 'a for i'); ok('something said after the word', wrong(say(['a', 'i', 'a', 'a'], 24000, .3), 'رَبْع') === 'long'); ok('silence and noise accuse nobody', wrong(wave(new Float32Array(9000), 16000), 'مِرْبَع') === '' && wrong(wave(Float32Array.from({ length: 9000 }, (_, i) => Math.sin(i * i) * .3), 16000), 'مِرْبَع') === '');
+process.exit(bad ? 1 : 0);
