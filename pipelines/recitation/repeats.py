@@ -78,9 +78,15 @@ def verse(x, t):
         cost, s, i, j, path = lay(F[before], F[after], 14, 22, .12 * any_); found.append({'at': p, 'fit': cost / any_, 'from': int(before[s]), 'to': int(before[i]), 'till': int(after[j]), 'path': [(int(before[a]), int(after[b])) for a, b in path]})
     return F, runs, found
 
-def fits(f, long):
-    """Is it a phrase said again? A long one that fits is no chance; a short one must fit better. long: the times that are known have a gap or an endless word there, which speaks for it"""
-    n = (f['to'] - f['from']) / SEC; top = .7 if n >= 3 else .66 if n >= 1.8 else .6 if n >= 1.1 else .5; return 2 if f['fit'] < top + (.06 if long else 0) else 1 if f['fit'] < top + .1 else 0
+def pace(t, by):
+    near = [(b - a) / by[w] for w, a, b in t if .3 < (b - a) / by[w] < 1.6]; return float(np.median(near)) if near else .7
+
+def fits(f, t, by, k):
+    """Is it a phrase said again? 2 yes, 1 maybe, 0 no. Two things speak for it: how alike the two are (a long phrase that fits is no chance, a short one must fit better), and the time: a phrase said again takes as much more time than these words need. Where the words fill the time once, the verse itself has like words twice"""
+    a, b, p, q = (f[x] / SEC for x in ('from', 'to', 'at', 'till')); L = b - a; one = [w for w in t if w[1] <= a + .3] or t[:1]; two = [w for w in t if w[1] >= q - .3]; x, y = one[-1], two[0] if two else None
+    more = ((y[1] if y else t[-1][2]) - x[1] - k * by[x[0]:(y[0] if y else len(by))].sum()) / (p - a); f['more'] = round(float(more), 2)
+    top = (.7 if L >= 3 else .66 if L >= 1.8 else .6 if L >= 1.1 else .5) + (0 if not .55 < more < 1.6 else .13 if L >= 1.8 else .1)
+    return 0 if more < .35 else 2 if f['fit'] < top else 1 if f['fit'] < top + .06 else 0
 
 def carry(path, at, side):
     """A moment on one side of a repeat, on the other side."""
@@ -96,10 +102,10 @@ def usual(l, n):
 
 def mend(t, runs, found, by, hide=None):
     """t: the times as known; by: how long each word usually lasts. The times with every repeat that was found. hide: for the test, leave out what is known on one side of each repeat"""
-    n = len(by); long = [(w[1], w[2]) for w in t if w[2] - w[1] > 4 or w[2] - w[1] > 2.6 * by[w[0]] + 1.2] + [(a[2], b[1]) for a, b in zip(t, t[1:]) if b[1] - a[2] > 1.2]
+    n = len(by); k_ = pace(t, by)
     cuts, maybe = [], 0
     for f in found:
-        p = f['at'] / SEC; k = fits(f, any(a < p < b + .6 for a, b in long)); f['is'] = ['', 'maybe', 'yes'][k]; maybe += k == 1
+        p = f['at'] / SEC; k = fits(f, t, by, k_); f['is'] = ['', 'maybe', 'yes'][k]; maybe += k == 1
         if k == 2: cuts.append((f['from'] / SEC, p, f['till'] / SEC, f['path']))
     if not cuts: return t, 0, maybe, ''
     edge = np.array([[a / SEC, b / SEC] for a, b in runs])
@@ -120,7 +126,7 @@ def mend(t, runs, found, by, hide=None):
         side = next((k for k, (c, p, q, _) in enumerate(cuts) if c - .2 <= a < p), None); again = next((k for k, (c, p, q, _) in enumerate(cuts) if p - .2 <= a < q), None)
         if hide == 'first' and side is not None and a > cuts[side][0] + .2 or hide == 'again' and again is not None: continue
         u = on(a); obs.append((real(u), u, w))
-    obs.sort(); total = real(end); known = sorted(b - a for _, a, b in t); near = [(b - a) / by[w] for w, a, b in t if .3 < (b - a) / by[w] < 1.6]; scale = min(float(np.median(near)) if near else .7, total / by.sum() * 1.15); C = np.concatenate([[0], np.cumsum(by)]) * scale
+    obs.sort(); total = real(end); scale = min(k_, total / by.sum() * 1.15); C = np.concatenate([[0], np.cumsum(by)]) * scale
     # the longest row of known beginnings that agree with one another and with how long words last
     N = [(0., begin, 0)] + [o for o in obs if o[2] > 0 and o[0] > .05] + [(total, end, n)]; S = [0.] + [-1e9] * (len(N) - 1); B = [0] * len(N)
     for j in range(1, len(N)):
@@ -171,6 +177,6 @@ if __name__ == '__main__':
             for h in ('first', 'again'):
                 m, k, *_ = mend(t, runs, found, by, h)
                 if k == n and [w[0] for w in m] == [w[0] for w in t]: test += [round(abs(u[1] - w[1]), 2) for u, w in zip(m, t)]; 
-        new = [list(w) for w in (new if n or not marked else t)]; d = dim(new, runs, by); near = [[round(f['at'] / SEC, 2), round(f['fit'], 3), round(f['from'] / SEC, 2), round(f['to'] / SEC, 2), round(f['till'] / SEC, 2), f['is']] for f in found if f['is'] or only]
+        new = [list(w) for w in (new if n or not marked else t)]; d = dim(new, runs, by); near = [[round(f['at'] / SEC, 2), round(f['fit'], 3), round(f['from'] / SEC, 2), round(f['to'] / SEC, 2), round(f['till'] / SEC, 2), f['is'], f['more']] for f in found if f['is'] or only]
         if n or d or near or why or marked or only: res[f'{s}:{a}'] = {**({'t': [y for w in new for y in (w[0], round(w[1] * 100), round((w[2] - w[1]) * 100))]} if n or d else {}), 'n': n, 'marked': marked, 'maybe': maybe, 'dim': d, 'why': why, 'near': near, 'pauses': len(runs) - 1, 'sec': round(len(x) / RATE, 1), 'test': test}
     json.dump(res, open(out, 'w'), separators=(',', ':')); print(len(todo), 'verses;', sum(r.get('n', 0) > 0 for r in res.values()), 'with repeats timed;', sum(bool(r.get('dim')) for r in res.values()), 'dimmed;', sum('error' in r for r in res.values()), 'errors')
