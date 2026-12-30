@@ -8,5 +8,6 @@
     "lands": {"on": false, "model": "jobs", "version": 1, "total_sounds": 100, "voices": {"egy": "Samir", "pls": "Amjad", "jor": "Jasem", "syr": "Dalal", "leb": "Majd", "irq": "Lyali", "ksa": "Fahd", "uae": "Salma", "bah": "Mazen", "qat": "Faisal", "kuw": "Hatem", "oma": "Jaber"}, "say": {}, "leave": {}}},
   "recitation": {"on": true, "source": "quran.com", "reciter": "minshawi", "version": 1},
   "text": {"about": "texts/shamela.json"},
-  "data": {"release": "data-1", "file": "juthoor-data-1.tar.xz", "sha256": "9109a200fb8126aa7d2d8fa7ca8d541dabefeaa7c331057768a24cf6945d7839"}
+  "data": {"release": "data-1", "file": "juthoor-data-1.tar.xz", "sha256": "9109a200fb8126aa7d2d8fa7ca8d541dabefeaa7c331057768a24cf6945d7839",
+    "added": {"file": "juthoor-added-1.tar.xz", "sha256": "585b4a0b054020c2b4a696421f8c49f61de5a46096a24c6427b4895060f9223d"}}
 }
