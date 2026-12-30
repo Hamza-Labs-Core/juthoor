@@ -23,7 +23,7 @@ export async function open() { const p = await get('data/s/page.json'); books = 
 export const known = async w => { await ready(); return M.known(w); }, analyze = async w => { await ready(); return (await M.analyze(w)).list; };
 // the reading that a word opens with, for the word check
 export const first = async w => { await ready(); return (await look(M, R, w, get)).list[0]; };
-export const ready = () => full ??= Promise.all([get('data/s/roots.txt'), get('data/root_fixes.json')]).then(([t, fx]) => { R = new Map(); order = []; t.split('\n').forEach((l, n) => l.split(' ').forEach(k => { R.set(k, [k, n]); order.push(k); })); M = new Morph(n => get('data/morph/' + n), R, fx.fix); return M.init(); }).catch(e => { full = null; throw e; });
+export const ready = () => full ??= Promise.all([get('data/s/roots.txt'), get('data/root_fixes.json'), get('data/s/old.json').catch(() => ({}))]).then(([t, fx, was]) => { R = new Map(); R.old = was.old || {}; R.names = new Set(was.names); order = []; t.split('\n').forEach((l, n) => l.split(' ').forEach(k => { R.set(k, [k, n]); order.push(k); })); M = new Morph(n => get('data/morph/' + n), R, fx.fix); return M.init(); }).catch(e => { full = null; throw e; });
 const WEAK = 'ويء', SEAT = 'اوىيءئؤأإآ';
 // Which letters of the word are the root's own. Letters are given with their marks: [{t, r: 0..3 or -1, part: pre|stem|suf}]
 export function lettersOf(a) {
@@ -53,7 +53,8 @@ async function attested(w) {
   const { canon, shardOf } = await import('./found.js'), look = async c => c.length < 3 ? '' : (await get(`data/found/${String(shardOf(c)).padStart(3, '0')}.json`))[c]; let c = canon(w), hit = await look(c); if (!hit && /^[بكل]/.test(c) && c.length > 4) hit = await look(c = c.slice(1)); if (!hit) return null; const [key, hex, t = ''] = hit.split('|'), bits = parseInt(hex, 16);
   const cut = s => { const n = [...bare(s)].length - c.length; let i = 0, k = 0; for (; i < s.length && k < n; i++) if (!MARK.test(s[i])) k++; while (MARK.test(s[i] || '') && i) i++; return [s.slice(0, i), s.slice(i)]; }, [pre, core] = cut(w), own = (core.match(/[\u064b-\u0652]/g) || []).length >= (bare(core).length - 1) * .6 ? core.normalize('NFC').replace(/[\u064b\u064c\u064d\u064e\u064f\u0650]+$/, '') : flatten(cut(t)[1]) === flatten(core) && t ? cut(t)[1].normalize('NFC').replace(/[\u064b\u064c\u064d\u064e\u064f\u0650]+$/, '') : core;
   const segs = [], b = bare(pre), al = /[اأ]?ل$/.exec(b), said = al ? own : own.replace(/^(.[\u064b-\u0650]?)\u0651/, '$1'); if (b) { const j = al ? b.slice(0, al.index) : b; for (const x of j) segs.push({ k: 'pre', t: x, ar: 'وف'.includes(x) ? 'حرف عطف' : 'حرف جر' }); if (al) segs.push({ k: 'pre', t: al[0], ar: 'أداة تعريف' }); } segs.push({ k: 'stem', t: said, ar: '' });
-  return { root: key.replace(/ء/g, 'أ'), key, x: 'book', exact: 1, in: books.map((x, i) => bits >> i & 1 ? i : -1).filter(i => i >= 0), diac: segs.map(s => s.t).join(''), lex: own.replace(/^(.[\u064b-\u0650]?)\u0651/, '$1'), gloss: '', pos: '', pat: '', wazn: '', form: '', segs, feats: { ar: [], en: [] }, alts: [], marks: (own.match(/[\u064b-\u0652]/g) || []).length >= (bare(own).length - 1) * .6 };
+  const name = R.names.has(key);
+  return { root: name ? '' : key.replace(/ء/g, 'أ'), key: name ? '' : key, ...(name && { name: key }), x: 'book', exact: 1, in: books.map((x, i) => bits >> i & 1 ? i : -1).filter(i => i >= 0), diac: segs.map(s => s.t).join(''), lex: own.replace(/^(.[\u064b-\u0650]?)\u0651/, '$1'), gloss: '', pos: '', pat: '', wazn: '', form: '', segs, feats: { ar: [], en: [] }, alts: [], marks: (own.match(/[\u064b-\u0652]/g) || []).length >= (bare(own).length - 1) * .6 };
 }
 // A word with its harakat that neither the analysis nor the list has. It may stand so in a book, in the entries of the roots of the nearest words: then it is a word of that root. Else it is not found, and the near ones are offered
 async function printed(one, list) {
@@ -68,6 +69,7 @@ export async function search(q, at = 0) {
   if (!a) return m;
   m.word = a.asRoot ? a.root : a.diac; m.root = [...(a.root || '')]; m.letters = a.asRoot ? [...a.root].map((t, r) => ({ t, r, part: 'stem' })) : a.x === 'guess' ? [...a.diac].map(t => ({ t, r: m.root.indexOf(t), part: 'stem' })) : lettersOf(a);
   if (!m.key && a.lex && !a.asRoot) { const k = await articleOf(a, get); if (k && R.get(k)) { m.key = k; m.small = true; } }   // no root, and yet the books explain it: under this article
+  if (!m.key && a.name) { m.key = a.name; m.small = true; }                       // a foreign word or a name: its article, and no tree
   if (a.asRoot && !m.family.length) m.moved = (await get('data/s/moved.json').catch(() => ({})))[m.key];
   if (m.trees.length > 1) m.family = once(m.trees.flatMap(t => t.family));
   m.said = { word: a.listed || a.lex || '', keys: m.small || !m.key ? [m.key] : keysOf(a), from: m.small ? [] : Object.keys(a.more?.from || {}) };

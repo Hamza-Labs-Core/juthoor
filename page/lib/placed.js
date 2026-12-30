@@ -83,6 +83,8 @@ export async function look(M, R, q, load, at = 0) {
   if (at < 99) { list = await itself(one, list, load, raw, async w => (await read(w)).list); const x = list[at]; sure = !HARAKA.test(one) || !!list[0] && !list[0].asRoot && !none(list[0]) && close(one, list[0]) > 0; if (at > 0 && x && !x.roots && !none(x) && x.x !== 'book') { const l = like(x.lex, (await load(fileOf(x.lex)))[letters(x.lex)] || []), r = l.find(r => part(x, r) && r[1].split(' ').includes(x.key)) || l.find(r => r[1].split(' ').includes(x.key)) || l[0]; if (r) list = list.map((y, i) => i === at ? under(x, r) : y); } }
   // a verb and a noun that are spelled the same, each touched on its own fruit
   if (twin && kindOf(list[0] || {}) !== twin) { const i = list.findIndex(y => !none(y) && kindOf(y) === twin && close(one, y) > 1), r = i < 0 && ((await load(fileOf(one)))[letters(one)] || []).find(r => close(one, { diac: r[0] }) > 1); if (i > 0) list = [list[i], ...list.filter((_, k) => k !== i)]; else if (r) list = [under(null, r, twin), ...list]; }
+  // the analysis still gives a word that no list has the root that is none (زلزلت: ز ل ز ل): it stands under the root that the entries went to (build/roots.py)
+  const old = R.old || {}; list = list.map(y => !y.roots && y.key && !R.has(y.key) && old[y.key] && R.has(old[y.key]) ? { ...y, key: old[y.key], root: shown(old[y.key]), wazn: waznOf(y.lex, old[y.key], y.pos === 'verb'), pat: '', moved: 1 } : y);
   // the participles that the page itself makes from a verb of the analysis
   list = list.map(y => (y.x === 'deriv' && !y.wazn && y.key ? { ...y, wazn: waznOf(y.lex, y.key) } : y));
   return { one, list, sure };

@@ -2,6 +2,7 @@
 index.json   as before, for the API
 page.json    what the page needs at once: credits and books
 roots.txt    every root in order, a new line where a new file begins
+old.json     { old: { a root that was none: the root its entries went to }, names: [foreign words and names, which have entries and no root] }. The same two are in index.json, for the API
 h-NNN.json   for the roots of file NNN: the words of the root, then the start of each entry and its place in the book
 family.json  the words of roots that no book has an entry for
 e-NNN.json   the entries whole        n-NNN.json   the modern editors' notes, for the same roots"""
@@ -9,7 +10,7 @@ import json, os, sys, glob, re
 src, fam, dst = sys.argv[1:4]; CAP = int(sys.argv[4]) if len(sys.argv) > 4 else 48_000; START = 85
 os.makedirs(dst, exist_ok=True); [os.remove(f) for f in glob.glob(dst + '/*')]
 J = lambda p: json.load(open(p, encoding='utf-8')); D = lambda v: json.dumps(v, ensure_ascii=False, separators=(',', ':'))
-ix = J(src + '/index.json'); MARK = re.compile('[\u064b-\u065f\u0670]'); bare = lambda s: MARK.sub('', s)
+ix = J(src + '/index.json'); had = lambda n, o: J(f'{src}/{n}.json') if os.path.exists(f'{src}/{n}.json') else o; was = {'old': {r: l[0] for r, l in had('old', {}).items()}, 'names': had('names', [])}; MARK = re.compile('[\u064b-\u065f\u0670]'); bare = lambda s: MARK.sub('', s)
 rows, notes = {}, {}
 for f in sorted(glob.glob(src + '/e-*.json')):
     for r in J(f): rows.setdefault(r[0], []).append(r)
@@ -47,7 +48,7 @@ w = lambda n, ls: open(f'{dst}/{n}.json', 'w', encoding='utf-8').write('[\n' + '
 for i, f in enumerate(files):
     n = f'{i:03}'; w('e-' + n, [r for k in f for r in rows.get(k, [])]); w('h-' + n, [x for k in f for x in ([[k, 'words', family[k]]] if k in family else []) + [head(r) for r in rows.get(k, [])]]); t = [r for k in f for r in notes.get(k, [])]
     if t: w('n-' + n, t)
-ix['r'] = [[r, at[r], m] for r, _, m in ix['r']]; open(dst + '/index.json', 'w', encoding='utf-8').write(D(ix))
+ix['r'] = [[r, at[r], m] for r, _, m in ix['r']]; ix |= was; open(dst + '/old.json', 'w', encoding='utf-8').write(D(was)); open(dst + '/index.json', 'w', encoding='utf-8').write(D(ix))
 open(dst + '/page.json', 'w', encoding='utf-8').write(D({'about': {**ix['about'], 'said': True}, 'books': ix['books']}))
 open(dst + '/roots.txt', 'w', encoding='utf-8').write('\n'.join(' '.join(f) for f in files))
 rest = {k: v for k, v in family.items() if k not in at}; open(dst + '/family.json', 'w', encoding='utf-8').write(D(rest)); print(len(rest), 'roots with words only;', len(files), 'files of text')

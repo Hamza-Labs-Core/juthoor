@@ -31,10 +31,12 @@ export async function page(request, env, ctx) {
   if (about) ctx.waitUntil(cache.put(id, r.clone())); return r;
 }
 async function ofRoot(env, w) {
-  const key = rootKey(w.replace(/ /g, '')); if (!roots.has(key)) return null; const [rows, words] = await Promise.all([meanings(env, key), family(env, key)]);
+  const flat = w.replace(/ /g, ''), bare = flat.replace(/[أإآؤئ]/g, 'ء'), typed = rootKey(flat), key = roots.names.has(bare) ? bare : roots.has(typed) ? typed : roots.old[typed]; if (!roots.has(key)) return null; const [rows, words] = await Promise.all([meanings(env, key), family(env, key)]);
+  if (roots.names.has(key)) return { self: slug(key), of: slug(key), name: key, rows, words: [], listed: true };                 // a word with no root has the address of a word
   return { self: wsp(key), of: wsp(key), key, rows, words, listed: true };
 }
 async function ofWord(env, w) {
+  const name = dediac(w).replace(/[أإآؤئ]/g, 'ء'); if (roots.names.has(name)) return ofRoot(env, wsp(name));
   const { list: [a], sure } = await look(lexicon(env), roots, w, async f => (await asset(env, f)).json()); if (a && !sure && roots.has(a.key)) return { ...await ofRoot(env, wsp(a.key)), of: w, listed: false };      // no source has it with these harakat: the root of the nearest word, and not that word
   if (!a || a.x === 'guess') return { of: w, rows: [], words: [], listed: false };
   if (a.asRoot) return { ...await ofRoot(env, wsp(a.key)), of: w, listed: false };

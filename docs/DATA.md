@@ -51,6 +51,12 @@ A page turn inside a paragraph is written `⟦volume:page⟧`. A line of notes i
 - **Place of the entry:** its place among the entries of that root and book, from 0.
 - **Paragraph and place in it:** where the number belongs, as a JavaScript string index into that paragraph. `[0, 0]` can also mean that the number stands on the heading.
 
+## The roots of the entries
+The source files name an entry by its heading, and a heading is not always a root: it can be a whole word (ريهقان), a misprint, or missing, so that a chapter stands under the root before it. `texts/roots.tsv` says for each such entry, or part of one, which root the books give it and why. It came from an audit of all 12,558 roots and leaves 11,857, and 63 words without a root, like names of places. `build/roots.py` applies it while the site is built and stops if a letter is lost.
+- A root that is gone keeps its address: `old` in `s/index.json` says which root it leads to.
+- `added.jsonl` in the private data holds 2,665 entries of العين, تهذيب, القاموس and المجمل that the first cut of the books had lost. Without that file the site is built without them.
+- The places in `texts/roots.tsv` count the entries as `importers` cut them today. If the books are cut again, make the table again.
+
 ## Words and roots
 
 A word is stored once, and the link between a word and a root is a row of its own, one word to many roots. `build/word_roots.py` makes that table (`words`, `roots`, `word_roots`) while the site is built, and cuts the trees' lists and `w/` from it. Each row of `word_roots` has the book, the volume, the page, the place in the entry, and how the book is behind it:
@@ -66,7 +72,7 @@ A second root needs the books' own words. That an entry of ours holds the word i
 
 - `texts/rootless.json`: the particles, which have no root and hang on no tree, and the words that look like them and that the books explain by a root, such as لبيك on ل ب ب.
 - `texts/two-roots.json`: the words that the books give two roots or more, with the places where they say so. It holds places and names and none of the books' words.
-  - A word's own letters go first: مؤتخذ has a hamza, so it is of أ خ ذ alone, though its verb اتخذ has two roots. A word gets no root from its family.
+  - A word's own letters go first: مؤتخذ has a hamza, so it is of أ خ ذ alone, though its verb اتخذ has two roots. A word that is made from a two-root word carries both roots too (مُتَّخَذ from اتّخذ), unless a book says otherwise.
   - `apart` names the words that are only spelled the same: ملك the angel has two roots, and ملك he owned is another word. `drop` names roots whose entries only have these letters by chance.
 - `texts/settled.tsv`: the words that our lists had under more than one root, read one by one: the root of each, or that they are two different words spelled the same.
 

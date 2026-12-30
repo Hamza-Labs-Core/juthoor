@@ -1,6 +1,6 @@
 // The site maps: every root, and every word that stands on a root's tree. usage: node build/sitemap.mjs SITE_FOLDER
 import fs from 'node:fs'; import { pathOf, slug } from '../page/lib/names.js'; const dir = process.argv[2], SITE = 'https://juthoor.hamzalabs.dev', bare = s => s.replace(/[\u064b-\u065f\u0670]/g, ''), day = new Date().toISOString().slice(0, 10);
-const roots = fs.readFileSync(dir + '/data/s/roots.txt', 'utf8').split(/\s+/).filter(Boolean), own = new Set(roots.map(slug)), words = new Set();
+const names = new Set(JSON.parse(fs.readFileSync(dir + '/data/s/old.json', 'utf8')).names), roots = fs.readFileSync(dir + '/data/s/roots.txt', 'utf8').split(/\s+/).filter(k => k && !names.has(k)), own = new Set(roots.map(slug)), words = new Set();
 for (const f of fs.readdirSync(dir + '/data/s')) if (/^h-\d+\.json$/.test(f)) for (const r of JSON.parse(fs.readFileSync(`${dir}/data/s/${f}`, 'utf8'))) if (r[1] === 'words') for (const [w, , , en, , sure] of r[2]) { if (sure === 3 && !en) continue;      // a word that only a book has: its page would say less than the root's
     const b = bare(w); if (b.length > 1 && !own.has(b) && /^[\u0621-\u064a]+$/.test(b)) words.add(b); }
 const file = (name, list) => { if (list.length > 50000) throw Error('too many for one site map: ' + name); fs.writeFileSync(`${dir}/${name}`, `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${list.map(u => `<url><loc>${SITE}${encodeURI(u)}</loc></url>`).join('\n')}\n</urlset>\n`); };

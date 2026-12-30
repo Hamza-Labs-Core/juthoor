@@ -8,11 +8,13 @@ hidden=$(node -p "JSON.parse(require('fs').readFileSync('site.json','utf8')).hid
 rm -rf page/data/s page/data/said page/data/found page/data/forest page/data/check page/data/w
 python3 build/mend.py "$from/relations" "$from/text" "$tmp/mended"         # spaces that Shamela's copy of a book lost, and letters it added
 python3 build/run_on.py "$tmp/mended/relations" "$tmp/mended/text" "$tmp/own"         # entries that ran on into the next one go back to their own root
-python3 build/site_text.py "$tmp/own/text" "$tmp/text"            # the settings: hidden books, notes, contact
-TEXT="$tmp/text" sh pipelines/words/run.sh "$from" "$tmp/words" > "$tmp/words.log" 2>&1 & words=$!                       # the words that the books explain, root by root
+[ -f "$from/added.jsonl" ] || export ADDED=0         # without the entries that were lost, a few words of the lists have no place
+python3 build/roots.py "$tmp/own/relations" "$tmp/own/text" "$from/family" "$tmp/rooted" "$from/added.jsonl"         # every entry under the root that the books give it, and the entries that were lost
+python3 build/site_text.py "$tmp/rooted/text" "$tmp/text"            # the settings: hidden books, notes, contact
+FAMILY="$tmp/rooted/family" TEXT="$tmp/text" sh pipelines/words/run.sh "$from" "$tmp/words" > "$tmp/words.log" 2>&1 & words=$!                       # the words that the books explain, root by root
 python3 build/check_split.py "$from/check" page/data/check "$tmp/mended/stuck.txt"
-python3 build/poets.py "$tmp/own/relations" "$tmp/text" "$tmp/named" "$hidden"      # the poet of each line, from the words around it, the notes, and the other places where it is quoted
-python3 pipelines/relations/whole.py "$tmp/named" "$tmp/own/text" "$tmp/whole" "$hidden"      # each meaning as one whole passage of its book
+python3 build/poets.py "$tmp/rooted/relations" "$tmp/text" "$tmp/named" "$hidden"      # the poet of each line, from the words around it, the notes, and the other places where it is quoted
+python3 pipelines/relations/whole.py "$tmp/named" "$tmp/rooted/text" "$tmp/whole" "$hidden"      # each meaning as one whole passage of its book
 node --max-old-space-size=5000 build/said.mjs "$tmp/whole" "$from/spoken" page/data/said "$hidden"
 wait $words || { tail -20 "$tmp/words.log"; exit 1; }; grep -v '^\[' "$tmp/words.log"
 python3 pipelines/words/strays.py "$tmp/words/site/family"

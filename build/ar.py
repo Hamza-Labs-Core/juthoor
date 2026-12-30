@@ -30,7 +30,10 @@ def key(s, inv=None):
 
     Hamza carriers fold to ء. A final و/ي/ى/ا folds to ي, because the books
     file final-weak roots together. Two letters mean a doubled root. A middle
-    alif is resolved against the inventory `inv` when one is given.
+    alif is resolved against the inventory `inv` when one is given. When no root
+    of the inventory has و or ي there, the alif stays, and nothing is invented:
+    ريهقان is a word, and ر ي ه ق و ن is no root. tests/roots.mjs lets no such
+    key onto the site unless texts/roots.tsv marks it as a word without a root.
     """
     r = letters(s)
     if len(r) < 2:
@@ -48,7 +51,7 @@ def key(s, inv=None):
     if 'ا' in r[1:-1] or 'ى' in r[1:-1]:
         i = next(i for i, c in enumerate(r) if i and c in 'اى')
         opts = [r[:i] + c + r[i + 1:] for c in 'وي']
-        r = next((o for o in opts if inv and o in inv), opts[0])
+        r = next((o for o in opts if inv and o in inv), r if inv else opts[0])
     return r
 
 

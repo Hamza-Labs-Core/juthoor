@@ -18,6 +18,8 @@ if os.path.realpath(src) == os.path.realpath(dst): sys.exit('TEXT_DIR and the si
 gone = {i for i, b in enumerate(ids) if b in hide}; keep = ~sum(1 << i for i in gone)
 os.makedirs(dst, exist_ok=True)
 for f in glob.glob(dst + '/*.json'): os.remove(f)
+for f in ('old.json', 'names.json'):                             # the roots that are gone, and the words with no root: build/roots.py
+    if os.path.exists(f'{src}/{f}'): open(f'{dst}/{f}', 'w', encoding='utf-8').write(open(f'{src}/{f}', encoding='utf-8').read())
 n, count = 0, [0] * len(ids)
 for f in sorted(glob.glob(src + '/e-*.json')):
     ls = [l.rstrip(',\n') for l in open(f, encoding='utf-8') if l.startswith('["')]

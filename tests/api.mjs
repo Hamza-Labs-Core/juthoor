@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import worker, { callerOf } from '../worker/index.js';
 import { morph } from './node.mjs'; import { keysOf } from '../page/lookup.js'; import { look as search } from '../page/lib/placed.js';
-const root = new URL('../', import.meta.url), read = f => fs.readFileSync(new URL(f, root), 'utf8'), index = JSON.parse(read('page/data/s/index.json')), at = new Map(index.r.map(r => [r[0], r]));
+const root = new URL('../', import.meta.url), read = f => fs.readFileSync(new URL(f, root), 'utf8'), index = JSON.parse(read('page/data/s/index.json')), at = Object.assign(new Map(index.r.map(r => [r[0], r])), { old: index.old });
 let bad = 0; const ok = (n, c, x = '') => { if (!c) bad++; console.log(c ? 'ok  ' : 'FAIL', n, x); };
 let left = Infinity; const env = { ASSETS: { fetch: async u => new Response(read('page' + decodeURIComponent(new URL(u).pathname))) }, CALLER: { limit: async () => ({ success: left-- > 0 }) } };
 const call = (p, o) => worker.fetch(new Request('https://x.test' + p, o), env), get = async p => (await call(p)).json(), look = (q, more = '') => get(`/api/lookup?q=${encodeURIComponent(q)}${more}`);

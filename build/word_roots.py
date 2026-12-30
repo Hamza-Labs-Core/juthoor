@@ -23,7 +23,9 @@ count_ = collections.Counter(); fam = {k: v for f in sorted(glob.glob(FAM + '/f-
 # particles, which have no root and hang on no tree; and the words like لبيك that never change and that the books explain by a root
 LESS = J(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'texts', 'rootless.json')); off_ = collections.defaultdict(set); fixed = {said(w): r for w, r in LESS['rooted']}
 two_ways = lambda w: {said(w), said(re.sub('\u0651([\u064b-\u0650])', '\\1\u0651', w)), said(re.sub('([\u064b-\u0650])\u0651', '\u0651\\1', w))}
-for w, r in LESS['tools']: off_[r] |= two_ways(w)
+GONE = J(TEXT + '/old.json') if os.path.exists(TEXT + '/old.json') else {}                # a root that build/roots.py took away: its particles may stand on any root that its text went to
+for w, r in LESS['tools']:
+    for k in [r, *GONE.get(r, [])]: off_[k] |= two_ways(w)
 for r, ws in off_.items():
     if r in fam: n_ = len(fam[r]); fam[r] = [w for w in fam[r] if w[1] == 'v' or w[3] or said(w[0]) not in ws]; count_['particles taken off a tree'] += n_ - len(fam[r])
 def telling(w, r):                               # the books that have this very word among the words of this root
@@ -78,7 +80,7 @@ TWO_ = J(TWO); two, apart, drop = TWO_['words'], TWO_['apart'], TWO_['drop']; tr
 if os.environ.get('TWO_TREES') == 'all': trees = 'all'                          # to try the page before the switch   # two_trees: "all", or the words that may show a tree for each root
 count = collections.Counter()
 odd = [w for w in two if w not in lists]                                      # a word of ours that the lists no longer have: a sign that the data moved
-if len(odd) > 5: sys.exit(f'{len(odd)} words of texts/two-roots.json are not in the lists: {odd[:5]}')
+if len(odd) > (40 if os.environ.get('ADDED') == '0' else 5): sys.exit(f'{len(odd)} words of texts/two-roots.json are not in the lists: {odd[:5]}')
 places = collections.defaultdict(list); src = sqlite3.connect(DB)
 for root, w, b, v, p, n, j, f, t, ex in src.execute('select w.root,w.word,p.book,p.volume,p.page,p.entry,p.paragraph,p.start,p.stop,p.explains from words w join places p on p.word=w.id where w.sure=3 order by p.explains desc,p.book,p.entry,p.paragraph'): places[said(w), root].append((b, v, p, n, max(j, 0), f, t, ex))
 text = {}
@@ -123,7 +125,9 @@ for k, by in lists.items():
         if any(pos for _, pos in other): part[k, 0] = 'n'
         continue
     if len(by) == 1: words.append((k, 0, 1, list(by), [], by, None)); count['one root'] += 1; continue
-    groups, even = settled.get(k, (None, False)); have = groups is not None and {r for g, f in groups for r in [g, *f]} <= set(by) | {g for g, _ in groups}
+    groups, even = settled.get(k, (None, False)); have = groups is not None and (not groups or any(r in by for g, f in groups for r in [g, *f]))
+    if have and groups:                                                        # an entry that has since come here under another root says more of the word, and it settles nothing
+        late = [r for r in by if r not in {x for g, f in groups for x in [g, *f]}]; groups = [(g, [*f, *(late if n == 0 else [])]) for n, (g, f) in enumerate(groups)]
     if not have:                                                              # not read yet: the root under which most books explain it
         o = sorted(by, key=lambda r: (-len({p[0] for p in places[k, r] if p[7] >= 2}), -max(bits(w[6] if len(w) > 6 else 0) for w in by[r]))); groups = [(o[0], o[1:])]; count['settled by number of books, not read'] += 1
     if even: words.append((k, 0, 1, [groups[0][0], *groups[0][1]], [], by, None)); count['even, under both'] += 1; continue
