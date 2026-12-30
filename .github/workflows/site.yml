@@ -90,6 +90,7 @@ jobs:
           node tests/roots.mjs
           node tests/fits.mjs 320
           node tests/fits.mjs 390 1.7
+          node tests/fits.mjs 390 2.3
           node tests/fits.mjs 1440 1.7
           node tests/first.mjs
           node tests/first.mjs silent
