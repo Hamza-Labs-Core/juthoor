@@ -79,7 +79,7 @@ export async function meanings() {
 
 /* what the sources say of the word itself: called wrong, weak, borrowed, or the better of two. Each with its book and place; where they differ, all of them. A mistake here is easy to report */
 export async function judged(report) {
-  await X.model.talking; const F = X.model.fusha, S = X.model.guess ? null : X.model.stand, st = S?.says || []; if (!F && (!S || !(st.length || S.src.length || S.made || S.is === 'differ'))) return null; const more = await Stand.sources(X.get), name = b => (typeof b === 'number' ? X.books[b].title : more[b]?.title || b), box = el('section', 'judged'); box.id = 'judged'; box.append(el('h4', '', 'ما قيل في الكلمة نفسها'));
+  await X.model.talking; const F = Stand.aside(X.model) ? null : X.model.fusha, S = X.model.guess ? null : X.model.stand, st = S?.says || []; if (!F && (!S || !(st.length || S.src.length || S.made || S.is === 'differ'))) return null; const more = await Stand.sources(X.get), name = b => (typeof b === 'number' ? X.books[b].title : more[b]?.title || b), box = el('section', 'judged'); box.id = 'judged'; box.append(el('h4', '', 'ما قيل في الكلمة نفسها'));
   const line = s => { const q = Stand.sentence(s, name), li = el('li'), via = (s.via || '').split(' / ').filter(v => v.length > 3).join('، '); q.says.forEach((t, i) => li.append(i === 1 ? (/[\u0621-\u064a] [\u0621-\u064a]/.test(t) ? t : X.link(t)) : t)); if (q.one) li.append(el('i', '', `، ${q.one}`)); li.append('.', el('small', '', `${q.by}${via ? `، عن ${via}` : ''}`)); return li; };
   if (F) box.append(...fusha(F, more));
   const rank = { accepted: 0, wrong: 1, spelling: 1, weak: 2, better: 3 }, l = [...st].sort((a, b) => (a.one || 0) - (b.one || 0) || (rank[a.is] ?? 4) - (rank[b.is] ?? 4)); if (l.length) box.append(some(l, line, 3, 'judged'));
@@ -181,7 +181,7 @@ export async function sections(tab) {
 const EN = () => document.documentElement.dataset.en === '1';
 const LANG = { ber: 'الأمازيغية', fr: 'الفرنسية', en: 'الإنجليزية', it: 'الإيطالية', tr: 'التركية', fa: 'الفارسية', es: 'الإسبانية', gr: 'اليونانية', he: 'العبرية', ota: 'التركية العثمانية', cop: 'القبطية', arc: 'الآرامية' }, FM = { pl: 'الجمع', f: 'المؤنث', pres: 'المضارع', du: 'المثنى' };
 const ltr = (t, c = '', l = 'en') => { const s = el('span', c, t); s.lang = l; s.dir = 'ltr'; return s; };
-export async function spoken() {
+export async function spoken(report) {
   const info = await Said.spokenInfo(), P = info.places, up = p => { const l = []; while ((p = P[p]?.[2])) l.push(p); return l; };
   // as exact as the source is: a region steps back when one of its countries is named, a town when its country is
   const where = at => at.filter(p => !(/^(LEV|GULF)/.test(p) ? at.some(q => q !== p && up(q).includes(p)) : up(p).some(q => at.includes(q) && !/^(LEV|GULF)/.test(q)))).map(p => P[p][0]);
@@ -197,7 +197,8 @@ export async function spoken() {
     const tog = (t, b) => { const n = X.btn(t, 'jump', () => { b.hidden = !b.hidden; n.ariaExpanded = String(!b.hidden); }); n.ariaExpanded = 'false'; foot.append(n); }; if (box.firstChild) tog(c.ex?.length ? 'أمثلة وتفصيل' : 'تفصيل', box); li.append(foot, box); if (veil.length) { const v = el('div', 'extra'); v.hidden = true; for (const m of veil) { const p = el('p', 'sense'); p.append(el('small', '', where(m.at).join('، ')), ' ', m.l === 'ar' ? m.t : ltr(m.t, '', m.l || 'en')); v.append(p); } tog('معنى قد يسيء', v); li.append(v); } return li;
   };
   const fine = cards.filter(c => !c.c), asked = cards.slice(0, own).filter(c => !c.c), rest = l => l.filter(c => !asked.includes(c)), kinds = [['ask', `«${X.model.one}»`, asked, 8], ['new', 'كلمات عامية', rest(fine.filter(c => c.pos !== 'phrase' && c.fs !== 2)), 8], ['phrase', 'عبارات', rest(fine.filter(c => c.pos === 'phrase')), 8], ['same', 'كالفصحى', rest(fine.filter(c => c.pos !== 'phrase' && c.fs === 2)), 8], ['rude', 'ألفاظ قد تسيء', cards.filter(c => c.c), 8]];
-  const box = parts('ammiya', kinds.map(([id, title, l, n]) => ({ id, title, n: l.length, make: () => some(l, item, n, 'a' + id) }))); if (!cards.length) box.append(note('لا كلمات عامية هنا بعد.')); box.append(note('كلام الناس اليوم، من معاجم مفتوحة لا من الكتب القديمة. أكثر المعاني بالإنجليزية كما في مصادرها. المصادر ورخصها في أسفل الصفحة.')); return box;
+  const box = parts('ammiya', kinds.map(([id, title, l, n]) => ({ id, title, n: l.length, make: () => some(l, item, n, 'a' + id) }))); if (!cards.length) box.append(note('لا كلمات عامية هنا بعد.')); box.append(note('كلام الناس اليوم، من معاجم مفتوحة لا من الكتب القديمة. أكثر المعاني بالإنجليزية كما في مصادرها. المصادر ورخصها في أسفل الصفحة.'));
+  await X.model.talking; if (Stand.aside(X.model)) { const s = el('section', 'judged'); s.id = 'asides'; s.append(el('h4', '', `«${bare(X.model.one)}» العامية بالفصحى`), ...fusha(X.model.fusha, await Stand.sources(X.get)), report('أهذا في غير موضعه؟ أبلغ عنه')); const d = el('div'); d.append(s, box); d.open = box.open; d.reach = box.reach; return d; } return box;
 }
 
 /* how it came to look as it does, by the rules of صرف, one step at a time */
