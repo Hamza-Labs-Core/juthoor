@@ -60,6 +60,8 @@ jobs:
       - name: Test the page, the API, the settings and the rate limit
         if: steps.data.outputs.here == 'yes'
         run: |
+          # Each stands on its own, so four run at a time. A test prints when it is through, and one that fails fails the step
+          mkdir -p /tmp/tests; xargs -P 4 -d '\n' -I{} bash -c 'o=/tmp/tests/$(echo "$1" | tr -c "a-zA-Z0-9\n" _); if timeout 400 $1 > "$o" 2>&1; then r=0; else r=1; fi; echo "== $1"; cat "$o"; exit $r' _ {} <<'TESTS'
           node tests/page_dom.mjs
           node tests/page_dom.mjs 390
           node tests/address.mjs
@@ -82,6 +84,7 @@ jobs:
           node tests/voice.mjs
           node tests/voice_page.mjs
           node tests/lands_page.mjs
+          TESTS
 
       # Nothing goes public until "open" in site.json is true and every piece is there. Until then main stays green and says what is missing.
       - name: Check that the site is ready to publish
