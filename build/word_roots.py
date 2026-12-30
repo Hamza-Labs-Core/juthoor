@@ -70,8 +70,9 @@ for r, ws in FRUIT['words'].items():
         b_ = telling(w, r) or of_books(r)
         if said(w) in elsewhere: also_[said(w)][r] = b_
         else: fam.setdefault(r, []).append([w, k, '', '', 0, 3, b_]); count_['words read by hand from an article'] += 1
+common_ = {said(w) for ws in FRUIT['more'].values() for w, _, *c in ws if c}                                  # a word that the modern list knows only as a name
 for r, ws in FRUIT['more'].items():
-    for w, k in ws:
+    for w, k, *_ in ws:
         if r in file_of and not any(said(x[0]) == said(w) for x in fam.get(r, [])): fam.setdefault(r, []).append([w, k, '', '', 0, 3, telling(w, r)]); count_['doubtful words brought back by hand'] += 1
         for q in fam: fam[q] = [x for x in fam[q] if q == r or said(x[0]) != said(w) or len(x) > 6 and x[6]]        # and no longer under the root that the modern list made
 # A word of the modern list that a book has too, printed with the same harakat, under the same root: the word list left it out as doubtful, and here two sources agree
@@ -200,6 +201,7 @@ for i, (k, nth, same, rs, frm, by, claims) in enumerate(words):
     if not nth: at_ |= also_.get(k, {})
     if sum(1 for v in at_.values() if v) > 1: more['at'] = {r: f'{v:x}' for r, v in at_.items() if v}
     if part.get((k, nth)): more['pos'] = part[k, nth]
+    if k in common_: more['common'] = 1
     if fixed.get(k) == rs[0]: more['whole'] = 1                                          # whoever writes these letters means this word: سعديك, and not سَعْدِيّ with a pronoun
     c1 = letters(name); off = claims and trees != 'all' and c1 not in trees
     if off: more.pop('two', None)
