@@ -249,11 +249,10 @@ export async function credits() { const i = await Said.spokenInfo(), ul = el('ul
 
 /* why a word has more than one root: under each root what the books say, in their own words, those that give the origin before those that only list the word there */
 export function roots() {
-  const m = X.model, two = m.a.more?.two || {}, d = el('div'); d.append(note('اختلفت المعاجم في أصل هذه الكلمة، فهي هنا كلمة واحدة على شجرتين. وهذا كلامها نفسه.'));
-  if (m.trees.length > 2) d.firstChild.textContent = 'اختلفت المعاجم في أصل هذه الكلمة، فهي هنا كلمة واحدة على ثلاث شجرات. وهذا كلامها نفسه.';
+  const m = X.model, two = m.a.more?.two || {}, d = el('div'); d.append(note('اختلفت المعاجم في أصل هذه الكلمة، فهي هنا كلمة واحدة بين أشجارها. وهذا كلامها نفسه.'));
   for (const t of m.trees) {
     const l = (two[t.key] || []).slice().sort((a, b) => b[8] - a[8] || a[0] - b[0]), h = el('h3'), ul = el('ul', 'finds'); h.append(X.link(wsp(t.root), 'to')); d.append(h);
-    if (!l.length) { d.append(note('ترد في مادته، ولا كتاب ينص على الأصل.')); continue; }
+    if (!l.length) { const by = h => { const n = parseInt(h || '0', 16); return X.books.map((b, i) => (Math.floor(n / 2 ** i) % 2 ? b.title : '')).filter(Boolean).join('، '); }, own = by(m.a.more?.at?.[t.key]), kin = by(m.a.more?.sister?.[t.key]); d.append(note(own ? `ترد في مادته في ${own}، ولا كتاب ينص على الأصل.` : kin ? `لم أجد هذه الكلمة نفسها في مادته، وإنما ترد فيها أخواتها في ${kin}.` : 'لم أجد كتابا يذكرها في مادته.')); continue; }
     if (l[0][8] < 0) { d.append(note('لم أجد كتابا ينص على هذا الأصل، وإنما ترد الكلمة في مادته في هذه الكتب:'), srcs([...new Set(l.map(c => c[0]))], b => go(l.find(c => c[0] === b)), b => { const c = l.find(c => c[0] === b); return cite({ vol: c[1], page: c[2] }); })); continue; }
     for (const c of l) { const [b, v, p, , , , , , how, who, text] = c, li = el('li', 'rel'); li.append(el('p', 'quote', `«${text}»`)); const f = srcs([b], () => go(c), () => cite({ vol: v, page: p })); f.append(el('span', '', [cite({ vol: X.books[b].id === 'qamus' || v === 1 && /^(mufradat|mukhtar|mujmal)$/.test(X.books[b].id) ? 0 : v, page: p }), who && (who === 'بعضهم' ? 'قول بعضهم' : `القائل: ${who}`), !how && 'عن موضعها في الترتيب'].filter(Boolean).join('، '))); li.append(f); ul.append(li); }
     d.append(ul);

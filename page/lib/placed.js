@@ -28,10 +28,13 @@ const kindsOf = r => (r[3]?.pos ? [r[3].pos] : r[2].endsWith('w') ? (r[3]?.first
 function reading(row, kind, a) {
   const k = row[2].endsWith('w') || kind === 'v' ? kind : row[2].at(-1), keys = rootsOf(row), verb = kind === 'v', own = a && keys.includes(a.key);
   const base = a && (kindOf(a) === 'v') === verb && !(row[3]?.whole) ? { ...a, segs: a.segs.map(s => ({ ...s })) } : { x: 'book', exact: 1, diac: row[0].replace(/^ٱ/, 'ا'), gloss: a && row[3]?.whole ? a.gloss : '', pos: '', kind: verb ? 'v' : 'n', type: KIND[k] || null, pat: '', form: '', segs: [{ k: 'stem', t: row[0].replace(/^ٱ/, 'ا'), ar: '' }], feats: { ar: k === 'l' ? ['جمع'] : [], en: k === 'l' ? ['plural'] : [] }, alts: [], marks: true };
-  delete base.also; const stem = a?.segs?.find(s => s.k === 'stem')?.t || '', broken = own && (verb || !alike(stem, row[0])), wazn = (broken && base.wazn) || waznOf(row[0].replace(/ًا$/, ''), keys[0], verb) || (own && base.wazn) || '';      // كُتُب is of the وزن فُعُل, and not of that of كِتَاب
+  delete base.also; const stem = a?.segs?.find(s => s.k === 'stem')?.t || '', broken = own && (verb || !alike(stem, row[0])), fits = own && (verb || a.key === keys[0]), wazn = (broken && fits && base.wazn) || waznOf(row[0].replace(/ًا$/, ''), keys[0], verb) || (fits && base.wazn) || '';      // كُتُب is of the وزن فُعُل, and not of that of كِتَاب
   if (row[3]?.common) for (const s of base.segs) if (s.k === 'stem' && s.ar === 'علم') Object.assign(s, { ar: 'اسم', en: 'noun' });
   return Object.assign(base, { lex: alike(base.lex || '', row[0]) ? base.lex : row[0], wazn, pat: own ? base.pat : '', in: [...parseInt(row[2], 16).toString(2)].reverse().flatMap((b, i) => (b === '1' ? [i] : [])), key: keys[0], root: own && a.key === keys[0] ? a.root : shown(keys[0]), roots: keys, more: row[3] || {}, listed: row[0], ...(a && !own && { moved: 1 }), ...(row[3]?.common && { type: KIND.n, pos: 'noun' }), ...(!parseInt(row[2], 16) && { out: 1 }) });
 }
+
+// a word of several roots, seen from another of them: كَوْكَب is فَوْعَل of ك ك ب, and فَعْلَل of ك و ك ب. A verb keeps its form
+export const seenFrom = (a, key) => (key === a.key ? a : { ...a, key, root: shown(key), wazn: waznOf((a.listed || a.lex).replace(/ًا$/, ''), key, kindOf(a) === 'v') || (kindOf(a) === 'v' ? a.wazn : ''), pat: '' });
 
 /* ---- a word that no dictionary here has ---- */
 // Made by the rules of Arabic from a word of the list (متراضية from تراضى), or a name or a borrowed word that is seen elsewhere (build/rule.py: data/r/NNN.json). Asked for only when nothing else knows the word. It hangs on no tree

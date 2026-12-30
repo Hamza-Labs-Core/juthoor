@@ -2,7 +2,7 @@
   "open": true,
   "contact": "contact@hamzalabs.dev",
   "hidden_books": [],
-  "two_trees": ["اتخذ", "اتخاذ", "تخذ"],
+  "two_trees": "all",
   "notes": {"show": true, "hidden_books": []},
   "voice": {"on": true, "maker": "silma", "model": "silma-tts-v2-msa", "voice": "abdulaziz", "version": 1, "at_once": 2, "renews": 30, "month_characters": 95000, "month_sounds": 12000, "total_sounds": 1000000, "ahead_sounds": 0, "megabytes": 900, "say": {}, "leave": [],
     "before": {"maker": "hamsa", "model": "jobs", "voice": "Idrees", "version": 1, "say": {"مِرْبَع": "مِرْبَع."}},
