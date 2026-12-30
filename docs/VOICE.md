@@ -23,7 +23,7 @@ The key is the secret `HAMSA_API_KEY` in GitHub. The workflow hands it to Cloudf
 
 ## Silma, the voice to come
 
-On 30 December 2026 Juthoor's owner asked for Silma in place of Hamsa and picked Abdulaziz by ear. Its key is the secret `SILMA_API_KEY`. **Nothing changes yet:** its terms give the free characters for evaluation (8.7), so he reads here only once a plan is paid for, which is the owner's to do. Then the switch is this block in `site.json`, which stands ready on the branch `silma`:
+On 30 December 2026 Juthoor's owner asked for Silma in place of Hamsa and picked Abdulaziz by ear. Its key is the secret `SILMA_API_KEY`. Its terms give the free characters for evaluation (8.7), so he reads here only with a paid plan, which is the owner's to buy. The switch is this block in `site.json`. Set `renews` to the day on which the plan began:
 
 ```json
 "voice": {"on": true, "maker": "silma", "model": "silma-tts-v2-msa", "voice": "abdulaziz", "version": 1, "at_once": 2, "renews": 1, "month_characters": 95000, "month_sounds": 12000, "total_sounds": 1000000, "ahead_sounds": 0, "megabytes": 900, "say": {}, "leave": [],
@@ -39,7 +39,7 @@ On 30 December 2026 Juthoor's owner asked for Silma in place of Hamsa and picked
 - **All the words once:** the 120,684 words and 10,024 syllables of the first list are 928,000 characters, one month at $50. The 332,571 real words of the newer list would be about 2.4 million. Count about a tenth more for words said wrong and asked for again.
 - **What it cuts:** Silma sometimes ends a file before the word is over. In the first trial the م of الضَّيْثَم was swallowed in nine voices of ten, and كُتِب stopped in Abdulaziz's last vowel. The files came so from Silma: only quiet was taken off here. `cut` in `heard.js` finds such a sound, and the word is asked for again like one with a wrong haraka.
 - **Countries:** Silma has only a Saudi model, `silma-tts-v2-ksa`. For it, write `"ksa": {"maker": "silma", "model": "silma-tts-v2-ksa", "voice": "NAME"}` in `lands.voices`. The others stay with Hamsa (`lands.maker`).
-- The same seed gives the same sound, so a word asked for again is asked for with another seed. Each word is given with a comma after it, one letter more a word. With it far fewer words are cut.
+- The same seed gives the same sound, so a word asked for again is asked for with another seed. Each word is given with a comma after it, one letter more a word. With it far fewer words are cut. Of thirteen hard words, among them كُتِب, كَرِيم, الدِّين and قَلَم, which it had cut before, none was. After those the free plan answered 429, too many in a row. The site then asks nothing for a minute.
 
 ## Loudness
 
