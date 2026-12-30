@@ -12,4 +12,6 @@ const model = async w => { await go(w); return { say: text('#say'), chips: all('
 for (const [w, root] of [['لبيك', 'ل ب ب'], ['سعديك', 'س ع د'], ['حنانيك', 'ح ن ن'], ['دواليك', 'د و ل'], ['أيضا', 'أ ي ض'], ['بينما', 'ب ي ن']]) { const m = await model(w); ok(`${w} stands on ${root}`, m.tree === root && m.say.includes(root) && !/لا جذر لها/.test(m.say), m.tree + ' ' + m.chips.join(' ')); }
 const l2 = await model('لبيك'); ok('  and is one reading, not two that differ in the ending', l2.chips.filter(c => c.replace(/[\u064b-\u0650]$/, '') === 'لَبَّيْك').length === 1, l2.chips.join(' '));
 for (const w of ['إلى', 'من', 'ما', 'لا', 'هل']) { const m = await model(w); ok(`${w} has no root`, /لا جذر لها/.test(m.say), m.say.slice(0, 40)); }
+for (const [w, d] of [['غدقا', 'غَدَقًا'], ['ذهبا', 'ذَهَب'], ['برد', 'بَرْدٌ'], ['كبد', 'كَبِدٌ'], ['وله', 'وَلَهُ']]) { await go(w); ok(`${w} opens as ${d}`, text('#word').normalize('NFC').replace(/[^\u0621-\u0652]/g, '').startsWith(d.normalize('NFC').replace(/\u064c$/, '')), text('#word')); }
+await go('شرب'); ok('شَرِبَ is of the measure فَعِل', /على وزن فَعِل/.test(text('#say')), text('#say').slice(0, 60));
 console.log(bad ? bad + ' failed' : 'all checks pass'); process.exit(bad ? 1 : 0);

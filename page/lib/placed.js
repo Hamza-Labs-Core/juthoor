@@ -4,7 +4,7 @@ import { fits, aim } from './kin.js';
 import { sounds } from './names.js';
 import { readings } from '../lookup.js';
 import { which } from './which.js';
-import { rootless } from './small.js';
+import { isTool, rootless } from './small.js';
 export const SHARDS = 256, MARKS = /[\u064b-\u065f\u0670]/g;
 export const letters = w => w.replace(MARKS, '').replace(/[أإآٱ]/g, 'ا').replace(/ى$/, 'ا').replace(/ى/g, 'ي').replace(/^ا[ءئويت]ت(?=..)/, 'ات');
 export const shardOf = c => { let h = 0; for (const x of c) h = (h * 31 + x.codePointAt()) >>> 0; return h % SHARDS; };
@@ -40,6 +40,13 @@ export async function place(one, list, load, at = 0, again = null) {
   }
   // a verb and a noun that are spelled the same: first the one that the books and the Quran have most (build/first.mjs), unless the reader wrote the ending
   const f = hit[0]?.[3]?.first, x = list[0], kind = y => (y.pos === 'verb' ? 'v' : 'n'); if (f && x && kind(x) !== f && !/[\u064b-\u0650]\u0651?$/.test(one.normalize('NFC'))) { const i = list.findIndex(y => !none(y) && kind(y) === f && y.key === x.key && sounds(y.lex) === sounds(x.lex) && which(y.diac, y.lex) === 2); if (i > 0) list = [list[i], ...list.filter((_, k) => k !== i)]; }
+  // a word that most of the books explain, before a letter joined to another word: برد is بَرْد, and not بِـ and رَدّ
+  let whole = null; if (!marked && !own && !tool && list[0]?.segs?.[0]?.k === 'pre' && !isTool(list[0].pos)) {
+    const many = r => parseInt(r[2], 16).toString(2).replace(/0/g, '').length, bare = r => list.find(y => !none(y) && y.segs[0]?.k !== 'pre' && letters(y.diac) === letters(y.lex) && which(y.lex.replace(/^(.)\u0651/, '$1'), r[0]) === 2 && part(y, r)), worth = r => many(r) + (bare(r) ? 3 : 0) + (/[\u064b-\u0652]/.test(r[0]) ? 6 : 0), l = (await rows(one)).filter(r => many(r) >= 8).sort((a, b) => worth(b) - worth(a));
+    if (l.length) { whole = under(bare(l[0]) || null, l[0]); list = [whole, ...list.filter(y => none(y) || y.diac !== whole.diac)]; } }
+  // an inflected form that the Quran has, and has in one way only: غدقا is غَدَقًا, and not "they two were soaked" (build/first.mjs)
+  const said = !marked && !tool && !whole && list[0] && !own ? (await load(fileOf(one)))['?']?.[letters(one)] : ''; if (said) { const same = y => !none(y) && which(y.diac, said) === 2 && which(said, y.diac) === 2, tan = y => /\u064b/.test(y.diac) === /\u064b/.test(said); let i = list.findIndex(y => same(y) && tan(y)); if (i < 0) i = list.findIndex(same);
+    if (i > 0) list = [list[i], ...list.filter((_, k) => k !== i)]; else if (i < 0) { const base = said.replace(/\u064bا$/, ''), r = base !== said && (await rows(base)).find(r => which(r[0], base) === 2 && which(base, r[0]) === 2); if (r) { const x = under(null, r); x.diac = said; x.segs = [...x.segs, { k: 'suf', t: '\u064bا', ar: 'تنوين النصب' }]; list = [x, ...list]; } } }
   if (at > 0 && at >= hit.length && list[at] && !list[at].roots && !none(list[at]) && list[at].x !== 'book') { const x = list[at], l = like(x.lex, await rows(x.lex)), r = l.find(r => part(x, r) && r[1].split(' ').includes(x.key)) || l.find(r => r[1].split(' ').includes(x.key)) || l[0]; if (r) list = list.map((y, i) => i === at ? under(x, r) : y); }
   return list;
 }

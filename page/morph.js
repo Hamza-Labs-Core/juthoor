@@ -53,6 +53,8 @@ export function wazn(p) {
   if (!p || !/\d/.test(p)) return '';
   return p.replace(/ٱ/g, 'ا').replace(/\+/g, '').replace(/1/g, 'ف').replace(/2/g, 'ع').replace(/3/g, 'ل').replace(/[45]/g, 'ل').replace(/([فعل]ّ?)ا/g, '$1َا');
 }
+// The list writes every plain verb as فَعَل. The verb's own middle vowel says which it is: غَدِقَ is فَعِل and كَرُمَ is فَعُل
+const ownVowel = (p, lex) => { const v = p === '1\u064e2\u064e3' && /^.\u064e.([\u064f\u0650])/.exec(lex.normalize('NFC'))?.[1]; return v ? `1\u064e2${v}3` : p; };
 const FORMS = [[/^1َ2[َُِ]3$/, 'I'], [/^1ُ2ِ3$/, 'I'], [/^1[َُ]2[َِ]?ّ[َِ]?3$/, 'II'], [/^1[َُ][او]2[َِ]3$/, 'III'], [/^أ[َُ]1ْ?2[َِ]3$/, 'IV'],
   [/^تَ1َ2ّ?[َ]?ّ?3$/, 'V'], [/^تَ1َا2َ3$/, 'VI'], [/^[ٱا]ِ?نْ1َ2َ3$/, 'VII'], [/^[ٱا]ِ?1ْتَ2َ3$/, 'VIII'], [/^[ٱا]ِ?1ْ2َ3ّ$/, 'IX'], [/^[ٱا]ِ?سْتَ1ْ2َ3$/, 'X']];
 export const formOf = p => (FORMS.find(([r]) => r.test(p)) || [])[1] || '';
@@ -296,7 +298,7 @@ function group(list) {
     const segs = segments(a), id = [a.lex, a.root, a.pos, a.pat, a.pos === 'verb' ? a.ft.slice(0, 2) : a.ft[1], a.stem.replace(/[\u064b-\u0652]$/, ''), segs.filter(s => s.k !== 'stem').map(s => s.t + (/مضارع/.test(s.ar) ? s.ar : s.k === 'pre' && !/عطف|الجواب|استئناف/.test(s.ar) ? s.ar : '')).join()].join('|');
     let r = g.get(id);
     if (!r) {
-      r = { root: /[A-Z]/.test(a.root) ? '' : a.root, key: /[A-Z]/.test(a.root) ? '' : rootKey(a.root), lex: cite(a.lex, a.pos), gloss: a.gloss, pos: a.pos, pat: a.pat, wazn: wazn(a.pat), form: a.pos === 'verb' ? formOf(a.pat) : '', diac: a.diac, segs, feats: feats(a), alts: [], lp: a.lp, x: a.x, emph: /MOOD:[EX]/.test(a.suf), from: a.from, exact: a.exact };
+      r = { root: /[A-Z]/.test(a.root) ? '' : a.root, key: /[A-Z]/.test(a.root) ? '' : rootKey(a.root), lex: cite(a.lex, a.pos), gloss: a.gloss, pos: a.pos, pat: a.pat, wazn: wazn(a.pos === 'verb' ? ownVowel(a.pat, a.lex) : a.pat), form: a.pos === 'verb' ? formOf(a.pat) : '', diac: a.diac, segs, feats: feats(a), alts: [], lp: a.lp, x: a.x, emph: /MOOD:[EX]/.test(a.suf), from: a.from, exact: a.exact };
       r.score = Math.max(a.lp, -16) + (a.exact ? 3 : 0) - 1.1 * segs.filter(s => s.k === 'pre' && !/مضارع|تعريف/.test(s.ar)).length - (/INTERROG/.test(a.pre) ? 3 : 0) - (a.ft[1] === 'p' && a.pos === 'verb' ? 2.5 : 0) - (a.pos === 'noun_prop' ? 2 : 0) - (/MOOD:[EX]/.test(a.suf) ? 4 : 0) - (a.ft[0] === 'c' && a.pos === 'verb' ? 1.5 : 0) + (r.key ? 0 : -1);
       g.set(id, r);
     }
