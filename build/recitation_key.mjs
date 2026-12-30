@@ -13,6 +13,7 @@ async function why(status) {
   return `neither Production nor Pre-live knows this pair (${live.e || status}). The secret may have been changed after it was saved, or a part of it was left out. Rotate it under Credentials, Production, and save both again.`;
 }
 // how many words each has in the text on the site; four are past the second sura, which the pre-live keys don't have
+// 37:130 has إل ياسين, which their timings may count as one word: the page then recites the verse without lighting its words (page/recite.js), so one verse that differs is no fault of the keys
 const WORDS = { '2:21': 11, '20:94': 18, '37:130': 4, '72:16': 7, '112:1': 4 }; let fit = 0, first = '';
 for (const [v, n] of Object.entries(WORDS)) {
   let r; try { r = await ask(env, `/recitations/${who.id}/by_ayah/${v}?fields=segments`); } catch (e) { stop(e.status === 400 || e.status === 401 || e.status === 403 ? await why(e.status) : `no answer from the sign-in server (${e.status || e.name}). Try again.`); }
@@ -21,4 +22,4 @@ for (const [v, n] of Object.entries(WORDS)) {
   const ok = t.length && Math.max(...t.map(x => x[1])) === n; console.log(`${ok ? 'ok  ' : 'odd '} ${v}: a recording, and times for ${t.length ? Math.max(...t.map(x => x[1])) : 0} of its ${n} words`); if (ok) fit++;
 }
 const s = await fetch(first, { headers: { range: 'bytes=0-999', 'user-agent': 'Juthoor/1.0' }, signal: AbortSignal.timeout(10000) }).catch(() => null), plays = !!s?.ok && /audio|octet/.test(s.headers.get('content-type') || ''); await s?.body?.cancel(); console.log(`${plays ? 'ok  ' : 'odd '} the recording itself ${plays ? 'comes' : 'did not come'} (${s?.status || 'no answer'})`);
-if (fit < 5 || !plays) stop('the keys work, but not everything came as it should. See the lines above.'); console.log(`YES: the keys are the Production pair, and ${name} (${who.id}) comes with word times.`);
+if (fit < 4 || !plays) stop('the keys work, but not everything came as it should. See the lines above.'); console.log(`YES: the keys are the Production pair, and ${name} (${who.id}) comes with word times.`);
