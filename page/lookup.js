@@ -14,7 +14,7 @@ export async function readings(morph, roots, q) {
   const root = { asRoot: 1, root: one, key, diac: one, segs: [], alts: [], feats: { ar: [], en: [] } };
   if (isRoot || (!list.length && roots.has(key) && !roots.names?.has(key))) list.push(root);
   // The letters are also a root of the books that none of the readings has: تنج is a root of its own, and not only "you escape" without its last letter.
-  // It stands last here, and aim() in lib/kin.js brings it forward when the other readings are rare forms.
+  // It stands last here, and lib/placed.js puts it before the rare forms.
   else if (roots.has(key) && !roots.names?.has(key) && one === dediac(one) && list[0].x !== 'guess' && !list.some(a => a.key === key || (a.also && rootKey(a.also) === key))) list.push({ ...root, late: 1 });
   return { one, list };
 }

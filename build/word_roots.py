@@ -2,7 +2,7 @@
 usage: word_roots.py FAMILY_DIR juthoor-words.db TEXT_DIR texts/settled.tsv texts/two-roots.json OUT.db OUT_FAMILY_DIR OUT_W_DIR
 OUT.db          words(id, word, said, nth), roots(id, root), word_roots(word, root, book, volume, page, entry, paragraph, start, stop, how, who, quote). It quotes the books, so it stays private
                 how: states (a book says that the word comes from this root), places (a book says that it is listed there), explains, has (it stands there), list (no book: the modern word list)
-OUT_FAMILY_DIR  moved.json, the roots whose words all stand under others; f-XX.json, the words of each root, as pipelines/words/export.py writes them; a ninth column when two different words are spelled the same: which of them this is
+OUT_FAMILY_DIR  moved.json, the roots whose words all stand under others; f-XX.json, the words of each root, as pipelines/words/export.py writes them; a ninth column when two different words are spelled the same: 99 and which of them this is
 OUT_W_DIR       NNN.json, { letters: [[word, "root root", books in base 16, more], ...] } for finding a word. more: { from: entries of another root that explain it, two: the books' words for each root }"""
 import collections, glob, json, os, re, sqlite3, sys
 FAM, DB, TEXT, SETTLED, TWO, OUT, OFAM, OW = sys.argv[1:9]
@@ -56,6 +56,11 @@ for w, r in LESS['rooted']:
     old = next((x for x in fam.get(r, []) if said(x[0]) == said(w)), None); row = old or [w, 'n', '', '', 0, 3, 0]
     if not old: fam.setdefault(r, []).append(row); count_['words like لبيك that got their root'] += 1
     row[5] = 3; row[6] |= telling(w, r)
+for w, k_, was, r, *stay in LESS['moved']:         # a word that stood under a wrong root
+    mine_ = [x for x in fam.get(was, []) if said(x[0]) == said(w) and (x[1] == 'v') == (k_ == 'v')]
+    if not mine_: count_['words to move that were not there'] += 1; continue
+    if not stay: fam[was] = [x for x in fam[was] if not any(x is y for y in mine_)]
+    for x in mine_: x = list(x) + [0] * (7 - len(x)); x[5] = 3; x[6] |= telling(w, r); fam.setdefault(r, []).append(x); count_['words moved to their own root'] += 1
 lists = collections.defaultdict(lambda: collections.defaultdict(list))       # word -> root -> its rows
 for r, rows in fam.items():
     for w in rows: lists[said(w[0])][r].append(w)
@@ -132,7 +137,7 @@ for k, by in lists.items():
         o = sorted(by, key=lambda r: (-len({p[0] for p in places[k, r] if p[7] >= 2}), -max(bits(w[6] if len(w) > 6 else 0) for w in by[r]))); groups = [(o[0], o[1:])]; count['settled by number of books, not read'] += 1
     if even: words.append((k, 0, 1, [groups[0][0], *groups[0][1]], [], by, None)); count['even, under both'] += 1; continue
     groups = [(r, f) for r, f in groups if any(x in by for x in [r, *f])]; count['none' if not groups else 'one root, filed twice' if len(groups) == 1 else 'different words, one spelling'] += 1
-    groups.sort(key=lambda g: -max(bits(w[6] if len(w) > 6 else 0) + 20 * (w[4] or 0) for r in [g[0], *g[1]] for w in by.get(r, [[0] * 7])))
+    groups.sort(key=lambda g: max(((bits(w[6] if len(w) > 6 else 0), w[4] or 0) for r in [g[0], *g[1]] for w in by.get(r, ())), default=(0, 0)), reverse=True)      # the word that most books have comes first
     for n, (r, f) in enumerate(groups): words.append((k, n, len(groups), [r], [x for x in f if x in by], by, None))
 # ---- the table
 if os.path.exists(OUT): os.remove(OUT)
@@ -170,7 +175,7 @@ for i, (k, nth, same, rs, frm, by, claims) in enumerate(words):
     if off: more.pop('two', None)
     # what the books use it as, one letter after the books: a verb, a noun, the plural of one, an adjective, or a verb and a noun
     kinds = {'v' if w[1] == 'v' else 's' if w[1] == 'a' else 'l' if len(w) > 7 and re.search('pl(?!ace)', w[7] or '') else 'n' for w in mine}; kind = 'w' if 'v' in kinds and len(kinds) > 1 else kinds.pop() if len(kinds) == 1 else 'n'
-    row = [name, rs[0] if off else ' '.join(rs), f'{all_:x}{kind}', *([more] if more else [])]; found[shard(c1)][c1].append((nth, -(max(w[4] or 0 for w in mine) * 20 + bits(all_)), row))
+    row = [name, rs[0] if off else ' '.join(rs), f'{all_:x}{kind}', *([more] if more else [])]; found[shard(c1)][c1].append((nth, (-bits(all_), -max(w[4] or 0 for w in mine)), row))
     # the word on the tree of each of its roots: a verb and a noun that are said alike are two fruits
     for r in rs:
         for verb in (True, False):
@@ -189,7 +194,7 @@ for rows in family.values():
     for w in rows:
         if len(w) > 8 and isinstance(w[8], tuple):                            # its place among those that the page finds under the same spelling
             name, row = w[8]; l = [r for _, _, r in sorted(found[shard(letters(name))][letters(name)], key=lambda x: (x[0], x[1]))]; bare = not MARKED.search(name)
-            w[8] = (99 if bare else 0) + [r is row for r in l if (r[0] == name if bare else MARKED.search(r[0]) and said(r[0]) == said(name))].index(True)
+            w[8] = 99 + [r is row for r in l if (r[0] == name if bare else MARKED.search(r[0]) and said(r[0]) == said(name))].index(True)
 c.executemany('insert into words values(?,?,?,?)', W)
 c.executemany('insert into word_roots values(' + ','.join('?' * 13) + ')', L); c.executescript('create index wr_word on word_roots(word); create index wr_root on word_roots(root); create index w_said on words(said);'); c.commit()
 # ---- the site's files, out of it

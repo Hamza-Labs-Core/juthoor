@@ -1,95 +1,118 @@
-// Which root a word stands under: never worked out here, but read from the one list of words and roots (build/word_roots.py), data/w/NNN.json. The page, the Worker's pages, the API and the word check
-// all come here, so a word that hangs on a tree always opens under that tree. The analysis of letters is used only for a word that is in no list, and to lead an inflected form to its word.
-import { fits, aim } from './kin.js';
-import { sounds } from './names.js';
+// Which word a spelling is, and which root or roots it stands under. The one list of words and roots answers (build/word_roots.py: data/w/NNN.json), made from the books: it is asked first, by a tap, an address, a search, a tree, the API and the word check.
+// The word analysis (morph.js) is a helper. It takes off what is joined to an inflected form (وسيكتبونها), so that the bare word can be looked up in the list, and it says how the form is built. It never puts a word, a root, harakat or a وزن of its own over one that the books have.
+// A word that no book has keeps what the analysis knows of it, comes after the books' words, and says that it is not from these books (out: 1).
 import { readings } from '../lookup.js';
-import { which, open as opened } from './which.js';
+import { sounds } from './names.js';
+import { spelled, which } from './which.js';
 import { waznOf } from './wazn.js';
-import { dress, HARAKA, modern, same as exact } from './exact.js';
-import { isTool, rootless } from './small.js';
+import { dress, HARAKA, modern, same } from './exact.js';
+import { isTool } from './small.js';
 export const TWIN = { v: 90, n: 91 };          // in place of the number of a reading: the verb, or the noun, of two that are spelled the same
 export const SHARDS = 256, MARKS = /[\u064b-\u065f\u0670]/g;
 export const letters = w => w.replace(MARKS, '').replace(/[أإآٱ]/g, 'ا').replace(/ى$/, 'ا').replace(/ى/g, 'ي').replace(/^ا[ءئويت]ت(?=..)/, 'ات');
 export const shardOf = c => { let h = 0; for (const x of c) h = (h * 31 + x.codePointAt()) >>> 0; return h % SHARDS; };
 export const fileOf = w => `data/w/${String(shardOf(letters(w))).padStart(3, '0')}.json`;
-const none = a => !a || !a.lex || a.asRoot || a.x === 'guess' || a.x === 'obj' || a.x === 'obj2', open = w => w.replace(/[\u064b-\u0650]+$/, ''), shown = k => k.replace(/ء/g, 'أ');
-// two words that are spelled the same, one of them a verb: خال the uncle, and خال he thought
+const bare = w => w.replace(MARKS, ''), nfc = w => w.normalize('NFC'), shown = k => k.replace(/ء/g, 'أ'), none = a => !a || !a.lex || a.asRoot || a.x === 'guess';
+const books = r => { let n = 0; for (let b = parseInt(r[2], 16); b; b = Math.floor(b / 2)) n += b % 2; return n; }, rootsOf = r => r[1].split(' ');
 const kindOf = y => (y.pos === 'verb' || y.kind === 'v' ? 'v' : 'n');
-const part = (x, r) => !r[3]?.pos || (x.pos === 'verb') === (r[3].pos === 'v');
-const like = (w, l) => { const s = sounds(w), all = l.filter(r => sounds(r[0]) === s), full = all.filter(r => /[\u064b-\u0652\u0670]/.test(r[0])), same = full.length ? full : all; return same.length ? same : l.filter(r => fits(open(w), r[0]) || fits(open(r[0]), w)); };
-// What the books or the Quran use a word as, where the analysis does not have it. The word list says it with one letter: build/word_roots.py
+// how the word that was written and a word fit: 3 to the letter, 2 but for the ending, 1 as far as the harakat that are written say, 0 not
+const close = (one, w) => same(one, w) || (sounds(w) === sounds(one) ? 2 : 0);
+const alike = (a, b) => sounds(a) === sounds(b) || (which(a, b) === 2 && which(b, a) === 2);
+
+/* ---- a row of the list as a reading ---- */
+// row: [word, "root root", books in base 16 and one letter for what the books use it as, more]
 const KIND = { v: ['فعل', 'verb'], n: ['اسم', 'noun'], l: ['اسم', 'noun'], s: ['صفة', 'adjective'] };
-// A reading for a word of the list that the analysis does not have, or has under another root. Its وزن is worked out from its root and its harakat
-const made = ([word, roots, hex, more], kind) => { const k = kind || (hex.endsWith('w') ? more?.first || '' : hex.at(-1)), of = KIND[k]; return { x: 'book', exact: 1, in: [...parseInt(hex, 16).toString(2)].reverse().flatMap((b, i) => b === '1' ? [i] : []), diac: word, lex: word, gloss: '', pos: '', kind: of ? k === 'v' ? 'v' : 'n' : '', type: of || null, pat: '', wazn: waznOf(word, roots.split(' ')[0], k === 'v'), form: '', segs: [{ k: 'stem', t: word, ar: '' }], feats: { ar: k === 'l' ? ['جمع'] : [], en: k === 'l' ? ['plural'] : [] }, alts: [], marks: true }; };
-// row: [word, "root root", books, more]. The reading keeps what the analysis knows of the word, and takes its roots from the list
-function under(a, row, kind) {
-  const roots = row[1].split(' '), own = a && roots.includes(a.key) ? a.key : '', b = a ? { ...a } : made(row, kind); delete b.also; if (a && !own) Object.assign(b, { wazn: waznOf(a.lex, roots[0], a.pos === 'verb'), pat: '', moved: 1 });
-  return Object.assign(b, { key: roots[0], root: a && own === roots[0] ? a.root : shown(roots[0]), roots, more: row[3] || {}, listed: row[0] });
+const kindsOf = r => (r[3]?.pos ? [r[3].pos] : r[2].endsWith('w') ? (r[3]?.first === 'v' ? ['v', 'n'] : r[3]?.first === 'n' ? ['n', 'v'] : ['v', 'n']) : [r[2].endsWith('v') ? 'v' : 'n']);
+function reading(row, kind, a) {
+  const k = row[2].endsWith('w') || kind === 'v' ? kind : row[2].at(-1), keys = rootsOf(row), verb = kind === 'v', own = a && keys.includes(a.key);
+  const base = a && (kindOf(a) === 'v') === verb && !(row[3]?.whole) ? { ...a, segs: a.segs.map(s => ({ ...s })) } : { x: 'book', exact: 1, diac: row[0].replace(/^ٱ/, 'ا'), gloss: a && row[3]?.whole ? a.gloss : '', pos: '', kind: verb ? 'v' : 'n', type: KIND[k] || null, pat: '', form: '', segs: [{ k: 'stem', t: row[0].replace(/^ٱ/, 'ا'), ar: '' }], feats: { ar: k === 'l' ? ['جمع'] : [], en: k === 'l' ? ['plural'] : [] }, alts: [], marks: true };
+  delete base.also; const stem = a?.segs?.find(s => s.k === 'stem')?.t || '', broken = own && (verb || !alike(stem, row[0])), wazn = (broken && base.wazn) || waznOf(row[0].replace(/ًا$/, ''), keys[0], verb) || (own && base.wazn) || '';      // كُتُب is of the وزن فُعُل, and not of that of كِتَاب
+  return Object.assign(base, { lex: alike(base.lex || '', row[0]) ? base.lex : row[0], wazn, pat: own ? base.pat : '', in: [...parseInt(row[2], 16).toString(2)].reverse().flatMap((b, i) => (b === '1' ? [i] : [])), key: keys[0], root: own && a.key === keys[0] ? a.root : shown(keys[0]), roots: keys, more: row[3] || {}, listed: row[0], ...(a && !own && { moved: 1 }), ...(!parseInt(row[2], 16) && { out: 1 }) });
 }
-// list: the readings of one written word, as aim() left them. load: a file of data/w. at: which reading the reader opened
-// again: reads another spelling of the word, when the list knows it by one
-export async function place(one, list, load, at = 0, again = null) {
-  // 99 and up: a fruit that a book prints without vowels was touched. It is that word and no other with its letters
-  if (at >= 99) { const r = ((await load(fileOf(one)))[letters(one)] || []).filter(r => r[0] === one)[at - 99]; if (r) { const w = one.replace(MARKS, ''), x = list.find(x => !none(x) && r[1].split(' ').includes(x.key) && x.diac.replace(MARKS, '') === w && x.lex.replace(MARKS, '') === w); return [under(x || null, r), ...list.filter(y => y !== x)]; } at = 0; }
-  const rows = async w => (await load(fileOf(w)))[letters(w)] || [], a = list[0], marked = /[\u064b-\u0652\u0670]/.test(one); if (a?.asRoot && !marked) return list; let hit = marked ? like(one, await rows(one)) : (await rows(one)).filter((r, _, l) => l.some(w => w[3]?.whole && sounds(w[0]) === sounds(r[0])));
-  const own = hit.length > 0, tool = !own && !none(a) && rootless(a);      // a particle has no root: its page is the article that explains it
-  if (tool) ;
-  else if (!own && !none(a) && a.x !== 'book') { const l = like(a.lex, await rows(a.lex)); const its = l.filter(r => part(a, r)); hit = its.filter(r => r[1].split(' ').includes(a.key)); if (!hit.length && its.some(r => r[3]?.pos)) hit = its.filter(r => r[3]?.pos); if (!hit.length) hit = l.filter(r => r[1].split(' ').includes(a.key)); if (!hit.length) hit = l.slice(0, 1); }
-  else if (!own && a?.x !== 'book') hit = (await rows(one)).slice(0, 1);                                         // no word of the analysis, and yet it is on a tree: اجرنباء
-  if (hit.length) {
-    const s = sounds(hit[0][0]), same = own || none(a) ? hit.filter(r => sounds(r[0]) === s) : hit.slice(0, 1), fresh = own && again && hit[0][0] !== one && !list.some(x => !none(x) && sounds(x.lex) === s && sounds(x.diac) === s) ? await again(hit[0][0]) : null, mine = x => !none(x) && x.x !== 'book' && (own || none(a) ? sounds(x.lex) === s && sounds(x.diac) === s : x === a);
-    if (fresh) list = fresh;
-    // two different words that are spelled the same are two readings, in the order of the list; the same spelling under a root that the list does not give it goes
-    const l = same.map(r => { const k = r[1].split(' '); if (r[3]?.whole) return { ...under(null, r), gloss: list.find(x => mine(x) && x.pos !== 'interj')?.gloss || '' };      // لبيك is no particle: it says of itself what the books say, and not what the analysis calls it
-      return under(list.find(x => mine(x) && part(x, r) && k.includes(x.key)) || list.find(x => mine(x) && part(x, r)) || (r[3]?.pos ? null : list.find(x => mine(x) && k.includes(x.key)) || list.find(mine)) || null, r); }), keys = new Set(same.flatMap(r => r[1].split(' '))); if (own || none(a)) l.forEach((x, i) => { x.diac = same[i][0].replace(/^ٱ/, 'ا'); if (x.segs.length > 1) x.segs = [{ k: 'stem', t: x.diac, ar: x.segs.find(q => q.k === 'stem')?.ar || '' }]; });
-    list = [...l, ...list.filter(x => !(none(x) && !x.asRoot) && !l.some(y => sounds(y.diac) === sounds(x.diac) && (sounds(x.lex || '') === s ? x.pos === y.pos || !keys.has(x.key) || same.some(r => r[3]?.pos) : y.diac === x.diac && keys.has(x.key))))];
-  }
-  // a verb and a noun that are spelled the same: first the one that the books and the Quran have most (build/first.mjs), unless the reader wrote the ending
-  const f = hit[0]?.[3]?.first, x = list[0], kind = kindOf; if (f && x && kind(x) !== f && !/[\u064b-\u0650]\u0651?$/.test(one.normalize('NFC'))) { const i = list.findIndex(y => !none(y) && kind(y) === f && y.key === x.key && sounds(y.lex) === sounds(x.lex) && which(y.diac, y.lex) === 2); if (i > 0) list = [list[i], ...list.filter((_, k) => k !== i)]; else if (i < 0 && kindOf(x) === 'v') list = [under(null, hit[0], 'n'), ...list]; }
-  // a word that most of the books explain, before a letter joined to another word: برد is بَرْد, and not بِـ and رَدّ
-  let whole = null; if (!marked && !own && !tool && list[0]?.segs?.[0]?.k === 'pre' && !isTool(list[0].pos)) {
-    const many = r => parseInt(r[2], 16).toString(2).replace(/0/g, '').length, bare = r => list.find(y => !none(y) && y.segs[0]?.k !== 'pre' && letters(y.diac) === letters(y.lex) && which(y.lex.replace(/^(.)\u0651/, '$1'), r[0]) === 2 && part(y, r)), worth = r => many(r) + (bare(r) ? 3 : 0) + (/[\u064b-\u0652]/.test(r[0]) ? 6 : 0), l = (await rows(one)).filter(r => many(r) >= 8).sort((a, b) => worth(b) - worth(a));
-    if (l.length) { whole = under(bare(l[0]) || null, l[0]); list = [whole, ...list.filter(y => none(y) || y.diac !== whole.diac)]; } }
-  // an inflected form that the Quran has, and has in one way only: غدقا is غَدَقًا, and not "they two were soaked" (build/first.mjs)
-  const said = !marked && !tool && !whole && list[0] && !own ? (await load(fileOf(one)))['?']?.[letters(one)] : ''; if (said) { const same = y => !none(y) && which(y.diac, said) === 2 && which(said, y.diac) === 2, tan = y => /\u064b/.test(y.diac) === /\u064b/.test(said); let i = list.findIndex(y => same(y) && tan(y)); if (i < 0) i = list.findIndex(same);
-    if (i > 0) list = [list[i], ...list.filter((_, k) => k !== i)]; else if (i < 0) { const base = said.replace(/\u064bا$/, ''), r = base !== said && (await rows(base)).find(r => which(r[0], base) === 2 && which(base, r[0]) === 2); if (r) { const x = under(null, r); x.diac = said; x.segs = [...x.segs, { k: 'suf', t: '\u064bا', ar: 'تنوين النصب' }]; list = [x, ...list]; } } }
-  // Without harakat the letters can be several words of the books. Those that the analysis does not have are offered too, the most explained first: استخذ is also اسْتَخَذَ.
-  // A long verb as the books head it comes before the command form of another verb: اِسْتَخْذِ, submit! Everything else keeps its place, كُلُوا before كِلْوا
-  if (!marked && list[0] && !list[0].asRoot) { const books = r => parseInt(r[2], 16).toString(2).replace(/0/g, '').length, more = (await rows(one)).filter(r => HARAKA.test(r[0]) && r[0].replace(MARKS, '') === one && !r[3]?.whole && !list.some(y => !none(y) && (which(y.lex || '', r[0]) === 2 || which(y.diac, r[0]) === 2))).sort((x, y) => books(y) - books(x)).filter((r, i, l) => l.findIndex(q => sounds(q[0]) === sounds(r[0])) === i).slice(0, 6), first = list[0], command = !own && !tool && !said && letters(first.lex || '') !== letters(one) && first.segs?.some(g => /أمر/.test(g.ar || ''));
-    if (more.length) { const l = more.map(r => under(null, r)), lead = command && more[0][2].endsWith('v') && books(more[0]) > 2 && letters(one).length > 4 ? 1 : 0; list = [...l.slice(0, lead), ...list, ...l.slice(lead)]; } }
-  return list;
-}
-// A word that was written with its harakat is that word and no other with its letters: the reading that has them all comes first, and where the analysis has none, the word as the books or the Quran print it. exact: whether it was found
-const close = (one, y) => exact(one, y.diac) || (sounds(y.diac) === sounds(one) ? 2 : 0);      // and اتْتَخَذ is اتَّخَذَ
-async function itself(one, list, load, raw, again) {
-  if (!HARAKA.test(one)) return list; const told = list[0]?.asRoot ? null : (await load(fileOf(one)))['!']?.[one.normalize('NFC')], fit = list.map(y => none(y) ? 0 : close(one, y)), first = i => [exact(one, list[i].diac) === 3 ? list[i] : dress(list[i], one), ...list.filter((_, k) => k !== i)];
-  // the Quran's own word, where its harakat alone would not tell: its root and the word it is a form of (build/first.mjs)
-  if (told) { const [root, lex, kind] = told; if (!root) { const y = raw.find(y => isTool(y.pos) && !y.key && exact(one, y.diac)) || raw.find(y => isTool(y.pos) && exact(one, y.diac) > 1) || raw.find(y => isTool(y.pos) && exact(one, y.diac)) || [...list, ...raw].find(y => !none(y) && letters(y.diac) === letters(one)); return y ? [dress(y, one), ...list.filter(x => x !== y && x.diac !== y.diac)] : list; } const own = y => (y.roots || [y.key]).includes(root) && (!kind || (y.pos ? (y.pos === 'verb') === (kind === 'v') : true)), i = [list.findIndex((y, k) => fit[k] > 1 && own(y) && which(y.lex, lex) === 2), list.findIndex(y => !none(y) && own(y) && which(y.lex, lex) === 2 && letters(y.diac) === letters(one)), list.findIndex((y, k) => fit[k] > 1 && own(y))].find(i => i >= 0); if (i !== undefined) return first(i); const r = ((await load(fileOf(lex)))[letters(lex)] || []).filter(r => r[1].split(' ').includes(root) && which(r[0], lex) === 2).sort((a, b) => (b[3]?.pos === kind) - (a[3]?.pos === kind))[0], x = under(null, r || [lex, root, '0', null], kind); if (kind === 'v') x.pos = 'verb'; { const l = (await again(lex)).filter(y => !none(y) && (!kind || kindOf(y) === kind) && which(y.lex, lex) === 2), y = l.find(y => y.key === root) || (kind === 'v' && l[0]); if (y) Object.assign(x, { wazn: y.wazn || x.wazn, form: y.form }); }      // its وزن is that of the word it is a form of
-    return [form(x, one), ...list.filter(y => !none(y))]; }
-  // a past verb has none of the endings of a noun: رَبِّ is the noun, before a rare form of the verb
-  let i = fit.findIndex(n => n > 1); if (i >= 0 && list[i].pos === 'verb' && /[\u064b-\u064d\u0650]\u0651?ا?$/.test(one.normalize('NFC').replace(/([\u064b-\u0650])\u0651/, '$1'))) { const k = list.findIndex((y, k) => fit[k] > 1 && y.pos !== 'verb' && !isTool(y.pos)); if (k >= 0) i = k; } if (i < 0) i = fit.indexOf(1); if (i >= 0) return first(i);
-  for (const w of opened(one).sort((a, b) => b.length - a.length)) { if (letters(w).length < 2) continue; const r = ((await load(fileOf(w)))[letters(w)] || []).find(r => HARAKA.test(r[0]) && exact(w, r[0]) > 1); if (r) return [form(under(null, r), one), ...list.filter(y => !none(y))]; }
-  return list;
-}
-// the word as it was written, with what is joined to it apart: and, so, one letter of بكلس and ال before it, a pronoun or an ending after it. What is neither is taken for the word's own
-const AFTER = { ا: 'تنوين النصب', ون: 'علامة الجمع', ين: 'علامة الجمع أو المثنى', ان: 'علامة المثنى', ات: 'علامة الجمع' };
+
+/* ---- what is joined to a word ---- */
+const AFTER = { ا: 'تنوين النصب', ون: 'علامة الجمع', ين: 'علامة الجمع أو المثنى', ان: 'علامة المثنى', ات: 'علامة الجمع' }, PRONOUN = /^(ه|ها|هم|هن|هما|ك|كم|كن|كما|نا|ي|ني)$/;
+// the word as it was written, with what is joined to it apart. What is neither before nor after a word is taken for the word's own
 function form(x, one) {
-  const l = [...one.matchAll(/([^\u064b-\u0652\u0670])([\u064b-\u0652\u0670]*)/g)].map(m => m[0]), n = l.length, stem = x.lex.replace(MARKS, '').length, at = letters(one).indexOf(letters(x.lex)), cut = (a, b) => l.slice(a, b).join(''), bare = s => s.replace(MARKS, ''), b = at < 0 ? '' : bare(cut(0, at)), e = at < 0 ? '' : bare(cut(at + stem)), whole = at < 0 || !/^[وفأ]?[بلكس]?(?:ا?ل)?$/.test(b) || (e && !AFTER[e] && !/^(ه|ها|هم|هن|هما|ك|كم|كن|كما|نا|ي|ني)$/.test(e));
-  if (whole) return { ...x, diac: one, segs: [{ k: 'stem', t: one, ar: '' }] }; const segs = [], al = /ا?ل$/.exec(b.length > 1 || b === 'ل' && /^ل\u0652/.test(l[at - 1]) ? b : ''), z = at - (al ? al[0].length : 0);
+  const l = [...one.matchAll(/([^\u064b-\u0652\u0670])([\u064b-\u0652\u0670]*)/g)].map(m => m[0]), stem = bare(x.lex).length, at = letters(one).indexOf(letters(x.lex)), cut = (a, b) => l.slice(a, b).join(''), b = at < 0 ? '' : bare(cut(0, at)), e = at < 0 ? '' : bare(cut(at + stem));
+  if (at < 0 || !/^[وفأ]?[بلكس]?(?:ا?ل)?$/.test(b) || (e && !AFTER[e] && !PRONOUN.test(e))) return { ...x, diac: one, segs: [{ k: 'stem', t: one, ar: '' }] };
+  const segs = [], al = /ا?ل$/.exec(b.length > 1 || b === 'ل' && /^ل\u0652/.test(l[at - 1]) ? b : ''), z = at - (al ? al[0].length : 0);
   for (const c of l.slice(0, z)) segs.push({ k: 'pre', t: c, ar: /^[وف]/.test(c) ? 'حرف عطف' : /^أ/.test(c) ? 'همزة الاستفهام' : /^س/.test(c) ? 'حرف استقبال' : 'حرف جر' }); if (al) segs.push({ k: 'pre', t: cut(z, at), ar: 'أداة تعريف' });
   segs.push({ k: 'stem', t: cut(at, at + stem), ar: '' }); if (e) segs.push({ k: 'suf', t: cut(at + stem), ar: AFTER[e] || 'ضمير متصل' }); return { ...x, diac: one, segs };
 }
-// What a search means, from the letters to the roots: the one way in for the page, the Worker's pages, the API and the word check. M: the analysis; R: the roots; load: a file by its address; at: which reading the reader opened
+// A form of a word that the analysis lacks: ways to take off و ف and ال and one letter of بكل before it, and a plural, a dual or a pronoun after it. [what stands before, the word, what stands after]
+function* peeled(one) {
+  const at = bare(one) === one ? null : [...one.matchAll(/([^\u064b-\u0652\u0670])([\u064b-\u0652\u0670]*)/g)].map(m => m[0]), w = bare(one), piece = (a, b) => (at ? at.slice(a, b).join('') : w.slice(a, b));
+  for (const m of [/^[وف]?[بك]?ال/, /^[وف]?لل/, /^[وف]?[بكل]/, /^[وف]/, /^/]) { const p = m.exec(w)?.[0]; if (p === undefined) continue; const from = p.endsWith('لل') && p.length > 1 ? p.length : p.length;
+    for (const s of ['', 'هما', 'ها', 'هم', 'هن', 'كما', 'كم', 'كن', 'نا', 'ه', 'ك', 'ي', 'ات', 'ون', 'ين', 'ان', 'ا']) { if ((!p && !s) || !w.endsWith(s) || w.length - from - s.length < 3 || (/ل$/.test(p) && p.length > 1 && s && !AFTER[s])) continue; const b = piece(from, w.length - s.length); yield [p, b.replace(/^(.)\u0651/, '$1'), s]; if (PRONOUN.test(s) && bare(b).endsWith('ت')) yield [p, b.replace(/ت[\u064b-\u0650]?$/, 'ة'), s]; } }
+}
+
+/* ---- every word that the spelling can be ---- */
+// Each is { y: the reading, row, how: 'word' | 'form' | 'tool' | 'root', q: how often the Quran has this spelling as this word, fit }
+async function candidates(one, raw, load, again) {
+  const marked = HARAKA.test(one), z = letters(one), rows = async w => (await load(fileOf(w)))[letters(w)] || [], out = [], first = (await rows(one)).filter(r => marked ? close(one, r[0]) : spelledSo(one, r[0]));
+  const quran = ((await load(fileOf(one)))['!']?.[z] || []).filter(([f]) => (marked ? close(one, f) > 1 : true)), said = (keys, w, kind) => { let q = 0, lemma = false; for (const [, k, lex, t, c, off] of quran) if (keys.includes(k) && (!t || t === kind || off)) { q += c; if (off || which(lex, w) === 2) lemma = true; } return { q, lemma }; };
+  const have = (row, kind) => out.find(c => c.row === row && kindOf(c.y) === kind), taken = new Set();
+  // 1. the word itself, as the books have it. What the analysis knows of that very word goes with it
+  const mine = (row, kind) => { const l = raw.filter(a => !none(a) && a.segs.every(s => s.k !== 'pre' || !/حرف|همزة|لام/.test(s.ar) || /مضارعة/.test(s.ar)) && letters(a.diac) === letters(a.lex) && kindOf(a) === kind && !isTool(a.pos) && alike(a.lex, row[0])); return l.find(a => rootsOf(row).includes(a.key)) || l[0] || null; };
+  for (const row of first) kindsOf(row).sort((x, y) => (row[3]?.first ? 0 : !!mine(row, y) - !!mine(row, x))).forEach((kind, i) => { const a = mine(row, kind); if (a) taken.add(a); const y = reading(row, kind, a), own = row[0].replace(/^ٱ/, 'ا'); if (a && (bare(a.diac) !== bare(own) || close(own, a.diac) < 2)) Object.assign(y, { diac: own, segs: [{ k: 'stem', t: own, ar: y.segs.find(s => s.k === 'stem')?.ar || '' }] }); out.push({ y, row, how: 'word', ...said(rootsOf(row), row[0], kind), a, second: i && !a }); });
+  // 2. the forms that the analysis can read: the word that each is a form of is looked up in the list
+  for (const a of raw) {
+    if (none(a) || taken.has(a)) continue; const kind = kindOf(a), itself = letters(a.diac) === letters(a.lex) && a.segs.length < 2;
+    if (isTool(a.pos) && !(await rows(a.lex)).some(r => alike(a.lex, r[0]) && rootsOf(r).includes(a.key))) { if (itself && first.some(r => r[3]?.whole)) continue; out.push({ y: { ...a }, how: 'tool', whole: itself, q: quran.reduce((n, [f, k, lex, , c]) => n + ((!k || a.key || letters(lex) === letters(a.lex)) && close(f, a.diac) > 1 ? c : 0), 0), a }); continue; }
+    const l = await rows(a.lex), of = r => (kindsOf(r).includes(kind) ? 2 : 0) + (rootsOf(r).includes(a.key) ? 1 : 0), its = l.filter(r => alike(a.lex, r[0])).sort((x, y) => of(y) - of(x));
+    let row = its.find(r => of(r) > 1) || its[0], other = false;
+    if (!row && !itself) { row = l.filter(r => of(r) === 3 && parseInt(r[2], 16) && which(a.lex, r[0]) === 1).sort((x, y) => books(y) - books(x))[0]; other = !!row; }      // the list prints the word with fewer harakat, or with more
+    if (row && itself && have(row, kind)) continue; const y = row ? reading(row, kind, a) : { ...a, ...(!isTool(a.pos) && a.pos !== 'noun_prop' && { out: 1 }) }; if (row && kindOf(y) === kind) y.diac = a.diac;
+    out.push({ y, row, how: itself ? 'word' : 'form', ...(row ? said(rootsOf(row), row[0], kind) : said([a.key], a.lex, kind)), a, other });
+  }
+  // 3. a form of the Quran that the analysis cannot read
+  for (const [f, k, lex, t, c, off] of quran) if (k) { const its = out.filter(c => c.q >= 1 && (c.y.roots || [c.y.key]).includes(k)), best = its.find(c => close(f, c.y.diac) > 1); if (best) continue; const r_ = off ? null : (await rows(lex)).find(r => rootsOf(r).includes(k) && which(r[0], lex) === 2); const far = c => { const a = spelled(c.y.diac), b = spelled(f); return a.reduce((n, x, i) => n + (x.v !== b[i]?.v && !!x.v && !!b[i]?.v ? 1 : 0) + (x.d !== b[i]?.d ? 1 : 0), 0); }, near = its.filter(c => bare(c.y.diac) === bare(f) && (c.lemma && !off || !r_)).sort((x, y) => far(x) - far(y))[0]; if (near) { const y = dress(near.y, f); if (close(f, y.diac) > 1) { near.y = y; continue; } } const r = (await rows(lex)).filter(r => rootsOf(r).includes(k) && which(r[0], lex) === 2).sort((x, y) => kindsOf(y).includes(t) - kindsOf(x).includes(t))[0]; if (!r && marked && !off) continue; const kind = t || (r ? kindsOf(r)[0] : 'n'), a = r && (await again(r[0])).find(a => !none(a) && kindOf(a) === kind && alike(a.lex, r[0])), y = reading(r || [lex, k, '0', null], kind, null); delete y.out; if (a) Object.assign(y, { wazn: y.wazn || a.wazn, form: a.form }); out.push({ y: form(y, f), row: r, how: letters(lex) === z ? 'word' : 'form', q: c, lemma: true }); }
+  // 4. a word that only the books have, with something joined to it
+  const found = out.some(c => c.row && c.how !== 'tool' && (!marked || close(one, c.y.diac) > 1)), al = /^[وف]?(?:[بك]?ال|لل)/.test(bare(one));
+  if (!found || al) for (const [p, w, s] of peeled(one)) { if (found && !/ل$/.test(p)) continue; for (const r of await rows(w)) { const kinds = kindsOf(r).filter(k => (p.replace(/^[وف]/, '') || AFTER[s] ? k === 'n' : true)); if (!kinds.length || !parseInt(r[2], 16) || (marked ? close(w, r[0]) < 2 : !spelledSo(w, r[0])) || out.some(c => c.row === r)) continue;
+    const y = reading(r, kinds[0], null); out.push({ y: marked ? form(y, one) : { ...y, diac: p + r[0] + s, segs: [...(p ? [{ k: 'pre', t: p, ar: /ل$/.test(p) && p.length > 1 ? 'أداة تعريف' : 'حرف' }] : []), { k: 'stem', t: r[0], ar: '' }, ...(s ? [{ k: 'suf', t: s, ar: AFTER[s] || 'ضمير متصل' }] : [])] }, row: r, how: 'form', q: 0, off: 1 }); } }
+  const small = out.some(c => c.how === 'tool' && c.q); if (!marked) for (const c of out) { c.very = quran.some(([f, k]) => (k ? (c.y.roots || [c.y.key]).includes(k) && c.q : c.a && !small) && close(f, c.y.diac) > 1); if (c.how !== 'tool') { const n = quran.reduce((n, [f, k, , , q]) => n + (k && (c.y.roots || [c.y.key]).includes(k) && close(f, c.y.diac) > 1 ? q : 0), 0); c.q = n || (c.q ? .3 : 0) || (c.very ? 1 : 0); } const a = bare(nfc(one)).replace(/ٱ/g, 'ا'), b = bare(nfc(c.y.diac)).replace(/ٱ/g, 'ا').replace(/([^ا])وا$/, a.endsWith('وا') ? '$&' : '$1و'); c.miss = c.how === 'root' || a === b ? 0 : /[أإآ]/.test(a[0]) && /[أإآ]/.test(b[0]) && a[0] !== b[0] ? 12 : [...a].some((x, i) => i && 'أإآ'.includes(x) && b[i] === 'ا') ? 18 : /[^ا]ا$/.test(a) && /أ$/.test(b) ? 7 : a.slice(1) === b.slice(1) && a[0] === 'ا' ? 1 : a.replace(/[أإآ]/g, 'ا') === b.replace(/[أإآ]/g, 'ا') && /ا/.test(a) ? 4 : 5; if (c.how === 'word' && !c.a) c.miss += /^[وف]?[بك]?ال...?/.test(a) ? 8 : /^[يتن]/.test(a) && out.some(o => o.row && o.how === 'form' && o.y.segs.some(s => /مضارع/.test(s.ar))) ? 4 : 0; }
+  const at_ = quran.filter(([f]) => f === one).sort((x, y) => y[4] - x[4])[0], loose = marked && at_ && !at_[1]; out.forEach((c, i) => { c.i = i; c.fit = marked ? close(one, c.y.diac) : 1; c.here = !!at_?.[1] && c.lemma && (c.y.roots || [c.y.key]).includes(at_[1]) && (!at_[3] || at_[5] || at_[3] === kindOf(c.y)); c.loose = loose ? (c.how === 'tool' ? 4 : 0) + (c.a ? 2 : 0) - (AFTER[bare(c.y.segs.at(-1)?.t || '')] && c.y.segs.length > 1 ? 1 : 0) - c.i / 100 : 0; }); return out;
+}
+// written without harakat: ا can be any alif, and أ only itself
+const spelledSo = (one, w) => { const a = bare(nfc(one)).replace(/ٱ/g, 'ا'), b = bare(nfc(w)).replace(/ٱ/g, 'ا'); return a.length !== b.length ? /^[اأإآ]/.test(a) : [...a].every((c, i) => c === b[i] || c === 'ا' || (i && 'اأآ'.includes(c) && 'اأآ'.includes(b[i])) || (c === 'أ' && b[i] === 'ا') || ('يى'.includes(c) && 'يى'.includes(b[i])) ); };
+
+/* ---- their order ---- */
+const many = n => Math.log2(1 + n);
+// Written without harakat: the word that most books explain, and that the Quran has. A form with something joined to it, a command and a passive come after a word that stands as it is
+export function worth(c) { const miss = c.miss || 0;
+  const n = c.row ? books(c.row) : 0, segs = c.y.segs || [], pre = segs.filter(s => s.k === 'pre' && !/مضارع|تعريف/.test(s.ar)).reduce((n, s) => n + (/جر/.test(s.ar) ? 2.5 : /استفهام/.test(s.ar) ? 7 : 3.5), 0), stem = segs.find(s => s.k === 'stem')?.ar || '', feats = c.y.feats?.ar?.join(' ') || '';
+  if (c.how === 'root') return 9;
+  const known = Math.min(3, many(c.row?.[3]?.q || 0) / 3), passive = c.how === 'word' && kindOf(c.y) === 'v' && /^(?:.\u064f.\u0651?\u0650|.\u0650ي.$)/.test(nfc(c.y.lex)), last = c.y.feats?.ar?.includes('مجزوم'), base = !c.y.form || c.y.form === 'I', plain = c.how === 'form' && !segs.some(s => s.k === 'suf') && !/مضارع|أمر/.test(segs.map(s => s.ar).join()) && !/للمجهول/.test(feats) && !AFTER[bare(c.y.diac).slice(bare(c.y.lex).length)];
+  if (c.how === 'tool') { const j = segs.find(s => s.k === 'pre' && !/جر/.test(s.ar))?.t[0]; return (/^(بلى|إذن)$/.test(bare(c.y.diac)) ? 28 : c.q ? 18 + many(c.q) + (c.whole ? 5 : 1) : c.whole && /^(adv|conj|part|prep|pron)/.test(c.y.pos) ? 19 : c.whole ? 13 : 15) - (j ? { و: 1, ف: /ضمير/.test(stem) ? 6 : 3 }[j] ?? 3 : 0) - (/جر/.test(segs[0]?.ar) && /^ما?$/.test(bare(segs.at(-1).t)) ? 2 : 0) - miss; }
+  if (c.very && c.a?.pos === 'noun_prop' && !c.row) return 20;
+  if (c.how === 'word') return (n && c.a ? Math.max(n, 10) + 8 : n ? (n < 6 ? n * 1.2 + 4.8 : n + 6) : c.a?.pos === 'noun_prop' ? 6 : 12.8) + n / 20 + known + (c.q ? (c.q < 1 ? 1 : 2) + Math.min(1.5, many(c.q) / 4) + (c.q > 19 ? 1.5 : 0) : 0) + (kindOf(c.y) === 'v' ? (!n ? -6 : c.row[3]?.first === 'n' && c.row[2].endsWith('w') ? -1.5 : base ? 0 : /^ت/.test(c.y.lex) ? -3.5 : -1.5) : 0) - (passive ? 3 : 0) - (c.second ? 3 : 0) - miss;
+  return (n > 11 ? 11 + n / 20 : n ? 5 + n * .55 : 7) + known + (c.q ? (c.q < 1 ? 3 : 7) + many(c.q) * .8 : 0) + (plain ? (letters(segs.find(s => s.k === 'stem')?.t || '') === letters(c.y.lex) ? 8 : 6) : 0) - (kindOf(c.y) === 'v' && !base ? 1.5 : 0) - (/مثنى|المثنى|غائبين|الغائبان/.test(feats) && c.q < 1 ? 2.5 : 0) + (c.very ? .6 : 0) - pre - (segs.some(s => /مضارع/.test(s.ar)) ? 1 : 0) - segs.filter(s => s.k === 'suf').reduce((n, s) => n + (/^(تاء التأنيث|علامة|جمع|ضمير الفاعل)/.test(s.ar) ? .5 : kindOf(c.y) === 'v' ? 3.6 : 2), 0) - (/أمر/.test(stem) ? 3 : 0) - (/للمجهول/.test(feats) ? 3 : 0) - (c.a?.emph ? 4 : 0) - (last ? 3 : 0) - (c.off ? 2 : 0) - (/^obj/.test(c.y.x || '') ? 3 : 0) - miss - c.i / 100;
+}
+function sorted(one, list) {
+  if (!HARAKA.test(one)) return list.map(c => [c, worth(c)]).sort((a, b) => b[1] - a[1] || a[0].i - b[0].i).map(x => x[0]);
+  // With its harakat a word is itself and no other. Two words of the list that are said the same keep the order of the list
+  const noun = /[\u064b-\u064d\u0650]\u0651?ا?$/.test(nfc(one).replace(/([\u064b-\u0650])\u0651/, '$1')), open_ = !/(?:[\u064c-\u0650\u0652]|\u064bا?)$/.test(nfc(one).replace(/([\u064b-\u0650])\u0651/g, '$1')), past = /َ$/.test(nfc(one)), nth = c => (c.how === 'word' && c.row && sounds(c.row[0]) === sounds(one) && bare(c.row[0]).replace(/^ٱ/, 'ا') === bare(one) ? 1 : 0), whole = w => letters(w).replace(/ة$/, ''),
+    helped = c => { const stem = c.y.segs?.find(s => s.k === 'stem')?.t || ''; return c.a && !(kindOf(c.y) === 'n' && whole(stem) === whole(c.y.lex) && !alike(stem.replace(/ة$/, ''), c.y.lex.replace(/\u064e?ة$/, ''))) ? 1.5 : 0; },
+    v = c => ((c.lemma ? 4 : c.q ? 3 : 0) + (c.q ? helped(c) + many(c.q) / 20 + (c.y.form === 'I' && /للمجهول/.test(c.y.feats?.ar?.join()) ? .4 : 0) : 0) + c.loose) - (c.y.out ? (c.how === 'word' ? .4 : 2) : 0) + (c.fit === 1 && c.how === 'word' ? .5 : 0) - (c.fit < 3 && /\u0651[\u064b-\u0652]?$/.test(nfc(one).replace(/([\u064b-\u0650])\u0651/g, '\u0651$1')) !== /\u0651[\u064b-\u0652]?$/.test(nfc(c.y.diac).replace(/([\u064b-\u0650])\u0651/g, '\u0651$1')) ? .3 : 0) + (c.fit > 2 && !nth(c) ? 10.5 : c.fit > 1 ? 10 : c.fit * 5) + (open_ && nth(c) && !list.some(o => o.here || o.loose > 3) ? 9 : 0) + (c.here ? 1.5 : 0) + (c.row?.[3]?.whole && nth(c) ? 1.5 : 0) - (noun && !c.q && kindOf(c.y) === 'v' ? 6 : 0) + (past && c.how === 'word' && kindOf(c.y) === 'v' ? .6 : 0);
+  return list.map(c => [c, v(c), nth(c), c.fit > 1 && nth(c) ? 0 : worth(c)]).sort((a, b) => b[1] - a[1] || b[2] - a[2] || b[3] - a[3] || a[0].i - b[0].i).map(x => x[0]);
+}
+
+// What a search means, from the letters to the roots: the one way in for the page, the Worker's pages, the API and the word check. M: the analysis; R: the roots; load: a file by its address; at: 99 and up for a fruit that would open as another word: its number among the words of the list that are spelled so. A smaller one is a place in the answer, and the page takes it from there
 // sure: false where the word came with its harakat and no source here has it so. The readings are then only near ones
 export async function look(M, R, q, load, at = 0) {
-  const twin = { [TWIN.v]: 'v', [TWIN.n]: 'n' }[at]; if (twin) at = 0;
-  const read = async w => { const { one, list } = await readings(M, R, w); return { one, list: aim(one, list) }; }, { one, list: raw } = await read(modern(q)); let list = await place(one, raw, load, at, async w => (await read(w)).list), sure = true;
-  if (at < 99) { list = await itself(one, list, load, raw, async w => (await read(w)).list); const x = list[at]; sure = !HARAKA.test(one) || !!list[0] && !list[0].asRoot && !none(list[0]) && close(one, list[0]) > 0; if (at > 0 && x && !x.roots && !none(x) && x.x !== 'book') { const l = like(x.lex, (await load(fileOf(x.lex)))[letters(x.lex)] || []), r = l.find(r => part(x, r) && r[1].split(' ').includes(x.key)) || l.find(r => r[1].split(' ').includes(x.key)) || l[0]; if (r) list = list.map((y, i) => i === at ? under(x, r) : y); } }
-  // a verb and a noun that are spelled the same, each touched on its own fruit
-  if (twin && kindOf(list[0] || {}) !== twin) { const i = list.findIndex(y => !none(y) && kindOf(y) === twin && close(one, y) > 1), r = i < 0 && ((await load(fileOf(one)))[letters(one)] || []).find(r => close(one, { diac: r[0] }) > 1); if (i > 0) list = [list[i], ...list.filter((_, k) => k !== i)]; else if (r) list = [under(null, r, twin), ...list]; }
+  const twin = { [TWIN.v]: 'v', [TWIN.n]: 'n' }[at]; if (twin) at = 0; const { one, list: raw } = await readings(M, R, modern(q)); if (raw[0]?.asRoot && raw.length < 2 && / |\.|-/.test(q.trim())) return { one, list: raw, sure: true }; if (raw[0]?.name) return { one, list: raw, sure: true };
+  const marked = HARAKA.test(one), old = R.old || {}; let l = await candidates(one, raw, load, async w => (await readings(M, R, w)).list);
+  for (const a of raw) if (a.asRoot && !l.some(c => c.how === 'word' && c.row && (c.y.roots || []).includes(a.key))) l.push({ y: a, how: 'root', q: 0, fit: 1, i: l.length });
+  l = sorted(one, l); if (twin) { const i = l.findIndex(c => c.fit > 1 && kindOf(c.y) === twin); if (i > 0) l.unshift(...l.splice(i, 1)); }
+  if (at >= 99) { const r = ((await load(fileOf(one)))[letters(one)] || []).filter(r => (HARAKA.test(one) ? sounds(r[0]) === sounds(one) : r[0] === one))[at - 99], i = l.findIndex(c => c.row === r && c.how === 'word'); if (r && i > 0) l.unshift(...l.splice(i, 1)); }
+  if (marked && l[0]?.fit) l = l.filter((c, i) => !i || c.fit || !c.row || c.row !== l[0].row);      // another form of the same word, with other harakat, is not what was asked
+  let list = l.map(c => (marked && c.fit && c.how !== 'root' && (c.fit < 3 || (/ى$/.test(bare(one)) && /ا$/.test(bare(c.y.diac)))) ? dress(c.y, one) : c.y)); if (!list.length) list = raw;
+  // the same word twice, as two endings of one form
+  const seen = new Set(); list = list.filter(y => { if (none(y)) return true; const k = [sounds(y.diac), y.listed || y.lex, (y.roots || [y.key]).join(), kindOf(y)].join('|'); if (seen.has(k)) return false; seen.add(k); return true; });
   // the analysis still gives a word that no list has the root that is none (زلزلت: ز ل ز ل): it stands under the root that the entries went to (build/roots.py)
-  const old = R.old || {}; list = list.map(y => !y.roots && y.key && !R.has(y.key) && old[y.key] && R.has(old[y.key]) ? { ...y, key: old[y.key], root: shown(old[y.key]), wazn: waznOf(y.lex, old[y.key], y.pos === 'verb'), pat: '', moved: 1 } : y);
-  // the participles that the page itself makes from a verb of the analysis
+  list = list.map(y => !y.roots && y.key && !R.has(y.key) && old[y.key] && R.has(old[y.key]) ? { ...y, key: old[y.key], root: shown(old[y.key]), wazn: waznOf(y.lex, old[y.key], y.pos === 'verb'), pat: '', moved: 1 } : y);
   list = list.map(y => (y.x === 'deriv' && !y.wazn && y.key ? { ...y, wazn: waznOf(y.lex, y.key) } : y));
-  return { one, list, sure };
+  return { one, list, sure: !marked || (!!l[0] && l[0].how !== 'root' && l[0].fit > 0) };
 }

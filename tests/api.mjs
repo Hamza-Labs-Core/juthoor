@@ -23,6 +23,7 @@ const c1 = await get('/api/check?q=' + encodeURIComponent('كتاب أصتاذ �
 ok('word check', k.verdict === 'word' && o1.near[0].word === 'أستاذ' && m1.write[0] === 'المدرسة' && l1.spoken_in.length > 0 && t1.verdict === 'unknown' && /not proven wrong/.test(c1.note) && /ammiya-licences/.test(c1.spoken_credit), c1.words.map(w => w.what).join(', '));
 ok('word check refuses', (await call('/api/check?q=hello')).status === 400 && (await call('/api/check?q=' + encodeURIComponent('كلمة '.repeat(6)))).status === 400);
 ok('عدلي is the word itself, "my عدل" comes after', (await look('عدلي')).readings[0].base_word === (await look('عدليّ')).readings[0].base_word && (await look('عدلي')).readings[0].type !== (await look('عدلي')).readings[1].type);
+ok('a word that no book has says so', (await look('عدلي')).readings[0].in_these_books === false && !('in_these_books' in (await look('كتاب')).readings[0]));
 ok('editor notes', (await look('عدل', '&chars=50000')).entries.some(e => e.editor_notes?.length));
 ok('root search', (await look('س ق ي')).entries.length >= 13);
 ok('another reading', (await look('يدعون', '&reading=0')).entries[0].heading !== (await look('يدعون', '&reading=' + (await look('يدعون')).readings.findIndex(r => r.root === 'ودع'))).entries[0].heading);

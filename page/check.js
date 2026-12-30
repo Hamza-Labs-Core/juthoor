@@ -119,9 +119,9 @@ export class Checker {
     await this.init();
     const w0 = clean(input), w = dediac(w0).replace(/ٱ/g, 'ا'); if (!w) return { word: input, verdict: 'none' };
     if (w.length === 1) return { word: w, verdict: 'word', grade: 'letter' };
-    const A = (await this.m.analyze(w0)).list, real = A.filter(a => a.x !== 'guess'), exact = real.filter(a => a.exact), b = await this.inBooks(w), sp = await this.spoken(w);
+    const A = (await this.m.analyze(w0)).list, real = A.filter(a => a.x !== 'guess'), exact = real.filter(a => a.exact), its = this.first ? await this.first(w0).catch(() => null) : null, listed = its?.in?.length && its.listed && dediac(its.diac).replace(/ٱ/g, 'ا') === w ? its : null, b = await this.inBooks(w), sp = await this.spoken(w);
     const out = { word: w, verdict: 'unknown', grade: 'unknown' };
-    if (b) out.books = { times: b.n, books: b.books };
+    if (b || listed) out.books = { times: b?.n || 0, books: Math.max(b?.books || 0, listed?.in.length || 0) };
     if (sp) out.spoken = { places: sp.places };
     const best = exact[0], common = exact.filter(a => a.pos !== 'noun_prop');
     const readingsOf = l => { const seen = new Set(), o = []; for (const a of l) { const d = a.diac; if (!seen.has(d)) { seen.add(d); o.push({ word: d, root: a.root || null, type: a.pos, english: a.gloss?.split(';')[0] || '', ...sound(d) }); } } return o.slice(0, 4); };
@@ -132,9 +132,10 @@ export class Checker {
 
     const odd = /[ةى][\u0621-\u064a]/.test(w) || /^ء/.test(w);   // ة or ى inside a word, or a word starting with a bare hamza
     if (exact.length && !(odd && !(b && b.books > 2))) {
-      out.verdict = 'word'; out.root = best.root || null; out.readings = readingsOf(exact);
-      out.grade = b && b.books > 1 ? 'books' : !common.length ? 'name' : common.every(a => !a.root) && common.every(a => /^(noun|adj)/.test(a.pos)) ? 'borrowed' : 'form';
-    } else if (this.quran.has(w)) { out.verdict = 'word'; out.grade = 'books'; out.quran = true; if (real[0]) out.readings = readingsOf(real); }
+      out.verdict = 'word'; out.root = best.root || null; out.readings = readingsOf(listed ? [listed, ...exact] : exact);
+      out.grade = listed || (b && b.books > 1) ? 'books' : !common.length ? 'name' : common.every(a => !a.root) && common.every(a => /^(noun|adj)/.test(a.pos)) ? 'borrowed' : 'form';
+    } else if (listed && !odd) { out.verdict = 'word'; out.grade = 'books'; out.root = listed.root || null; out.readings = readingsOf([listed]); }                      // the list made from the books has a word that the analysis lacks
+    else if (this.quran.has(w)) { out.verdict = 'word'; out.grade = 'books'; out.quran = true; if (real[0]) out.readings = readingsOf(real); }
     else {
       let al = odd ? [] : await alt(); let ns; const wt = b ? Math.min(1, Math.log10(b.n) / 4.2) : 0;
       if (sp && !odd && !(b && b.books > 2) && !(al[0]?.k >= 0.6)) { out.verdict = 'word'; out.grade = 'spoken'; if (al[0]?.k >= 0.3) out.write = [al[0].word]; al = []; }
@@ -160,7 +161,7 @@ export class Checker {
         if (odd || (near[0] && near[0].score < 0.98 && near[0].k >= 0.35 && !b)) out.verdict = 'mistake'; }
     }
     // the root is the one that the word stands under in the list of words and roots, or each of them when the books give it two
-    if (this.first && (out.verdict === 'word' || out.verdict === 'spelling')) { const a = await this.first(w0).catch(() => null); if (a?.roots) { out.root = a.root; if (a.roots.length > 1) out.roots = a.roots.map(k => k.replace(/ء/g, 'أ')); const x = dediac(a.diac).replace(/ٱ/g, 'ا'); if (out.write && MARKS.test(w0) && x !== w && !out.write.includes(x)) { out.write = [x]; out.readings = readingsOf([a]); } } }
+    if (this.first && (out.verdict === 'word' || out.verdict === 'spelling')) { const a = its; if (a?.roots) { out.root = a.root; if (a.roots.length > 1) out.roots = a.roots.map(k => k.replace(/ء/g, 'أ')); const x = dediac(a.diac).replace(/ٱ/g, 'ا'); if (out.write && MARKS.test(w0) && x !== w && !out.write.includes(x)) { out.write = [x]; out.readings = readingsOf([a]); } } }
     if (MARKS.test(w0) && exact.length) {           // the vowels given fit no reading of these letters
       const fit = exact.some(a => fits(w0, a.diac)) || (b && b.diac && fits(w0, b.diac)) ;
       out.vowels = fit ? 'fit' : 'differ'; if (!fit) { const all = (await this.m.analyze(w)).list.filter(a => a.exact); out.write = [...new Set(all.map(a => a.diac))].slice(0, 4); out.readings = readingsOf(all); }

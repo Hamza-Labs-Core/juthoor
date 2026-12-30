@@ -37,10 +37,10 @@ export const listBooks = () => ({ books: shown.map(b => ({ ...bookOf(b), entries
 const said = (a, k) => { const l = a.more?.two?.[k] || []; return { said_by: l.filter(c => c[8] >= 0).map(([b, v, page, , , , , , how, who, text]) => ({ book: books[b].id, ...(volumeOf(books[b], v) && { volume: v }), page, says: how ? 'it comes from this root' : 'it is listed under this root', ...(who && { according_to: who }), text })) }; };
 function reading(a) {
   if (a.asRoot) return { root: a.root };
-  const note = { guess: 'A guess: this form is not in the word lexicon, so the root comes from removing added letters.', deriv: `Formed from the verb ${a.from}; the form itself is not in the lexicon.` }[a.x];
+  const note = { guess: 'A guess: this form is not in the word lexicon, so the root comes from removing added letters.', deriv: `Formed from the verb ${a.from}; the form itself is not in the lexicon.` }[a.x] || (a.out ? 'Not a word of these books. It comes from a modern word list.' : '');
   return {
     word: a.diac, root: a.root || null, ...(a.roots?.length > 1 && { roots: a.roots.map(k => ({ root: k.replace(/ء/g, 'أ'), ...said(a, k) })) }), ...(a.also && { also_filed_under: a.also }), ...(a.lex && { base_word: a.lex }), ...(a.wazn && { pattern: a.wazn }), ...(a.form && { verb_form: a.form }), ...(a.gloss && { english: a.gloss.split(';').join(', ') }),
-    ...(a.x !== 'guess' && { type: a.segs.find(s => s.k === 'stem').en || a.type?.[1], features: a.feats.en, pieces: a.segs.map(s => ({ text: s.t, role: s.en })) }), ...(note && { note }),
+    ...(a.x !== 'guess' && { type: a.segs.find(s => s.k === 'stem').en || a.type?.[1], features: a.feats.en, pieces: a.segs.map(s => ({ text: s.t, role: s.en })) }), ...(a.out && { in_these_books: false }), ...(note && { note }),
   };
 }
 

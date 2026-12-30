@@ -54,7 +54,7 @@ npm test
 | `site.json` | settings: open or not, rights contact, hidden books, editors' notes, which data |
 | `page/index.html`, `main.js`, `tabs.js`, `trail.js`, `touch.js`, `voice.js`, `style.css` | the page: what is shown, the tabs, back and forward, tapping any word, sound |
 | `page/forest.js`, `scene.js`, `grow.js`, `rise.js`, `wood.js` | the drawing: the forest, sky and ground, the shape of a tree, its growth, the bark. All drawn by code |
-| `page/lib/` | what the page knows. `dictionary.js` turns a search into one model, `kin.js` picks the reading that was meant and the word a word comes from |
+| `page/lib/` | what the page knows. `dictionary.js` turns a search into one model, `placed.js` says which word of the books' list a spelling is, `kin.js` the word that a word comes from |
 | `page/morph.js`, `lookup.js`, `check.js`, `sound.js` | word analysis, what a search means, spelling, pronunciation. Shared with the API |
 | `page/data/morph/` | the word lexicon, from Camel Morph (9 MB) |
 | `worker/` | the API, MCP and the rate limit |
