@@ -3,7 +3,7 @@
 import { wordText, partText, atRest, nameOf, digest, landText, LANDS } from '../page/voice-text.js';
 import { MAKERS, sound as check } from './voice-makers.js';
 import { louder, TARGET } from '../page/lib/loud.js'; import { wrong, cut, trace, VERSION } from './heard.js';
-const MIN = 60e3, no = (why, status, extra) => Response.json({ why }, { status, headers: { 'cache-control': 'no-store', ...extra } }), month = (renews = 1) => new Date(Date.now() - (renews - 1) * 864e5).toISOString().slice(0, 7), length = t => [...t].length;
+const MIN = 60e3, no = (why, status, extra) => Response.json({ why }, { status, headers: { 'cache-control': 'no-store', ...extra } }), month = (renews = 1) => { const d = new Date(), y = d.getUTCFullYear(), m = d.getUTCMonth(), first = Math.min(renews, new Date(Date.UTC(y, m + 1, 0)).getUTCDate()); return new Date(Date.UTC(y, m - (d.getUTCDate() < first ? 1 : 0), 1)).toISOString().slice(0, 7); }, length = t => [...t].length;
 
 const LEVEL = `1 ${TARGET}`;                       // how the sounds are made louder. Another number, and each is worked out again from the sound as it came
 const TAKES = 3;                                   // how often one word is asked for when what came back has another haraka
@@ -53,9 +53,11 @@ export class Voices {
   }
   // Some companies let one account ask for one or two sounds at a time (at_once in site.json). The others wait in line
   line(v) { return this.lines.get(v.maker) ?? this.lines.set(v.maker, { busy: 0, next: [] }).get(v.maker); }
-  async turn(v, f) { if (!v.at_once) return f(); const l = this.line(v); if (l.busy >= v.at_once) await new Promise(go => l.next.push(go)); else l.busy++; try { return await f(); } finally { const go = l.next.shift(); if (go) go(); else l.busy--; } }
-  async take({ name, text, what: kind, v }, had) {
-    const now = Date.now(), m = month(v.renews), maker = MAKERS[v.maker], give = /\.$/.test(text) ? text : text + ((maker?.ends || ['', '.', ''])[had] ?? ''), n = length(give), key = maker && this.env[maker.secret];
+  async turn(v, f) { if (!v.at_once) return f(); const l = this.line(v); if (l.busy >= v.at_once) await new Promise(go => l.next.push(go)); else l.busy++; const now = Date.now(), at = Math.max(now, l.at || 0); l.at = at + (MAKERS[v.maker].gap || 0); if (at > now) await new Promise(go => setTimeout(go, at - now)); try { return await f(); } finally { const go = l.next.shift(); if (go) go(); else l.busy--; } }
+  // "كَرِيم#1" in say: the same word again, another take of it
+  async take({ name, text: asked, what: kind, v }, before) {
+    const [, text, more] = /^(.*?)(?:#(\d))?$/.exec(asked), had = before + +(more || 0);
+    const now = Date.now(), m = month(v.renews), maker = MAKERS[v.maker], give = /\.$/.test(text) ? text : text + ((l => l[had % l.length])(maker?.ends || ['', '.', ''])), n = length(give.replace(/<[^>]*>/g, '')), key = maker && this.env[maker.secret];
     if (!key) return 'off'; if (now < this.rest) return 'down'; const no_ = 'land ' + v.land, waits = n => this.one('SELECT until FROM trouble WHERE name = ?', n)?.until > now; if (waits(name) || (v.land && waits(no_))) return 'down'; if (this.full(v.megabytes)) return 'full';
     if (v.at_once && this.line(v).next.length >= 12) return 'down';
     // each company has its own credit, so each is counted apart: Hamsa's as 'word', the others' as 'silma/word'
@@ -68,7 +70,7 @@ export class Voices {
     this.sql.exec('INSERT INTO spent VALUES (?, ?, 1, 0, 0, ?) ON CONFLICT DO UPDATE SET asked = asked + 1, characters = characters + excluded.characters', m, what, n);
     let bad = 'down', status = 0;
     try {
-      const r = await this.turn(v, async () => { const until = AbortSignal.timeout(20e3), call = (path, init) => fetch(/^https?:/.test(path) ? path : (this.env.VOICE_AT || maker.at) + path, { ...init, signal: until, redirect: 'manual' }), r = await maker.make(v, give, key, call, had); if (!r.ok) await r.body?.cancel(); return { status: r.status, ok: r.ok, type: r.ok && r.headers.get('content-type'), bytes: r.ok && new Uint8Array(await r.arrayBuffer()) }; }); status = r.status;        // ends: what is written after the word at each take. The second time a full stop: a voice reads a word that ends a sentence more carefully
+      const r = await this.turn(v, async () => { const until = AbortSignal.timeout(20e3), call = (path, init) => fetch(/^https?:/.test(path) ? path : (this.env.VOICE_AT || maker.at) + path, { ...init, signal: until, redirect: 'manual' }), r = await maker.make(v, give, key, call, had); if (!r.ok) await r.body?.cancel(); return { status: r.status, ok: r.ok, type: r.ok && r.headers.get('content-type'), billed: r.headers?.get('x-billed-characters'), bytes: r.ok && new Uint8Array(await r.arrayBuffer()) }; }); status = r.status; if (r.billed && Number.isInteger(+r.billed)) this.sql.exec('UPDATE spent SET characters = characters + ? WHERE month = ? AND what = ?', +r.billed - n, m, what);        // Silma says what it charged for: that is the sum. ends: what is written after the word at each take. At Hamsa the second time a full stop: a voice reads a word that ends a sentence more carefully
       if (r.ok) { const x = check(r.bytes, r.type || ''); if (x) { this.sql.exec('UPDATE spent SET seconds = seconds + ? WHERE month = ? AND what = ?', Math.ceil(x.seconds), m, what); this.keep(name, text, voiceId(v), x.type, x.audio); this.fails = 0; return ''; } bad = 'bad'; }
     } catch (e) { console.error('voice:', e.name); }
     this.sql.exec('UPDATE spent SET failed = failed + 1 WHERE month = ? AND what = ?', m, what);

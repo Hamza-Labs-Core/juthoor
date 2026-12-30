@@ -16,17 +16,17 @@ A word is asked for. If its sound is kept, it plays. If not, Hamsa makes it once
 | `month_sounds` | how many new sounds may be made in a month. Other forms of a word (فَأَسْقَيْنَاكُمُوهُ) get at most half |
 | `ahead_sounds` | how many of the words made ahead of time, in a month. 0 is none |
 | `megabytes` | when the store is this full, nothing new is made |
-| `say` | a word it says wrong, and what to give it instead: `{"ضَيْثَم": "ضَيْثَمْ"}` |
+| `say` | a word it says wrong, and what to give it instead: `{"ضَيْثَم": "ضَيْثَمْ"}`. With `#1` to `#9` after it, the same word again in another take: `{"كَرِيم": "كَرِيم#1"}`. Only that word is made again |
 | `leave` | words left to the device |
 
 The key is the secret `HAMSA_API_KEY` in GitHub. The workflow hands it to Cloudflare at each publish. It needs two scopes at Hamsa, both on TTS: Create, and View to look the voice up. Create on Realtime is needed only for Salem and Tamim.
 
-## Silma, the voice to come
+## Silma, the voice
 
-On 30 December 2026 Juthoor's owner asked for Silma in place of Hamsa and picked Abdulaziz by ear. Its key is the secret `SILMA_API_KEY`. **Nothing changes yet:** its terms give the free characters for evaluation (8.7), so he reads here only once a plan is paid for, which is the owner's to do. Then the switch is this block in `site.json`, which stands ready on the branch `silma`:
+On 30 December 2026 Juthoor's owner asked for Silma in place of Hamsa, picked Abdulaziz by ear, and took the $10 plan that day. The key is the secret `SILMA_API_KEY`. Its terms give the free characters for evaluation only (8.7), so without a paid plan he may not read here. The switch is this block in `site.json`. Set `renews` to the day on which the plan began:
 
 ```json
-"voice": {"on": true, "maker": "silma", "model": "silma-tts-v2-msa", "voice": "abdulaziz", "version": 1, "at_once": 2, "renews": 1, "month_characters": 95000, "month_sounds": 12000, "total_sounds": 1000000, "ahead_sounds": 0, "megabytes": 900, "say": {}, "leave": [],
+"voice": {"on": true, "maker": "silma", "model": "silma-tts-v2-msa", "voice": "abdulaziz", "version": 1, "at_once": 2, "renews": 30, "month_characters": 95000, "month_sounds": 12000, "total_sounds": 1000000, "ahead_sounds": 0, "megabytes": 900, "say": {}, "leave": [],
   "before": {"maker": "hamsa", "model": "jobs", "voice": "Idrees", "version": 1, "say": {"مِرْبَع": "مِرْبَع."}},
   "lands": { … as it is … }}
 ```
@@ -39,7 +39,8 @@ On 30 December 2026 Juthoor's owner asked for Silma in place of Hamsa and picked
 - **All the words once:** the 120,684 words and 10,024 syllables of the first list are 928,000 characters, one month at $50. The 332,571 real words of the newer list would be about 2.4 million. Count about a tenth more for words said wrong and asked for again.
 - **What it cuts:** Silma sometimes ends a file before the word is over. In the first trial the م of الضَّيْثَم was swallowed in nine voices of ten, and كُتِب stopped in Abdulaziz's last vowel. The files came so from Silma: only quiet was taken off here. `cut` in `heard.js` finds such a sound, and the word is asked for again like one with a wrong haraka.
 - **Countries:** Silma has only a Saudi model, `silma-tts-v2-ksa`. For it, write `"ksa": {"maker": "silma", "model": "silma-tts-v2-ksa", "voice": "NAME"}` in `lands.voices`. The others stay with Hamsa (`lands.maker`).
-- The same seed gives the same sound, so a word asked for again is asked for with another seed. Each word is given with a comma after it, one letter more a word. With it far fewer words are cut.
+- The same seed gives the same sound, so each take has another seed. **What stands after the word** (`ends` in `voice-makers.js`): a comma, then for a word that came back wrong Silma's own pause, `<break time="500ms"/>`, then a comma again. On 26 hard words the comma let one be cut (مُؤْمِن) and the pause two (كُتِب, كَرِيم), never the same ones. The pause isn't read aloud and isn't charged for (`x-billed-characters`), and its quiet is taken off like any other (30 December 2026, trial 6). Comma and pause together give the comma's sound, for one letter more.
+- **Its pace on the $10 plan:** two sounds a second and 2,000 a day, as its answers say. `gap` in `voice-makers.js` keeps to the first. What Silma says it charged (`x-billed-characters`) is what is counted against `month_characters`.
 
 ## Loudness
 
