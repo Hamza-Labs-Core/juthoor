@@ -25,6 +25,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: build/get_data.sh
       - run: build/site.sh
-      - name: The page as it was before the change
-        run: git worktree add --detach ../before 196d70a && mkdir -p ../before/page/data && cp -r page/data/. ../before/page/data/
-      - run: BEFORE=../before/page node build/pictures.mjs
+      - run: node build/pictures.mjs
