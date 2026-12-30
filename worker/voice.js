@@ -2,7 +2,7 @@
 // The sounds and the count of what was spent are in one database (a Durable Object). See docs/VOICE.md.
 import { wordText, partText, atRest, nameOf, digest, landText, LANDS } from '../page/voice-text.js';
 import { MAKERS, sound as check } from './voice-makers.js';
-import { louder, TARGET } from '../page/lib/loud.js'; import { wrong, VERSION } from './heard.js';
+import { louder, TARGET } from '../page/lib/loud.js'; import { wrong, trace, VERSION } from './heard.js';
 const MIN = 60e3, no = (why, status, extra) => Response.json({ why }, { status, headers: { 'cache-control': 'no-store', ...extra } }), month = () => new Date().toISOString().slice(0, 7), length = t => [...t].length;
 
 const LEVEL = `1 ${TARGET}`;                       // how the sounds are made louder. Another number, and each is worked out again from the sound as it came
@@ -21,7 +21,7 @@ export class Voices {
   async fetch(request) {
     const url = new URL(request.url), name = url.searchParams.get('name');
     if (url.pathname === '/get') return this.right(name) || no(this.given_up(name) ? 'left' : 'new', 404);
-    if (url.pathname === '/level') { if (!this.sound(name)) return no('new', 404); const r = this.one('SELECT was, now FROM raised WHERE name = ?', name); return Response.json({ loudness: r ? { as_made: +r.was.toFixed(1), as_played: +r.now.toFixed(1) } : null, heard: this.heard(name).wrong || 'nothing wrong found' }, { headers: { 'cache-control': 'no-store' } }); }
+    if (url.pathname === '/level') { if (!this.sound(name)) return no('new', 404); const r = this.one('SELECT was, now FROM raised WHERE name = ?', name); return Response.json({ loudness: r ? { as_made: +r.was.toFixed(1), as_played: +r.now.toFixed(1) } : null, heard: this.heard(name).wrong || 'nothing wrong found', trace: trace(new Uint8Array(this.one('SELECT audio FROM sounds WHERE name = ?', name).audio)) }, { headers: { 'cache-control': 'no-store' } }); }
     if (url.pathname === '/put') { const x = check(new Uint8Array(await request.arrayBuffer())); if (!x) return no('bad', 400); if (this.full(+url.searchParams.get('megabytes'))) return no('full', 503); this.keep(name, url.searchParams.get('text'), url.searchParams.get('voice'), x.type, x.audio); this.sql.exec("INSERT OR REPLACE INTO heard VALUES (?, ?, '', 0)", name, VERSION); return Response.json({ ok: true }); }       // one that a person brought in was heard by them
     if (url.pathname === '/clear') { const n = this.one('SELECT count(*) n FROM sounds').n; this.sql.exec('DELETE FROM sounds'); this.sql.exec('DELETE FROM raised'); this.sql.exec('DELETE FROM heard'); this.sql.exec('DELETE FROM trouble'); return Response.json({ dropped: n }); }
     if (url.pathname === '/drop') { this.sql.exec('DELETE FROM trouble WHERE name = ?', name); this.sql.exec('DELETE FROM raised WHERE name = ?', name); this.sql.exec('DELETE FROM heard WHERE name = ?', name); return Response.json({ dropped: this.sql.exec('DELETE FROM sounds WHERE name = ?', name).rowsWritten > 0 }); }
@@ -62,7 +62,7 @@ export class Voices {
     this.sql.exec('INSERT INTO spent VALUES (?, ?, 1, 0, 0, ?) ON CONFLICT DO UPDATE SET asked = asked + 1, characters = characters + excluded.characters', m, what, n);
     let bad = 'down', status = 0;
     try {
-      const until = AbortSignal.timeout(20e3), call = (path, init) => fetch(/^https?:/.test(path) ? path : (this.env.VOICE_AT || maker.at) + path, { ...init, signal: until, redirect: 'manual' }), r = await maker.make(v, had === 1 ? text + '.' : text, key, call); status = r.status;        // the second time with a full stop: a voice reads a word that ends a sentence more carefully
+      const until = AbortSignal.timeout(20e3), call = (path, init) => fetch(/^https?:/.test(path) ? path : (this.env.VOICE_AT || maker.at) + path, { ...init, signal: until, redirect: 'manual' }), r = await maker.make(v, had === 1 && !/\.$/.test(text) ? text + '.' : text, key, call); status = r.status;        // the second time with a full stop: a voice reads a word that ends a sentence more carefully
       if (r.ok) { const x = check(new Uint8Array(await r.arrayBuffer()), r.headers.get('content-type') || ''); if (x) { this.sql.exec('UPDATE spent SET seconds = seconds + ? WHERE month = ? AND what = ?', Math.ceil(x.seconds), m, what); this.keep(name, text, voiceId(v), x.type, x.audio); this.fails = 0; return ''; } bad = 'bad'; } else await r.body?.cancel();
     } catch (e) { console.error('voice:', e.name); }
     this.sql.exec('UPDATE spent SET failed = failed + 1 WHERE month = ? AND what = ?', m, what);
@@ -102,7 +102,7 @@ export async function voice(request, env, caller, { site, forms, wait }) {
   let v = ready(site); const url = new URL(request.url); if (!v) return no('off', 404); if (request.method !== 'GET') return no('method_not_allowed', 405, { allow: 'GET, POST' });
   if (!(await env.LISTENER.limit({ key: caller })).success) return no('wait', 429, { 'retry-after': '60' });
   const q = url.searchParams, land = q.get('c'), syllable = land === null && q.has('s'); if (land !== null) { v = landed(v, land); if (!v) return no('left', 404); }
-  const text = land !== null ? landText(land, q.get('w')) : syllable ? partText(q.get('s')) : wordText(q.get('w')); if (!text) return no('unknown', 404); const say = given(v, text); if (!say) return no('left', 404);
+  const text = land !== null ? landText(land, q.get('w')) : syllable ? partText(q.get('s')) : wordText(q.get('w')); if (!text) return no('unknown', 404); const say = q.has('level') && q.has('plain') ? text : given(v, text); if (!say) return no('left', 404);         // plain: the sound of the word as it was written before site.json gave it another spelling
   const name = await nameOf(v, say); if (q.has('level')) return ask(env, '/level', { name });       // how loud it was made and how loud it plays, for a word that is kept
   const near = new Request(nearby(url.origin, name)), range = request.headers.get('range'), play = async r => piece(await r.arrayBuffer(), r.headers.get('content-type'), range);
   const cache = globalThis.caches?.default, hit = await cache?.match(near); if (hit) return play(hit);

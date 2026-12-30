@@ -17,11 +17,18 @@ function tones(w) {
   const p = [], out = []; for (let f = 200; f <= 3000; f += 20) { let re = 0, im = 0; for (let i = 0; i <= N; i++) { const t = -2 * Math.PI * f * i / 1e4; re += a[i] * Math.cos(t); im += a[i] * Math.sin(t); } p.push(1 / (re * re + im * im)); }
   for (let i = 1; i < p.length - 1; i++) if (p[i] > p[i - 1] && p[i] >= p[i + 1]) out.push(200 + i * 20); return out;
 }
+// the whole word, every 20 ms: [milliseconds, loudness under its loudest, lower tone, higher tone], to look at a sound that a reader found wrong
+export function trace(b) {
+  const { y, L, top } = open(b), win = WIN * 1e4; return L.filter((l, i) => i % 2 === 0 && l[1] > top - 30).map(([i, e]) => [Math.round(i / 10), Math.round(e - top), ...(e > top - 14 ? tones(y.subarray(i, i + win)).slice(0, 2) : [])]);
+}
 // { first: 'a' | 'i' | 'u' | '', f: [lower, higher tone], seconds } of a plain wave
-export function measure(b) {
+function open(b) {
   const d = new DataView(b.buffer, b.byteOffset, b.byteLength), rate = d.getUint32(24, true), n = (b.byteLength - 44) >> 1, x = new Float32Array(n); for (let i = 0; i < n; i++) x[i] = d.getInt16(44 + i * 2, true) / 32768;
   const y = thin(x, rate), hop = STEP * 1e4, win = WIN * 1e4, L = []; for (let i = 0; i + win <= y.length; i += hop) { let e = 0; for (let j = i; j < i + win; j++) e += y[j] * y[j]; L.push([i, 10 * Math.log10(e / win + 1e-10)]); }
-  const top = Math.max(...L.map(l => l[1])), on = L.findIndex(l => l[1] > top - 25), off = L.findLastIndex(l => l[1] > top - 25), seconds = (off - on) * STEP + WIN; let run = [], gap = 0;
+  return { y, L, top: Math.max(...L.map(l => l[1])) };
+}
+export function measure(b) {
+  const { y, L, top } = open(b), win = WIN * 1e4, on = L.findIndex(l => l[1] > top - 25), off = L.findLastIndex(l => l[1] > top - 25), seconds = (off - on) * STEP + WIN; let run = [], gap = 0;
   for (const [i, e] of L.slice(Math.max(0, on))) {
     let ok = false; if (e > top - 10) { const w = y.subarray(i, i + win); let r0 = 0, best = 0; for (let j = 0; j < win; j++) r0 += w[j] * w[j]; for (let lag = 28; lag < 143; lag++) { let s = 0; for (let j = lag; j < win; j++) s += w[j] * w[j - lag]; if (s > best) best = s; }
       if (best / r0 > .34) { const [f1, f2] = tones(w); ok = f1 >= 260 && f1 < 950 && f2 > 640 && f2 < 2500 && { e, f1, f2, at: i / 1e4 - on * STEP }; } }
