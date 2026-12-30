@@ -1,0 +1,5 @@
+{
+  "minshawi": {"name": "محمد صديق المنشاوي", "id": 9, "at": "https://verses.quran.foundation/Minshawi/Murattal/mp3/", "timings": "minshawi.json.gz"},
+  "husary": {"name": "محمود خليل الحصري", "id": 6, "at": "https://mirrors.quranicaudio.com/everyayah/Husary_128kbps/", "timings": "husary.json.gz"},
+  "husary-teacher": {"name": "محمود خليل الحصري، المصحف المعلم", "id": 12, "at": "https://mirrors.quranicaudio.com/everyayah/Husary_Muallim_128kbps/", "timings": "husary-teacher.json.gz"}
+}

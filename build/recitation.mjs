@@ -1,0 +1,11 @@
+// What the page needs to recite a verse, by "recitation" in site.json (docs/RECITATION.md). usage: node build/recitation.mjs PAGE     a second
+// Writes PAGE/data/recite/SURA-PART.json, forty verses in each, only when it is on. The open times are there with both sources: with "quran.com" they stand in when its API gives no answer. Off, it leaves nothing there. Stops when a verse and its timings don't have the same words.
+import fs from 'node:fs'; import path from 'node:path'; import zlib from 'node:zlib'; import { PART } from '../page/recite.js';
+const top = path.join(import.meta.dirname, '..'), page = process.argv[2], out = path.join(page, 'data/recite'), J = f => JSON.parse(fs.readFileSync(f, 'utf8')), R = J(process.env.SITE || top + '/site.json').recitation || {}, who = J(top + '/texts/reciters.json')[R.reciter];
+fs.rmSync(out, { recursive: true, force: true }); if (!R.on) { console.log('the recitation is off'); process.exit(0); } if (!who) { console.error(`site.json names a reciter that is not in texts/reciters.json: ${R.reciter}`); process.exit(1); }
+if (!['open', 'quran.com'].includes(R.source)) { console.error(`site.json: recitation.source is "open" or "quran.com", not ${R.source}`); process.exit(1); }
+const T = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(top, 'texts/recitation', who.timings)))); let n = 0, bytes = 0; fs.mkdirSync(out, { recursive: true });
+T.forEach((sura, i) => { const s = i + 1, V = J(path.join(page, `data/said/v-${String(s).padStart(3, '0')}.json`)); if (V.length !== sura.length) throw Error(`sura ${s}: ${V.length} verses and ${sura.length} timed`);
+  sura.forEach((t, a) => { const words = V[a].split(' ').length - (a === 0 && s !== 1 && s !== 9 ? 4 : 0), had = new Set(t.filter((_, k) => k % 3 === 0)); if (had.size !== words || Math.max(...had) !== words - 1) throw Error(`${s}:${a + 1}: ${words} words and ${had.size} timed`); n++; });
+  for (let k = 0; k * PART < sura.length; k++) { const x = JSON.stringify(sura.slice(k * PART, (k + 1) * PART)); bytes = Math.max(bytes, zlib.gzipSync(x).length); fs.writeFileSync(`${out}/${s}-${k}.json`, x); } });
+console.log(`recitation: ${who.name}, ${n} verses, the largest file ${bytes} bytes compressed`);

@@ -23,5 +23,6 @@ node build/forest.mjs page/data
 node --max-old-space-size=5000 build/found.mjs page
 node build/home.mjs page
 node build/sitemap.mjs page
+node build/recitation.mjs page                              # when each word of a verse is recited, if the recitation is on
 node build/voice_known.mjs page "$tmp/family" "$from/voice-words.txt"      # which words may be given the site's voice
 node build/voice_lands.mjs page "$from/voice-lands.txt"      # and which spoken words may be given their country's

@@ -40,5 +40,8 @@ if show and other:
 V = site.get('voice', {}); L = V.get('lands', {})
 about |= {'notes': show, 'contact': site['contact'] or None, 'voice': bool(V.get('on'))}
 if V.get('on') and L.get('on'): about['lands'] = list(L['voices'])      # the countries whose own words have a voice of their own
+Q = site.get('recitation') or {}
+if Q.get('on'):                                          # who recites the verses, and from where (docs/RECITATION.md)
+    who = J(top + '/texts/reciters.json')[Q['reciter']]; about['recitation'] = {'name': who['name'], 'at': who['at'], **({'api': True} if Q.get('source') == 'quran.com' else {})}
 json.dump({'about': about, 'books': ix['books'], 'r': [[r, f, m & keep] for r, f, m in ix['r'] if m & keep]}, open(dst + '/index.json', 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
 print(n, 'entries', f'without {", ".join(sorted(hide))}' if hide else 'from all books', f'and {sum(count)} notes' if show else 'and no notes')

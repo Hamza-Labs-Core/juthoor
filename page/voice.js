@@ -6,6 +6,8 @@ const LAND = { sau: 'sa', egy: 'eg', are: 'ae', lbn: 'lb', irq: 'iq', yem: 'ye',
 const arabic = () => voices.filter(v => /^ar(-|$)/.test(tongue(v))), pick = where => { const l = arabic(); return l.find(v => where && tongue(v) === where) || l.find(v => v.default) || l.find(v => /-(sa|001)$/.test(tongue(v))) || l[0]; };
 let turn = 0; const quiet = () => { turn++; if (S?.speaking || S?.pending) S.cancel();      // on some phones a cancel with nothing to stop swallows the next word
   if (now) { now.classList.remove('on'); const f = now.over; now = null; f?.(); } };
+// The recitation (recite.js) takes its turn like every other sound: what was playing stops, and the next tap on anything stops it
+export const held = b => now === b, take = (b, over) => { quiet(); loud(); const me = turn; now = b; b.over = over; b.classList.add('on'); return { mine: () => me === turn, end: () => { if (me === turn) quiet(); } }; };
 const APPLE = () => /iPhone|iPad|iPod/.test(navigator.userAgent || '') || (/Mac/.test(navigator.userAgent || '') && navigator.maxTouchPoints > 1), TIP = 'إن لم تسمع شيئا فأوقف الوضع الصامت في جهازك.'; let ready = false, told = false;
 // On an iPhone the switch for silence mutes the device's voice, and a page can't see it. It must also be opened inside the touch itself, or it stays mute when it is needed a moment later
 const loud = () => { try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {} }, prime = () => { if (ready || !S || !APPLE()) return; ready = true; const u = new SpeechSynthesisUtterance(' '); u.volume = 0; S.speak(u); };
@@ -37,10 +39,12 @@ function device(list, { where = '', rate = .9, rest = 170, each, over, mark, b }
   const next = i => { if (me !== turn) return; if (i >= list.length) return end(blind ? UNSURE : ''); const u = new SpeechSynthesisUtterance(alone(list[i]).replace(/گ/g, 'ج').replace(/چ/g, 'تش')); u.lang = v?.lang || 'ar-SA'; if (v) u.voice = v; u.rate = Array.isArray(rate) ? rate[i] : rate; let done = false; u.onstart = () => { began ||= Date.now(); if (me === turn) each?.(i); }; u.onboundary = x => { if (me === turn && x.name !== 'sentence') mark?.(x.charIndex); }; u.onend = () => { if (done) return; done = true; if (blind && Date.now() - (began || Date.now()) < 160) return end(NONE); if (i + 1 >= list.length) next(i + 1); else setTimeout(() => next(i + 1), rest); }; u.onerror = x => { if (!/interrupted|canceled/.test(x.error)) end(!v || /language|voice/.test(x.error) ? NONE : 'تعذر تشغيل الصوت على جهازك'); }; S.resume?.(); S.speak(u); speak.last = u; };   // the last one is kept, or some browsers drop it before it ends
   next(0); setTimeout(() => { if (!began && me === turn) end(NONE); }, 5000); return '';
 }
-function mute(b, t) { const at = b.closest('.sounds') || b; if (at.nextElementSibling?.classList.contains('mute')) at.nextElementSibling.remove(); if (!t) return; const n = document.createElement('small'); n.className = 'mute'; n.textContent = t; n.setAttribute('role', 'status'); if (t === NONE || t === UNSURE) n.append(' ', howTo()); at.after(n); }
-const make = (cls, label, html) => { const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.ariaLabel = b.title = label; b.innerHTML = html; return b; };
+export function mute(b, t) { const at = b.closest('.sounds') || b; if (at.nextElementSibling?.classList.contains('mute')) at.nextElementSibling.remove(); if (!t) return; const n = document.createElement('small'); n.className = 'mute'; n.textContent = t; n.setAttribute('role', 'status'); if (t === NONE || t === UNSURE) n.append(' ', howTo()); at.after(n); }
+export { quiet };
+export const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="go" d="M8 5.2v13.6L19 12z"/><path class="halt" d="M7 6h4v12H7zM13 6h4v12h-4z"/></svg>';
+export const make = (cls, label, html) => { const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.ariaLabel = b.title = label; b.innerHTML = html; return b; };
 export function player(text, label, where, tell) {
-  const b = make('play', 'استمع: ' + label, '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="go" d="M8 5.2v13.6L19 12z"/><path class="halt" d="M7 6h4v12H7zM13 6h4v12h-4z"/></svg>');
+  const b = make('play', 'استمع: ' + label, PLAY);
   b.onclick = e => { e.stopPropagation(); mute(b); if (now === b) return quiet(); mute(b, speak([text], { where, b, tell })); }; return b;
 }
 // The word whole, and beside it a button that opens it into its parts. Each part can be heard alone; the button says them one after another in one breath.

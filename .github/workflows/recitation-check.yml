@@ -1,0 +1,48 @@
+name: Recitation check
+# Does Quran.com's key work, and do its word times fit the site's verses? It publishes nothing, keeps nothing, and prints no key, no address and no times. Runs by hand on main; never for a pull request
+on:
+  workflow_dispatch:
+    inputs:
+      whole:
+        description: Compare all 6,236 verses too (about two minutes)
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  key:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: 22
+      - run: node build/recitation_key.mjs
+        env:
+          QURAN_CLIENT_ID: ${{ secrets.QURAN_CLIENT_ID }}
+          QURAN_CLIENT_SECRET: ${{ secrets.QURAN_CLIENT_SECRET }}
+  whole:
+    needs: key
+    if: inputs.whole
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write # to read the draft release with the data, which GitHub shows only to those who can write. Only the step that gets the data is given the token
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: 22
+      - run: build/get_data.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - run: node build/recitation_check.mjs .data/relations/quran/text
+        env:
+          QURAN_CLIENT_ID: ${{ secrets.QURAN_CLIENT_ID }}
+          QURAN_CLIENT_SECRET: ${{ secrets.QURAN_CLIENT_SECRET }}
