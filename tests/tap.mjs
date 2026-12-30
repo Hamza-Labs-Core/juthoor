@@ -15,4 +15,7 @@ ok('the verse is there to be touched', await touch(b.$('#more .ex'), 'لْقُم
 ok('  no reading beside it has the و or the ال', !q('#alts button').some(x => /^وال|^ال/.test(bare(x.textContent))), text('#alts')); await tab('ex'); ok('  its verse stays first, with the word marked as it stands there', /لْقُم/.test(b.$('#more .ex mark')?.textContent || ''), b.$('#more .ex')?.textContent.slice(0, 80));
 for (const _ of 'ab') { b.$('#prev').click(); await b.wait(300); await b.ready(); }      // the open tab, then the word
  ok('  back returns to where the reader was', win.location.href === from && n(text('#word')).startsWith(n('وَالْقُمَّلَ')), win.location.href);
+// where the book left harakat out and more than one word fits, the page says so and offers the others
+await go('ورق'); { let hit = null; for (const p of q('#more .mean p')) { for (const w of p.textContent.match(/[\u0621-\u064a][\u0621-\u0652\u0670]+/g) || []) { if (!/[\u064b-\u0650]/.test(w)) continue; const t = await touched(morph, R, w, load); if (t.can.length > 1 && t.q !== w && p.textContent.split(w).length === 2) { hit = [p, w]; break; } } if (hit) break; }
+  ok('a text has a word that can be two', !!hit); if (hit) { const [p, w] = hit; await touch(p, w); ok(`  ${w}: the page says that it can be another word, and offers it`, /فقد تكون أيضا/.test(text('#alts')) && q('#alts button').length > 0, text('#word') + ' | ' + text('#alts')); } }
 process.exit(bad ? 1 : 0);

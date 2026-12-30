@@ -72,13 +72,12 @@ export async function search(q, at = 0) {
   m.word = a.asRoot ? a.root : a.diac; m.root = [...(a.root || '')]; m.letters = a.asRoot ? [...a.root].map((t, r) => ({ t, r, part: 'stem' })) : a.x === 'guess' ? [...a.diac].map(t => ({ t, r: m.root.indexOf(t), part: 'stem' })) : lettersOf(a);
   if (!m.key && a.lex && !a.asRoot) { const k = await articleOf(a, get); if (k && R.get(k)) { m.key = k; m.small = true; } }   // no root, and yet the books explain it: under this article
   if (!m.key && a.name) { m.key = a.name; m.small = true; }                       // a foreign word or a name: its article, and no tree
-  if (a.asRoot && !m.family.length) m.moved = (await get('data/s/moved.json').catch(() => ({})))[m.key];
   if (m.trees.length > 1) m.family = once(m.trees.flatMap(t => t.family));
   m.said = { word: a.listed || a.lex || '', keys: m.small || !m.key ? [m.key] : keysOf(a), from: m.small ? [] : Object.keys(a.more?.from || {}) };
   if (!m.key) return m;
   for (const k of m.small ? [m.key] : keysOf(a)) {
     const at = R.get(k), mine = l => { m.trees.push({ key: k, root: k === m.key ? m.root : [...k.replace(/ء/g, 'أ')], family: words(l) }); if (k === m.key) m.family = m.trees.at(-1).family; }; if (!at) { mine((await get('data/s/family.json'))[k] || []); continue; } let has = false;
-    const seen = {}; for (const row of await get(headFile(at[1]))) { if (row[0] !== k) continue; if (row[1] === 'words') { has = true; mine(row[2]); continue; } const [, b, head, v, page, inferred, start, size, verses, noted = 0] = row, n = seen[b] = (seen[b] ?? -1) + 1; m.entries.push({ key: k, file: at[1], b, n, book: books[b], head, vol: volumeOf(books[b], v), page, inferred, start, size, verses, noted }); }
+    const seen = {}; for (const row of await get(headFile(at[1]))) { if (row[0] !== k) continue; if (row[1] === 'words') { has = true; mine(row[2]); if (a.asRoot && row[3]) m.here = row[3]; continue; } const [, b, head, v, page, inferred, start, size, verses, noted = 0] = row, n = seen[b] = (seen[b] ?? -1) + 1; m.entries.push({ key: k, file: at[1], b, n, book: books[b], head, vol: volumeOf(books[b], v), page, inferred, start, size, verses, noted }); }
     if (!has) mine([]);
   }
   for (const k of m.said.from) { const at = R.get(k), want = new Set(a.more.from[k].map(([b, n]) => b + '.' + n)), seen = {}; if (at) for (const row of await get(headFile(at[1]))) if (row[0] === k && row[1] !== 'words') { const [, b, head, v, page, inferred, start, size, verses, noted = 0] = row, n = seen[b] = (seen[b] ?? -1) + 1; if (want.has(b + '.' + n)) m.entries.push({ key: k, file: at[1], b, n, book: books[b], head, vol: volumeOf(books[b], v), page, inferred, start, size, verses, noted }); } }   // the entries of another root that explain this very word

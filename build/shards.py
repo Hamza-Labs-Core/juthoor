@@ -3,7 +3,7 @@ index.json   as before, for the API
 page.json    what the page needs at once: credits and books
 roots.txt    every root in order, a new line where a new file begins
 old.json     { old: { a root that was none: the root its entries went to }, names: [foreign words and names, which have entries and no root] }. The same two are in index.json, for the API
-h-NNN.json   for the roots of file NNN: the words of the root, then the start of each entry and its place in the book
+h-NNN.json   for the roots of file NNN: the words of the root (and what the books say of them when they belong elsewhere too: build/word_roots.py), then the start of each entry and its place in the book
 family.json  the words of roots that no book has an entry for
 e-NNN.json   the entries whole        n-NNN.json   the modern editors' notes, for the same roots"""
 import json, os, sys, glob, re
@@ -22,6 +22,7 @@ for k in order:
     if cur and z + s > CAP: files.append(cur); cur, z = [], 0
     cur.append(k); z += s
 files.append(cur); at = {k: i for i, f in enumerate(files) for k in f}
+here = J(fam + '/here.json') if os.path.exists(fam + '/here.json') else {}
 family = {k: v for f in glob.glob(fam + '/f-*.json') for k, v in J(f).items()}
 def verse(p):
     i = p.find(' ... ')
@@ -46,7 +47,7 @@ def start(r):
     return r[:6] + [[re.sub('⟦\\d+:\\d+⟧ ?', '', p) for p in out], size, sum(map(verse, r[6]))]
 w = lambda n, ls: open(f'{dst}/{n}.json', 'w', encoding='utf-8').write('[\n' + ',\n'.join(map(D, ls)) + '\n]')
 for i, f in enumerate(files):
-    n = f'{i:03}'; w('e-' + n, [r for k in f for r in rows.get(k, [])]); w('h-' + n, [x for k in f for x in ([[k, 'words', family[k]]] if k in family else []) + [head(r) for r in rows.get(k, [])]]); t = [r for k in f for r in notes.get(k, [])]
+    n = f'{i:03}'; w('e-' + n, [r for k in f for r in rows.get(k, [])]); w('h-' + n, [x for k in f for x in ([[k, 'words', family.get(k, []), *([here[k]] if k in here else [])]] if k in family or k in here else []) + [head(r) for r in rows.get(k, [])]]); t = [r for k in f for r in notes.get(k, [])]
     if t: w('n-' + n, t)
 ix['r'] = [[r, at[r], m] for r, _, m in ix['r']]; ix |= was; open(dst + '/old.json', 'w', encoding='utf-8').write(D(was)); open(dst + '/index.json', 'w', encoding='utf-8').write(D(ix))
 open(dst + '/page.json', 'w', encoding='utf-8').write(D({'about': {**ix['about'], 'said': True}, 'books': ix['books']}))
