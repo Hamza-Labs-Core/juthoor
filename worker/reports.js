@@ -31,6 +31,7 @@ async function add(db, x) {
 // Every quarter of an hour ("triggers" in wrangler.jsonc). A report leaves the store only after the database has it
 export async function sweep(env) {
   if (!env.DB) return;
+  await env.DB.prepare('DELETE FROM reports WHERE at < ?').bind(when(Date.now() - 365 * DAY)).run();       // the privacy policy promises it: no report is kept longer than twelve months
   for (;;) { const { reports } = await (await ask(env, { do: 'list' })).json(); if (!reports.length) return; await env.DB.batch(reports.map(x => row(env.DB, x, x.at))); await ask(env, { do: 'done', ids: reports.map(x => x.id) }); }
 }
 async function body(request, most) { const t = await request.text(); if (new TextEncoder().encode(t).length > most) return null; try { const o = JSON.parse(t); return o && typeof o === 'object' ? o : null; } catch { return null; } }

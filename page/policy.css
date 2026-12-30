@@ -1,0 +1,5 @@
+/* the privacy policy and the terms of use: plain pages to read, in the site's own colours */
+:root{color-scheme:light;--bg:#f6ead0;--ink:#29180a;--dim:#5f4527;--rule:#c9ab73;--go:#7f260c}:root[data-theme=dark]{color-scheme:dark;--bg:#1a1410;--ink:#f0e6d6;--dim:#c4b094;--rule:#4a3a28;--go:#ffce82}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 19px/1.9 "Noto Naskh Arabic",serif}header,main{max-width:42em;margin:0 auto;padding:18px 20px}header{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 20px;font:400 15px/1.8 "Readex Pro",sans-serif}header>a{font:400 30px/1.4 Rakkas,serif;text-decoration:none}nav a{margin-inline-start:16px}
+a{color:var(--go);text-underline-offset:5px}h1{font:400 32px/1.5 Rakkas,serif;margin:0 0 6px}p,ul,ol{margin:0 0 14px}ul,ol{padding-inline-start:1.5em}li{margin-bottom:8px}dl{margin:0 0 18px}dl div{border-top:1px solid var(--rule);padding:10px 0}dt{font-weight:600}dd{margin:2px 0;color:var(--dim)}dd b{font-weight:600}
+main+main{border-top:2px solid var(--rule);margin-top:18px;font:400 16px/1.75 "Readex Pro",sans-serif}#en h1{font:600 24px/1.5 "Readex Pro",sans-serif}

@@ -22,7 +22,7 @@ The [terms](https://api-docs.quran.foundation/legal/developer-terms/) and the [q
 - Credit Quran Foundation and the reciter. The tab and the foot of the page do.
 - Never serve their recordings from our own server. An answer of the API may be kept a week at most: here it is a day on the server and a day in the browser.
 - None of their content or API data in a public repository, and none passed on to others as data. So `/api/recite` answers only the site's own page, stands in no list of our API, and nothing of theirs is in this repository.
-- A public privacy policy and terms of use for whatever uses the API, by their [list of what a policy must hold](https://api-docs.quran.foundation/legal/developer-privacy/). Juthoor has neither yet. Drafts are with the owner; put them up, and link them at the foot of the page, before `on` is true.
+- A public privacy policy and terms of use for whatever uses the API, by their [list of what a policy must hold](https://api-docs.quran.foundation/legal/developer-privacy/). Juthoor's are `page/privacy.html` and `page/terms.html`, at `/privacy` and `/terms`, linked at the foot of the page. The owner approved them on 29 December 2026. When something they describe changes, change them and their date too, in both languages. They must be online while `on` is true.
 - Tell them within 24 hours of a break-in or a leaked key, and change keys from time to time.
 - The text of the Quran is not changed. The page shows Tanzil's text, as before.
 - 300 calls a minute from one address, all users together, and refused calls count. A Worker's outgoing addresses are shared with other sites at Cloudflare, so a refusal can come from someone else's calls. The Worker then stops asking for two minutes or more.
