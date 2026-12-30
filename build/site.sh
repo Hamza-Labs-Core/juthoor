@@ -5,7 +5,7 @@ set -eu
 cd "$(dirname "$0")/.."
 from=${1:-.data}; tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 hidden=$(node -p "JSON.parse(require('fs').readFileSync('site.json','utf8')).hidden_books.join()")
-rm -rf page/data/s page/data/said page/data/found page/data/forest page/data/check
+rm -rf page/data/s page/data/said page/data/found page/data/forest page/data/check page/data/w
 python3 build/mend.py "$from/relations" "$from/text" "$tmp/mended"         # spaces that Shamela's copy of a book lost, and letters it added
 python3 build/run_on.py "$tmp/mended/relations" "$tmp/mended/text" "$tmp/own"         # entries that ran on into the next one go back to their own root
 python3 build/site_text.py "$tmp/own/text" "$tmp/text"            # the settings: hidden books, notes, contact
@@ -16,11 +16,12 @@ python3 pipelines/relations/whole.py "$tmp/named" "$tmp/own/text" "$tmp/whole" "
 node --max-old-space-size=5000 build/said.mjs "$tmp/whole" "$from/spoken" page/data/said "$hidden"
 wait $words || { tail -20 "$tmp/words.log"; exit 1; }; grep -v '^\[' "$tmp/words.log"
 python3 pipelines/words/strays.py "$tmp/words/site/family"
-python3 build/shards.py "$tmp/text" "$tmp/words/site/family" page/data/s
+python3 build/word_roots.py "$tmp/words/site/family" "$tmp/words/juthoor-words.db" "$tmp/text" texts/settled.tsv texts/two-roots.json "$tmp/word-roots.db" "$tmp/family" page/data/w      # one list of words, each with its roots and the books behind them: the trees, the search and the check all read it
+python3 build/shards.py "$tmp/text" "$tmp/family" page/data/s; cp "$tmp/family/moved.json" page/data/s/moved.json
 node build/small.mjs page                                    # loan words and names that have an article but no root
 node build/forest.mjs page/data
 node --max-old-space-size=5000 build/found.mjs page
 node build/home.mjs page
 node build/sitemap.mjs page
-node build/voice_known.mjs page "$tmp/words/site/family" "$from/voice-words.txt"      # which words may be given the site's voice
+node build/voice_known.mjs page "$tmp/family" "$from/voice-words.txt"      # which words may be given the site's voice
 node build/voice_lands.mjs page "$from/voice-lands.txt"      # and which spoken words may be given their country's

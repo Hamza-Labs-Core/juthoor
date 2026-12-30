@@ -1,8 +1,8 @@
 // A direct visit to a word or a root, such as /كلمة/كتاب or /جذر/كتب: the same page as everywhere, with that word's title, preview and first meanings already in it,
 // for search engines, shared links and readers without scripts. Moving from word to word inside the page never comes here.
 import { rootKey, dediac } from '../page/morph.js';
-import { clean, readings, entriesOf, keysOf, MAX_LENGTH } from '../page/lookup.js';
-import { aim } from '../page/lib/kin.js';
+import { clean, entriesOf, keysOf, MAX_LENGTH } from '../page/lookup.js';
+import { look } from '../page/lib/placed.js';
 import { articleOf, says } from '../page/lib/small.js';
 import { pathOf, wordAt, titleOf, slug } from '../page/lib/names.js';
 import man from '../page/data/said/manifest.json' with { type: 'json' };
@@ -34,18 +34,18 @@ async function ofRoot(env, w) {
   return { self: wsp(key), of: wsp(key), key, rows, words, listed: true };
 }
 async function ofWord(env, w) {
-  const read = await readings(lexicon(env), roots, w), a = aim(read.one, read.list)[0]; if (!a || a.x === 'guess') return { of: w, rows: [], words: [], listed: false };
+  const a = (await look(lexicon(env), roots, w, async f => (await asset(env, f)).json())).list[0]; if (!a || a.x === 'guess') return { of: w, rows: [], words: [], listed: false };
   if (a.asRoot) return { ...await ofRoot(env, wsp(a.key)), of: w, listed: false };
   const key = keysOf(a).find(k => roots.has(k)), lex = dediac(a.lex || a.diac), self = key && slug(key) === lex ? wsp(key) : lex; if (!key) {                                                                     // no root, and yet the books explain it: إذا, درهم
     const k = await articleOf(a, async f => (await asset(env, f)).json()).catch(() => null), f = k && says(a.lex); if (!k || !roots.has(k)) return { of: w, self, a, rows: [], words: [], listed: false };
     const here = (await meanings(env, k)).map(r => [r, f(dediac(r[1]).replace(/[⟦⟧]/g, ''))]).filter(x => x[1] >= 0).sort((x, y) => x[1] - y[1]).map(x => x[0]); return { of: w, self, a, rows: here, words: [], listed: true };
   }
-  const [all, words] = await Promise.all([meanings(env, key), family(env, key)]), me = plain(a.lex), mine = all.filter(r => plain(r[0]) === me), near = all.filter(r => !mine.includes(r) && plain(r[1]).split(/[^\u0621-\u064a]+/).some(x => plain(x) === me));
-  return { of: w, self, key, a, rows: [...mine, ...near, ...(mine.length + near.length ? [] : all)], words, listed: words.some(x => dediac(x) === lex) };
+  const keys = keysOf(a).filter(k => roots.has(k)), [lists, words] = await Promise.all([Promise.all(keys.map(k => meanings(env, k))), family(env, key)]), all = lists.flat(), me = plain(a.lex), mine = all.filter(r => plain(r[0]) === me), near = all.filter(r => !mine.includes(r) && plain(r[1]).split(/[^\u0621-\u064a]+/).some(x => plain(x) === me));
+  return { of: w, self, key, both: keys.length > 1 ? keys.map(k => wsp(slug(k))).join('، ') : '', a, rows: [...mine, ...near, ...(mine.length + near.length ? [] : all)], words, listed: words.some(x => dediac(x) === lex) };
 }
 function fill(html, w, x) {
   const top = (x?.rows || []).filter(r => !(r[5] >= 0)), title = titleOf(w), root = x?.key ? wsp(slug(x.key)) : '', hex = b => [...b].map(c => books[parseInt(c, 16)]?.title).filter(Boolean);
-  const facts = !x ? 'لا كلمة في هذا العنوان. اكتب كلمة أو جذرا في خانة البحث.' : root ? `الجذر ${root}${x.words.length ? `، وله ${count(x.words.length, 'كلمة واحدة', 'كلمتان', 'كلمات', 'كلمة')}` : ''}. ` : '', first = top[0] ? tidy(top[0][1]) : '', text = cut((first ? `${first} ` : '') + facts, 165);
+  const facts = !x ? 'لا كلمة في هذا العنوان. اكتب كلمة أو جذرا في خانة البحث.' : root ? `${x.both ? `جذورها في المعاجم: ${x.both}. الجذر ${root}` : `الجذر ${root}`}${x.words.length ? `، وله ${count(x.words.length, 'كلمة واحدة', 'كلمتان', 'كلمات', 'كلمة')}` : ''}. ` : '', first = top[0] ? tidy(top[0][1]) : '', text = cut((first ? `${first} ` : '') + facts, 165);
   const self = x?.self ? url(x.self) : SITE + '/', index = x?.listed && first, name = w ? (/^\S( \S)+$/.test(w) ? slug(w) : w) : 'جذور';
   const link = (q, t = q) => `<a href="${esc(encodeURI(pathOf(q)))}">${esc(t)}</a>`, i = x?.key ? order.indexOf(x.key) : -1, by = i < 0 ? [] : [...order.slice(Math.max(0, i - 4), i), ...order.slice(i + 1, i + 5)];
   const read = `<article id="read"><h1>${esc(/^\S( \S)+$/.test(w) ? `معنى الجذر ${slug(w)}` : w ? `معنى ${w}` : 'جذور')}</h1><p>${esc(facts)}${root && !/^\S( \S)+$/.test(w) ? link(root, `كل ما في الجذر ${root}`) : ''}</p>${top.length ? `<h2>في المعاجم</h2><ol>${top.slice(0, 14).map(r => `<li><p>${esc(cut(tidy(r[1]), 700))}</p><cite>${esc(hex(r[2]).join('، '))}</cite></li>`).join('')}</ol>` : ''}${x?.words.length ? `<h2>كلمات الجذر ${esc(root)}</h2><p>${[...new Set(x.words)].map(k => link(dediac(k), k)).join('، ')}</p>` : ''}${by.length ? `<h2>جذور تجاوره</h2><p>${by.map(k => link(wsp(k), wsp(slug(k)))).join('، ')}</p>` : ''}<p>${link('', 'جذور: معجم عربي على الجذور')}</p></article>`;

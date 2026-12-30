@@ -1,7 +1,7 @@
 // The agent API and MCP server, run directly in Node on the page's files. Checks that they answer as the page does.
 import fs from 'node:fs';
 import worker, { callerOf } from '../worker/index.js';
-import { morph } from './node.mjs'; import { keysOf, readings } from '../page/lookup.js'; import { aim } from '../page/lib/kin.js';
+import { morph } from './node.mjs'; import { keysOf } from '../page/lookup.js'; import { look as search } from '../page/lib/placed.js';
 const root = new URL('../', import.meta.url), read = f => fs.readFileSync(new URL(f, root), 'utf8'), index = JSON.parse(read('page/data/s/index.json')), at = new Map(index.r.map(r => [r[0], r]));
 let bad = 0; const ok = (n, c, x = '') => { if (!c) bad++; console.log(c ? 'ok  ' : 'FAIL', n, x); };
 let left = Infinity; const env = { ASSETS: { fetch: async u => new Response(read('page' + decodeURIComponent(new URL(u).pathname))) }, CALLER: { limit: async () => ({ success: left-- > 0 }) } };
@@ -9,7 +9,7 @@ const call = (p, o) => worker.fetch(new Request('https://x.test' + p, o), env), 
 
 const { cases } = JSON.parse(read('tests/cases.json')); let same = 0;
 for (const [w] of cases) {
-  const { one, list } = await readings(morph, at, w), a = aim(one, list), r = await look(w, '&chars=50000'), want = [];
+  const { list: a } = await search(morph, at, w, async f => JSON.parse(read('page/' + f))), r = await look(w, '&chars=50000'), want = [];
   for (const k of a[0] ? keysOf(a[0]) : []) if (at.has(k)) for (const e of JSON.parse(read(`page/data/s/e-${String(at.get(k)[1]).padStart(3, '0')}.json`))) if (e[0] === k) want.push(index.books[e[1]].id + e[2] + e[4] + e[6].join('\n').slice(0, 40));
   const got = r.entries.map(e => e.book.id + e.heading + e.page + e.text.slice(0, 40));
   if (r.readings.map(x => x.word).join() === a.map(x => x.asRoot ? undefined : x.diac).join() && got.join() === want.join()) same++; else console.log('    differs:', w);

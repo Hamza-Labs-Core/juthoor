@@ -2,6 +2,7 @@
   "open": true,
   "contact": "contact@hamzalabs.dev",
   "hidden_books": [],
+  "two_trees": ["اتخذ", "اتخاذ", "تخذ", "متخذ"],
   "notes": {"show": true, "hidden_books": []},
   "voice": {"on": true, "maker": "hamsa", "model": "jobs", "voice": "Idrees", "version": 1, "month_sounds": 500, "total_sounds": 970, "ahead_sounds": 0, "megabytes": 900, "say": {}, "leave": [],
     "lands": {"on": false, "model": "jobs", "version": 1, "total_sounds": 100, "voices": {"egy": "Samir", "pls": "Amjad", "jor": "Jasem", "syr": "Dalal", "leb": "Majd", "irq": "Lyali", "ksa": "Fahd", "uae": "Salma", "bah": "Mazen", "qat": "Faisal", "kuw": "Hatem", "oma": "Jaber"}, "say": {}, "leave": {}}},

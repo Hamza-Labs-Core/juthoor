@@ -31,6 +31,7 @@ To change the data: pack the folders again, attach the file to a new draft relea
 | `morph/`, `root_fixes.json` | the word lexicon. The only part in git |
 | `s/` | `index.json` for the API, `page.json` and `roots.txt` for the page, `h-` the words and first lines of some roots, `e-` their entries whole, `n-` the editors' notes on them |
 | `said/` | what the tabs show, by kind: see the first lines of `build/said.mjs` |
+| `w/` | the one list of words and roots, cut by the letters of the word: each word, its root or roots, the books behind it, and what the books say when they give it more than one. `page/lib/placed.js` reads it |
 | `found/` | words that stand in the books and that the lexicon lacks, each with the root of its article |
 | `forest/` | the first page |
 | `check/` | word lists for the search box and `/api/check` |
@@ -50,6 +51,24 @@ A page turn inside a paragraph is written `⟦volume:page⟧`. A line of notes i
 - **Place of the entry:** its place among the entries of that root and book, from 0.
 - **Paragraph and place in it:** where the number belongs, as a JavaScript string index into that paragraph. `[0, 0]` can also mean that the number stands on the heading.
 
+## Words and roots
+
+A word is stored once, and the link between a word and a root is a row of its own, one word to many roots. `build/word_roots.py` makes that table (`words`, `roots`, `word_roots`) while the site is built, and cuts the trees' lists and `w/` from it. Each row of `word_roots` has the book, the volume, the page, the place in the entry, and how the book is behind it:
+
+| `how` | Meaning |
+|---|---|
+| `states` | the book says that the word comes from this root. Its words are kept in `quote`, and `who` names whoever it quotes |
+| `places` | the book says that the word is listed under this root |
+| `explains`, `has` | the word stands in an entry of this root |
+| `list` | no book: the modern word list |
+
+A second root needs the books' own words. That an entry of ours holds the word is not enough, because our lists had 5,000 words under two roots by mistake.
+
+- `texts/two-roots.json`: the words that the books give two roots or more, with the places where they say so. It holds places and names and none of the books' words.
+- `texts/settled.tsv`: the words that our lists had under more than one root, read one by one: the root of each, or that they are two different words spelled the same.
+
+The table quotes the books, so it stays out of git like the rest of the data. A word is never looked up any other way: the trees, the page, the search, the address, the API and the word check all go through `look()` in `page/lib/placed.js`. The analysis of letters is used for a word that is in no list, and to lead an inflected form to its word. `tests/placed.mjs` touches one fruit in twelve and expects each to open under its own tree.
+
 ## Settings that change it
 
 | In `site.json` | What it does |
@@ -57,6 +76,7 @@ A page turn inside a paragraph is written `⟦volume:page⟧`. A line of notes i
 | `"hidden_books": ["taj"]` | the book leaves the page, the API and every data file: its entries and notes, what was quoted from it, and its name beside what other books say too |
 | `"notes": {"show": false}` | no editors' notes anywhere |
 | `"notes": {"hidden_books": ["lisan"]}` | those books keep their text and lose their notes |
+| `"two_trees"` | `"all"`, or the words that may stand on a tree for each of their roots. The others open under the first |
 | `"contact"` | the address for rights holders, shown on the page |
 
 `tests/data.mjs` hides two books and checks that nothing quotes or names them. The ids are in `build/books.json`.

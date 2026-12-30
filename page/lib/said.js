@@ -1,9 +1,25 @@
 // What the books say about a root, each thing once, and today's spoken words. Small files, found by the first root of each. Shapes: build/said.mjs and the two threads' FORMAT.
 import { get } from './dictionary.js';
+import { letters } from './placed.js';
 const DIR = 'data/said/', pad = (n, w = 4) => String(n).padStart(w, '0'); let man, spoken;
 const less = (a, b) => { const x = [...a], y = [...b]; for (let i = 0; i < x.length && i < y.length; i++) if (x[i] !== y[i]) return x[i].codePointAt() - y[i].codePointAt(); return x.length - y.length; };
 const find = (firsts, k, cmp) => { let a = 0, b = firsts.length - 1; while (a < b) { const m = (a + b + 1) >> 1; if (cmp(firsts[m], k) <= 0) a = m; else b = m - 1; } return a; };
-const root = kind => async k => { man ??= await get(DIR + 'manifest.json'); return (await get(`${DIR}${kind}-${pad(find(man[kind], k, (a, b) => a < b ? -1 : a > b ? 1 : 0))}.json`))[k]; };
+const one = kind => async k => { man ??= await get(DIR + 'manifest.json'); return (await get(`${DIR}${kind}-${pad(find(man[kind], k, (a, b) => a < b ? -1 : a > b ? 1 : 0))}.json`))[k]; };
+const M = one('m'), Xs = one('x');
+// A word may stand on two roots, and the books may explain it in the entries of yet another: then what is said of them is read as one list. what: { word, keys: its roots, from: the other roots, of which only the word's own passages count }.
+// The numbers of the second list go on from those of the first, and a place in a book that is not under the first root carries its root at the end
+const plans = new WeakMap(), sum = h => (h.q || 0) + (h.p || 0) + (h.h || 0), own = (h, w) => h && letters(h.replace(/^[وف]?\u064e?ال/, '').replace(/^(.)([\u064b-\u0650]?)\u0651/, '$1$2').split(' ')[0]) === w;
+const plan = async what => { if (!plans.has(what)) plans.set(what, (async () => {
+  let at = 0, ex = 0; const out = [], w = letters(what.word || ''); for (const [i, k] of [...what.keys, ...what.from].entries()) {
+    const d = await M(k) || { has: {}, n: 0, m: [] }, part = { k, at, ex, has: d.has, m: d.m, tw: d.tw || [], n: d.n }; if (i >= what.keys.length) { const keep = d.m.map(r => r && own(r[0], w)); part.m = d.m.map((r, i) => r && (keep[i] || keep[r[5]]) ? r : 0); if (!part.m.some(Boolean)) continue; part.xs = [...new Set(part.m.flatMap(r => r && r[4] || []))].sort((a, b) => a - b); part.tw = []; part.n = part.m.filter(r => r && !(r[5] >= 0)).length; part.has = {}; if (part.xs.length) { const l = await Xs(k); for (const i of part.xs) part.has[l[i].k] = (part.has[l[i].k] || 0) + 1; } }
+    out.push(part); at += d.m.length; ex += part.xs ? part.xs.length : sum(d.has); } return out; })()); return plans.get(what); };
+const keyed = (k, r) => r && r.map(p => { const q = p.slice(0, 8); while (q.length < 8) q.push(''); return [...q, k]; }), ox = (p, i) => p.ex + (p.xs ? p.xs.indexOf(i) : i);
+const several = { m: async P => { const has = {}, m = []; for (const p of P) { for (const [k, v] of Object.entries(p.has)) has[k] = Array.isArray(v) ? v.map((x, i) => x + (has[k]?.[i] || 0)) : (has[k] || 0) + v; p.m.forEach((r, i) => { m[p.at + i] = r ? r.map((x, n) => n === 4 && x ? x.map(i => ox(p, i)) : n === 5 && x >= 0 ? x + p.at : x) : 0; }); } return { has, n: P.reduce((s, p) => s + p.n, 0), m, tw: P.flatMap(p => p.tw.map(([i, a, b, j, ...c]) => [i + p.at, a, b, j + p.at, ...c])) }; },
+  p: async P => { const out = []; for (const p of P) (await one('p')(p.k) || []).forEach((x, i) => { out[p.at + i] = x && p !== P[0] ? [keyed(p.k, x[0]), x[1], x[2]] : x; }); return out; },
+  x: async P => { const out = []; for (const p of P) { const l = await Xs(p.k) || []; for (const x of p.xs ? p.xs.map(i => l[i]) : l) out.push(p === P[0] ? x : { ...x, r: keyed(p.k, x.r), ...(x.e && { e: x.e.map(e => ({ ...e, r: keyed(p.k, e.r) })) }), ...(x.g && { g: x.g.filter(i => p.m[i]).map(i => i + p.at) }) }); } return out; },
+  q: async P => (await Promise.all(P.filter(p => !p.xs).map(p => one('q')(p.k)))).flatMap(l => l || []) };
+const sorts = kind => async P => { const out = {}; for (const p of P) if (!p.xs) for (const [k, l] of Object.entries(await one(kind)(p.k) || {})) if (Array.isArray(l)) (out[k] ??= []).push(...(p === P[0] ? l : l.map(x => ({ ...x, r: keyed(p.k, x.r) })))); return out; }; for (const k of 'rds') several[k] = sorts(k);
+const root = kind => async what => typeof what === 'string' ? one(kind)(what) : what.keys.length + what.from.length < 2 ? one(kind)(what.keys[0]) : several[kind](await plan(what));
 export const meanings = root('m'), places = root('p'), examples = root('x'), relations = root('r'), dialects = root('d'), more = root('s'), quran = root('q');
 export const verse = async (s, v) => (await get(`${DIR}v-${pad(s, 3)}.json`))[v - 1];
 // The Quran's spelling in today's letters, to compare it with a word that was typed: ٱلْكِتَٰبُ is الكتاب, ٱلصَّلَوٰةَ is الصلاة
@@ -20,7 +36,7 @@ export async function exact(k, word, diac, fits, most = 3) {
 }
 export const spokenInfo = async () => spoken ??= await get(DIR + 'ammiya.json');
 const card = async (d, k) => { const m = await spokenInfo(); return less(k, m[d][0]) < 0 ? undefined : (await get(`${DIR}a${d}-${pad(find(m[d], k, less), 3)}.json`))[k]; };
-export const spokenRoot = k => card('r', k).then(l => l || []);
+export const spokenRoot = async k => (await Promise.all((k.keys || [k]).map(k => card('r', k)))).flatMap(l => l || []);
 const MAP = { أ: 'ا', إ: 'ا', آ: 'ا', ٱ: 'ا', ى: 'ي', ة: 'ه', ؤ: 'و', ئ: 'ي', ء: '', گ: 'ك', ڭ: 'ك', ݣ: 'ك', ڴ: 'ك', ک: 'ك', ڨ: 'ق', ڤ: 'ف', چ: 'ج', ژ: 'ج', پ: 'ب', ی: 'ي', ە: 'ه', ہ: 'ه' };
 export const key = s => [...s.replace(/[\u0610-\u061a\u064b-\u065f\u0670\u06d6-\u06ed\u0640\u200b-\u200f\u2066-\u2069\ufeff]/g, '')].map(c => c in MAP ? MAP[c] : c).join('').replace(/[^ا-ي ]/g, '').replace(/(.)\1\1+/g, '$1').replace(/ +/g, ' ').trim();   // the same as in juthoor-ammiya
 // A word in any spoken spelling: its cards, and the root they stand under when there is one

@@ -93,11 +93,13 @@ export { turf, top, sheet, seedling };
 export async function stretch(limbs, opt) { return toCanvas(await hand(limbs, opt)); }
 
 /* Trees already grown are kept as one flat picture each, so a root is drawn once and then only its words change. */
-const kept = new Map(); let live = null; const gone = (n, now) => { clearTimeout(n.bye); if (now) return n.remove(); n.classList.add('out'); n.bye = setTimeout(() => { n.remove(); n.classList.remove('out'); }, 450); }, back = n => { clearTimeout(n.bye); n.classList.remove('out'); return n; };
-export const grown = key => kept.has(key), growing = key => live?.key === key;
+const kept = new Map(), lives = new Map(); const gone = (n, now) => { clearTimeout(n.bye); if (now) return n.remove(); n.classList.add('out'); n.bye = setTimeout(() => { n.remove(); n.classList.remove('out'); }, 450); }, back = n => { clearTimeout(n.bye); n.classList.remove('out'); return n; };
+export const grown = key => kept.has(key), growing = key => [...lives.values()].some(l => l.key === key);
 export const forget = key => kept.delete(key);
-export function clear(box, now) { live?.stop(); live = null; for (const n of [...box.children]) gone(n, now); }
-export function hurry() { live?.hurry(); }
+const stop = box => { for (const [b, l] of [...lives]) if (b === box || box.contains(b) || b.contains(box)) { l.stop(); lives.delete(b); } };
+// but: what stays in the box, the places of two trees side by side
+export function clear(box, now, but = []) { if (but.length) { lives.get(box)?.stop(); lives.delete(box); for (const [b, l] of [...lives]) if (box.contains(b) && !but.includes(b)) { l.stop(); lives.delete(b); } } else stop(box); for (const n of [...box.children]) if (!but.includes(n)) gone(n, now); }
+export function hurry() { for (const l of lives.values()) l.hurry(); }
 function keep(key, cv, small) { kept.delete(key); kept.set(key, cv); for (const [k, c] of kept) { if (kept.size <= (small ? 4 : 6)) break; kept.delete(k); if (!c.isConnected) c.width = 1; } }
 const draw = (c, l, night) => l.f ? wordLeaf(c, l) : l.tag ? slip(c, l, night) : wordFruit(c, l, night), wordsOf = spec => [...(spec.fruits || []), ...(spec.blades || []).map(f => ({ ...f, f: 1 })), ...(spec.tag ? [{ ...spec.tag, tag: 1 }] : [])];
 // the thin twigs that hold the parts added to a word
@@ -127,9 +129,10 @@ export function plain(box, spec, night) {
 // spec: { W, H, ground, cx, crown, half, goals, fruits, blades, twigs, bulb, letters, exit, small, guess, bare }
 // It begins as a seedling and grows out: the whole young tree is small at first and widens slowly, while new limbs and leaves keep coming.
 export function grow(box, spec, { night, seed, still, key }) {
-  const have = kept.get(key); if (have) { if (live) live.stop(); live = null; keep(key, have, spec.small); if (have.parentNode !== box) box.prepend(have); back(have); hang(box, spec, have, night, still); box.dataset.rest = '1'; return; }
-  if (live?.key === key) return live.words(spec); live?.stop();
+  const have = kept.get(key); if (have) { stop(box); keep(key, have, spec.small); if (have.parentNode !== box) box.prepend(have); back(have); hang(box, spec, have, night, still); box.dataset.rest = '1'; return; }
+  if (lives.get(box)?.key === key) return lives.get(box).words(spec); stop(box);
   const { W, H, ground, cx, small } = spec, P = LOOK[night ? 'night' : 'day'], r = seeded('grow' + seed), full = spec.full || (small ? W : Math.min(W, Math.ceil(spec.half * 2 + 30))), s = Math.min(DPR() * (spec.u || 1), small ? 1.75 : spec.u > 1 ? 1.4 * spec.u ** .5 : 1.4), sheets = ['back', 'wood', 'front', 'words'].map(() => sheet(full, H, s)), [B, C, F, V] = sheets.map(q => q[1]), [strip, G] = sheet(full, 60, s), old = [...box.children]; let dead = false; strip.style.top = ground - 40 + 'px'; G.translate(0, 40 - ground);
+  sheets[3][0].className = 'on';                      // the words are over the leaves of the next tree too
   const T = spec.bare ? null : tree(spec, seed), R = spec.bulb ? root(spec, seed, T.base) : null, limbs = [];
   if (R) { for (const g of R.fine) limbs.push({ pts: g.pts, mat: 'root', z: -6 }); R.great.forEach((g, i) => limbs.push({ pts: g.pts, mat: 'root', z: g.z, off: i * 9 })); }
   if (T) for (const l of T.limbs) limbs.push({ pts: l.pts, mat: 'bark' });
@@ -158,7 +161,7 @@ export function grow(box, spec, { night, seed, still, key }) {
     if (!busy && (sticks || !spec.twigs?.length)) { moving = false; laid = true; for (const l of words) l.pic = null; }
   }, still_ = l => { const w = l.f ? l.w + 26 : l.w * (night ? 2 : 1) + 24, h = l.tag ? l.h + 20 : l.h * (night ? 2 : 1.5) + 14, x0 = l.f ? (l.s > 0 ? -13 : 13 - w) : -w / 2, y0 = l.f || l.tag ? -h / 2 : -h * (night ? .25 : .27), p = make(w * s, h * s), c = pen(p); c.setTransform(s, 0, 0, s, -(l.x + x0) * s, -(l.y + y0) * s); draw(c, l, night); return [p, x0, y0]; };
   // the next picture. If the browser asks for none, the tree goes on by the clock
-  const next = () => { let had = false; const go = () => { if (had) return; had = true; clearTimeout(late); try { frame(performance.now()); } catch (e) { fail(e); } }, late = setTimeout(() => { if (!document.hidden) go(); }, 500); requestAnimationFrame(go); }, fail = e => { if (dead) return; console.warn('drawing', e); live?.stop(); live = null; spec.failed?.(); };
+  const next = () => { let had = false; const go = () => { if (had) return; had = true; clearTimeout(late); try { frame(performance.now()); } catch (e) { fail(e); } }, late = setTimeout(() => { if (!document.hidden) go(); }, 500); requestAnimationFrame(go); }, fail = e => { if (dead) return; console.warn('drawing', e); lives.get(box)?.stop(); lives.delete(box); spec.failed?.(); };
   const frame = now => {
     if (dead) return; const w0 = performance.now(); if (t0 == null) t0 = rush ? now - 9e3 : now; if (!still && ++beats === 24 && now - t0 > 24 * 25) { stage.width = Math.round(stage.width * .6); stage.height = Math.round(stage.height * .6); } if (!still && beats === 150) { const p = now - (grow.t120 || now); if (p > 30 * 27) { stage.width = Math.round(stage.width * .65); stage.height = Math.round(stage.height * .65); } } if (beats === 120) grow.t120 = now; const T = still ? 9 : (now - t0) / 1000; pose(T);
     if (near.stamp) { for (; a < deep.flat_.length && deep.flat_[a].t <= T; a++) near.stamp(B, deep.flat_[a]); for (; b < near.flat_.length && near.flat_[b].t <= T; b++) near.stamp(F, near.flat_[b]); }
@@ -172,10 +175,10 @@ export function grow(box, spec, { night, seed, still, key }) {
      C.drawImage(strip, 0, Math.round((ground - 40) * s)); img = null; };
   // at rest: one flat picture, nothing running
   const done = () => { if (dead) return; if (!swapped) flatten(); const [b, base, f, on] = sheets.map(q => q[0]); for (const n of [b, f, strip, stage]) { n.remove(); n.width = 1; } base.style.opacity = base.style.transition = ''; if (!base.isConnected) box.prepend(base); Object.assign(base, { full, s, bark: T?.kind.bark }); on.className = 'on';
-    if (still) { box.prepend(base, on); for (const n of old) gone(n, true); } if (sticks && !laid) { V.globalCompositeOperation = 'destination-over'; V.drawImage(...sticks); V.globalCompositeOperation = 'source-over'; } sticks = null; spec.shown?.(); keep(key, base, small); live = null; box.dataset.rest = '1'; };
+    if (still) { box.prepend(base, on); for (const n of old) gone(n, true); } if (sticks && !laid) { V.globalCompositeOperation = 'destination-over'; V.drawImage(...sticks); V.globalCompositeOperation = 'source-over'; } sticks = null; spec.shown?.(); keep(key, base, small); lives.delete(box); box.dataset.rest = '1'; };
   if (document.documentElement.classList.contains('undrawn')) { dead = true; throw Error('no canvas'); }
   delete box.dataset.rest; const start = p => { img = toCanvas(p); if (dead) return; if (t0 == null && still) try { frame(performance.now()); } catch (e) { fail(e); } };
   if (!still) next();      // the seedling does not wait for the wood's painting
   if (still) hand(limbs, opt(s * (globalThis.QUICK || 1))).then(start); else hand(limbs, opt(s * .5)).then(p => { start(p); return hand(limbs, opt(s)); }).then(p => { if (dead) return; img = toCanvas(p); sharp = true; if (ended) next(); });
-  live = { key, stop() { dead = true; if (!still) for (const n of [stage, sheets[1][0], strip, sheets[3][0]]) n.isConnected && gone(n); }, hurry() { rush = true; if (t0 != null) t0 -= 9e3; }, words(next) { spec = next; words = timed(); for (const l of [...pop]) if (l !== 'L') pop.delete(l); V.clearRect(0, 0, full, H); laid = false; moving = true; hold(); if (ended) { ended = false; next(); } } };
+  lives.set(box, { key, stop() { dead = true; if (!still) for (const n of [stage, sheets[1][0], strip, sheets[3][0]]) n.isConnected && gone(n); }, hurry() { rush = true; if (t0 != null) t0 -= 9e3; }, words(next) { spec = next; words = timed(); for (const l of [...pop]) if (l !== 'L') pop.delete(l); V.clearRect(0, 0, full, H); laid = false; moving = true; hold(); if (ended) { ended = false; next(); } } });
 }

@@ -1,8 +1,8 @@
 // Word lookup for AI agents: GET /api/lookup, /api/books and /api/check, and the same three as MCP tools (worker/mcp.js).
 // It runs the page's own lookup on the page's own files.
 import { Morph } from '../page/morph.js';
-import { MAX_LENGTH, clean, readings, keysOf, textFile, noteFile, entriesOf, volumeOf } from '../page/lookup.js';
-import { aim } from '../page/lib/kin.js';
+import { MAX_LENGTH, clean, keysOf, textFile, noteFile, entriesOf, volumeOf } from '../page/lookup.js';
+import { look } from '../page/lib/placed.js';
 import { setup } from './check.js';
 import { BadRequest } from './refuse.js';
 import core from '../page/data/morph/core.json' with { type: 'json' };
@@ -19,10 +19,11 @@ const { page: _, notes: NOTES, ...TEXT } = index.about;  // the page's own wordi
 const EDITORS = 'editor_notes are the words of the modern editor of that printed edition, not of the author of the dictionary.';
 export const credits = { text: TEXT, analysis: ANALYSIS, ...(NOTES && { editor_notes: EDITORS }) };
 
+const json = env => async f => (await asset(env, f)).json();
 export const asset = async (env, path) => { const r = await env.ASSETS.fetch(`https://assets.local/${path}`); if (!r.ok) throw Error(`${path}: ${r.status}`); return r; };
 // Set up while the Worker starts, which has a second of its own, so that a request spends its 10 ms on the lookup alone.
 const morph = new Morph(async () => core, roots, fixes.fix); await morph.init();
-let ASSETS; await setup(morph, async n => lists[n] ?? (await asset(ASSETS, 'data/check/' + n)).text(), lists['top.txt']);
+let ASSETS; await setup(morph, async n => lists[n] ?? (await asset(ASSETS, 'data/check/' + n)).text(), lists['top.txt'], async w => (await look(morph, roots, w, json(ASSETS))).list[0]);
 export function lexicon(env) {
   ASSETS = env; morph.load = async n => (await asset(env, 'data/morph/' + n)).json();
   while (morph.b.size > 60) morph.b.delete(morph.b.keys().next().value);   // keeps memory well under the 128 MB limit
@@ -32,11 +33,13 @@ export function lexicon(env) {
 const bookOf = b => ({ id: b.id, title: b.title, author: b.author, died_ah: b.died, ...(b.ed && { edition: b.ed }) });
 export const listBooks = () => ({ books: shown.map(b => ({ ...bookOf(b), entries: b.n })), credits });
 
+// a word that the books give two roots: each root, with the words of the books and where they stand
+const said = (a, k) => { const l = a.more?.two?.[k] || []; return { said_by: l.filter(c => c[8] >= 0).map(([b, v, page, , , , , , how, who, text]) => ({ book: books[b].id, ...(volumeOf(books[b], v) && { volume: v }), page, says: how ? 'it comes from this root' : 'it is listed under this root', ...(who && { according_to: who }), text })) }; };
 function reading(a) {
   if (a.asRoot) return { root: a.root };
   const note = { guess: 'A guess: this form is not in the word lexicon, so the root comes from removing added letters.', deriv: `Formed from the verb ${a.from}; the form itself is not in the lexicon.` }[a.x];
   return {
-    word: a.diac, root: a.root || null, ...(a.also && { also_filed_under: a.also }), ...(a.lex && { base_word: a.lex }), ...(a.wazn && { pattern: a.wazn }), ...(a.form && { verb_form: a.form }), ...(a.gloss && { english: a.gloss.split(';').join(', ') }),
+    word: a.diac, root: a.root || null, ...(a.roots?.length > 1 && { roots: a.roots.map(k => ({ root: k.replace(/ء/g, 'أ'), ...said(a, k) })) }), ...(a.also && { also_filed_under: a.also }), ...(a.lex && { base_word: a.lex }), ...(a.wazn && { pattern: a.wazn }), ...(a.form && { verb_form: a.form }), ...(a.gloss && { english: a.gloss.split(';').join(', ') }),
     ...(a.x !== 'guess' && { type: a.segs.find(s => s.k === 'stem').en, features: a.feats.en, pieces: a.segs.map(s => ({ text: s.t, role: s.en })) }), ...(note && { note }),
   };
 }
@@ -51,7 +54,7 @@ export async function lookup(env, { q, reading: at = 0, book, chars = DEFAULT_CH
   const want = book ? String(book).split(',').map(s => s.trim()) : null, unknown = want?.filter(id => !shown.some(b => b.id === id));
   if (unknown?.length) throw new BadRequest(`Unknown book: ${unknown.join(', ')}. The ids are ${shown.map(b => b.id).join(', ')}.`);
 
-  const read_ = await readings(lexicon(env), roots, q), list = aim(read_.one, read_.list);
+  const { list } = await look(lexicon(env), roots, q, json(env), at);
   if (list.length && at >= list.length) throw new BadRequest(`This word has ${list.length} readings, so reading goes from 0 to ${list.length - 1}.`);
   const a = list[at], entries = [];
   for (const key of a ? keysOf(a) : []) {

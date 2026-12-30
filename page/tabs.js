@@ -35,13 +35,13 @@ const from = r => srcs([...new Set(r.map(p => p[0]))], b => X.toBook(r.find(p =>
 /* the meanings: under the word they explain, first those of the word that was asked for */
 const HEAD = s => bare(s).replace(/[إأآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/[^\u0621-\u064a ]/g, '').trim().replace(/^[وف]?ال/, '').replace(/^ال/, '');
 export async function meanings() {
-  const { m: rows, tw = [] } = await Said.meanings(X.model.key).then(d => d || { m: [] }, () => ({ m: [] })), under = new Map(), by = new Map(); rows.forEach((r, i) => { if (!r) return; if (r[5] >= 0) return (under.get(r[5]) ?? under.set(r[5], []).get(r[5])).push(i); const h = r[0] ? HEAD(r[0]) : '-' + i; (by.get(h) ?? by.set(h, []).get(h)).push(i); });
+  const { m: rows, tw = [] } = await Said.meanings(X.model.said).then(d => d || { m: [] }, () => ({ m: [] })), under = new Map(), by = new Map(); rows.forEach((r, i) => { if (!r) return; if (r[5] >= 0) return (under.get(r[5]) ?? under.set(r[5], []).get(r[5])).push(i); const h = r[0] ? HEAD(r[0]) : '-' + i; (by.get(h) ?? by.set(h, []).get(h)).push(i); });
   const all = [...by.values()], like = asked(), nisba = like && /^(لعله )?منسوب/.test(madeFrom(rest(X.model.a.lex), X.model.family)?.how), sure = (w, t = '') => like(w) && (!nisba || /ي\u0651/.test(w.normalize('NFC')) || /منسوب|نسبة|نسبه|ينسب/.test(t)), hit = like && (w => sure(w)), head = i => rows[i][0] && sure(rows[i][0], rows[i][1]), inner = i => rows[i][6] ? rows[i][6].split(' ').find(hit) : ''; let mine = hit ? all.map(g => g.filter(i => head(i) || inner(i))).filter(g => g.length).sort((a, b) => b.some(head) - a.some(head)) : []; const count = l => l.reduce((s, g) => s + g.length, 0);
   // the same word, printed with other letters in another book: whichever was asked for, both passages are shown
   const other = new Map(); if (hit) for (const [i, a, , j, b] of tw) { const x = hit(a), y = hit(b); if (!x && !y) continue; other.set(i, a); other.set(j, b); let n = mine.findIndex(g => g.includes(i) || g.includes(j)); for (const r of x ? [i, j] : [j, i]) if (!mine.some(g => g.includes(r))) mine.splice(n < 0 ? n = mine.length : ++n, 0, [r]); }
   // a word without a root: the passages that say what it is, those that open with it first; or else those it heads
   if (X.model.small) { const f = says(X.model.a.lex), l = rows.map((r, i) => [i, r && !(r[5] >= 0) ? f(bare(r[1]).replace(/[⟦⟧]/g, '')) : -1, r]).filter(x => x[1] >= 0).sort((a, b) => (a[1] > 3) - (b[1] > 3) || b[2][2].length - a[2][2].length || b[2][1].length - a[2][1].length), tool = isTool(X.model.a.pos); if (tool && l.length) mine = l.map(x => [x[0]]); else if (mine.some(g => g.some(head))) mine = [mine.flat().filter(head).sort((a, b) => (rows[b][1].length > 40) - (rows[a][1].length > 40) || rows[b][2].length - rows[a][2].length)]; }
-  const places = async i => (await Said.places(X.model.key))[i];
+  const places = async i => (await Said.places(X.model.said))[i];
   const item = i => {
     // the whole passage, with the word it explains marked, and the lines it quotes in their own colour
     const [h, t, bs, adds = 0, ex] = rows[i], kids = under.get(i) || [], li = el('li', 'mean'), p = el('p'), self = X.model.small && t.match(RegExp('(?<![\\u0621-\\u0652])' + bare(X.model.a.lex).split('').join('[\\u064b-\\u0652\\u0670]*') + '[\\u064b-\\u0652]*(?![\\u0621-\\u064a])')), w = self ? self[0] : hit && !head(i) && (inner(i) || other.get(i)) || h, at = self ? self.index : w ? t.search(RegExp('(?<![\\u0621-\\u0652])' + w.replace(/[^\u0621-\u0652\u0670\u0671 ]/g, '.') + '(?![\\u0621-\\u0652])')) : -1, on = at < 0 && w ? t.indexOf(w) : at, books = [...new Set([bs, ...kids.map(k => rows[k][2])].join(''))].map(b => parseInt(b, 16)); li.id = 'm-' + i;
@@ -63,7 +63,7 @@ export async function meanings() {
     d.append(note(all.length ? `لم تفرد هذه المعاجم لهذه الكلمة مدخلا. ${base.length ? `وهذه معاني «${n}» التي أخذت منها.` : lines.length ? 'وهذه مواضع ذكرها فيها.' : `ومعاني جذرها تحت «كل الجذر ${wsp(X.model.root)}».`}` : X.model.check?.books?.books ? 'ترد في نصوص هذه المعاجم، ولم أجد لها مدخلا فيها.' : 'ليست في هذه المعاجم.'));
     if (a.gloss) { const g = el('p', 'why'), e = el('span', '', a.gloss.split(';').join(', ')); e.dir = 'ltr'; e.lang = 'en'; g.append('معناها بالإنجليزية: ', e); d.append(g); }
     if (lines.length) { if (base.length) d.append(el('h3', '', `«${bare(a.lex)}» في كلام المعاجم`)); d.append(some(lines, group, 3, 'lines')); } if (base.length) { d.append(el('h3', '', `معاني «${n}»`)); d.append(show(base, 'base')); } return d; };
-  const box = parts('m', [{ id: 'mine', title: `«${a?.lex ? bare(a.lex) : ''}»`, n: mine.length ? count(mine) < count(all) ? count(mine) : 0 : 0, keep: X.model.small || (hit && !mine.length), make: () => mine.length ? show(mine, 'mine') : alone() }, { id: 'root', title: `كل الجذر ${wsp(X.model.root)}`, n: X.model.small ? 0 : count(all), make: () => show(all, 'root') }]);
+  const box = parts('m', [{ id: 'mine', title: `«${a?.lex ? bare(a.lex) : ''}»`, n: mine.length ? count(mine) < count(all) ? count(mine) : 0 : 0, keep: X.model.small || (hit && !mine.length), make: () => mine.length ? show(mine, 'mine') : alone() }, { id: 'root', title: X.model.trees?.length > 1 ? `كل ما تحت ${X.model.trees.map(t => wsp(t.root)).join('، ')}` : `كل الجذر ${wsp(X.model.root)}`, n: X.model.small ? 0 : count(all), make: () => show(all, 'root') }]);
   box.reach = async i => { const p = [...under].find(([, l]) => l.includes(i)); if (p) i = p[0]; await box.open('root', true); box.list?.to(i); return 'm-' + i; }; return box;
 }
 
@@ -72,13 +72,13 @@ export async function meanings() {
 // A verse that holds the very word is added when no dictionary quotes one. The places of the others in the list stay, because the meanings point to them.
 const flatW = s => bare(s).replace(/[إأآ\u0671]/g, 'ا').replace(/ى/g, 'ي').replace(/^[^\u0621-\u064a]+|[^\u0621-\u064a]+$/g, '');
 async function ranked() {
-  const m = X.model; if (m.ranked) return m.ranked; const a = m.a, has = m.has, typed = a && !a.asRoot && !m.guess ? m.one : '', like = asked(), all = has.q || has.p || has.h ? (await Said.examples(m.key) || []).map(x => ({ ...x })) : [], extra = m.exact || [];
+  const m = X.model; if (m.ranked) return m.ranked; const a = m.a, has = m.has, typed = a && !a.asRoot && !m.guess ? m.one : '', like = asked(), all = has.q || has.p || has.h ? (await Said.examples(m.said) || []).map(x => ({ ...x })) : [], extra = m.exact || [];
   for (const e of extra) { const old = all.find(x => x.k === 'q' && x.s === e.s && x.a === e.a); if (old) { old.near = e.sure < 1 ? 1 : 0; if (!e.w.every(w => old.w?.includes(w))) old.w = [...new Set([...e.w, ...(old.w || [])])]; } else all.push({ ...e, near: e.sure < 1 ? 1 : 0 }); }
   const bits = x => x.k === 'q' ? (x.w || []).map(n => x.t.split(' ')[n - 1] || '') : x.k === 'p' ? (x.w || []).map(([n, a, b]) => x.t[n].slice(a, b)) : (x.w || []).map(([a, b]) => x.t.slice(a, b));
   for (const x of all) if (x.near == null) { const b = bits(x); x.near = !typed ? 2 : b.some(w => x.k === 'q' ? Said.sameLetters(typed, w) : flatW(w) === flatW(typed)) ? 0 : like && b.some(like) ? 1 : 2; x.said = b[0]; } else x.said = bits(x)[0];
   return m.ranked = all;
 }
-export async function exact() { const m = X.model, l = await Said.exact(m.key, m.one, m.a.diac, agrees), had = l.length && m.has.q ? await Said.examples(m.key) || [] : []; for (const x of l) x.fresh = !had.some(o => o.k === 'q' && o.s === x.s && o.a === x.a); return l; }
+export async function exact() { const m = X.model, l = await Said.exact(m.said, m.one, m.a.diac, agrees), had = l.length && m.has.q ? await Said.examples(m.said) || [] : []; for (const x of l) x.fresh = !had.some(o => o.k === 'q' && o.s === x.s && o.a === x.a); return l; }
 // Who said a line of poetry: the poet the book names, or the one its editor's note or another entry names, with where that is written. When the books name nobody, that is said
 const poet = (x, short) => { if (x.by?.length) return [x.by.map(b => b[0]).join('، أو ')]; if (x.bn) { const [n, at, how, root, or] = x.bn, name = or ? `${n}، أو ${or}` : n; if (short) return [name]; return how === 'note' ? [name, el('small', '', `سماه محقق ${X.books[at[0]].title} في الحاشية`)] : [name, el('small', '', `سماه ${X.books[at[0]].title} تحت `, X.link(wsp(root), ''))]; } return [!x.un ? short ? 'لم يسم قائله' : 'لم يسم المعجم قائله' : /^أنشده/.test(x.un) ? `${x.un}، ولم يسم قائله` : x.un]; };
 export async function examples() {
@@ -116,7 +116,7 @@ const opens = t => { const l = t.split(' '); return l.length > 4 && bare(l.slice
 const aya = (p, t, w) => { const on = new Set(w), l = t.split(' '), at = opens(t) ? 4 : 0, word = n => on.has(n + 1) ? el('mark', '', l[n]) : l[n], put = (to, a, z) => { for (let n = a; n < z; n++) to.append(n > a ? ' ' : '', word(n)); }; if (at) { const b = el('span', 'basmala'); put(b, 0, at); p.append(b); } p.append('﴿'); put(p, at, l.length); p.append('﴾'); };
 const tanzil = () => note('نص القرآن من ', out('https://tanzil.net', 'Tanzil Project'), '، كما هو بلا تغيير.');
 async function everywhere() {
-  const l = await Said.quran(X.model.key) || [], d = el('div'); for (const [lemma, at] of l) { const row = el('p', 'refs'), pane = el('div'), more = X.btn('', 'rest', () => put(1e9)); let n = 0; const put = to => { for (; n < Math.min(at.length, to); n++) { const [s, v, w] = at[n], b = X.btn(`${SURA[s - 1]} ${ar(v)}`, '', async () => { const same = b.ariaExpanded === 'true'; for (const o of row.children) o.ariaExpanded = 'false'; pane.replaceChildren(); if (same) return; b.ariaExpanded = 'true'; const p = el('p', 'aya'), leaf = el('div', 'sheet gold'); aya(p, await Said.verse(s, v), w); leaf.append(p); pane.append(leaf); }); b.ariaExpanded = 'false'; row.append(b); } more.hidden = n >= at.length; more.textContent = `بقية المواضع، ${ar(at.length - n)}`; }; put(12); d.append(el('h4', 'aya', lemma), row, more, pane); }
+  const l = await Said.quran(X.model.said) || [], d = el('div'); for (const [lemma, at] of l) { const row = el('p', 'refs'), pane = el('div'), more = X.btn('', 'rest', () => put(1e9)); let n = 0; const put = to => { for (; n < Math.min(at.length, to); n++) { const [s, v, w] = at[n], b = X.btn(`${SURA[s - 1]} ${ar(v)}`, '', async () => { const same = b.ariaExpanded === 'true'; for (const o of row.children) o.ariaExpanded = 'false'; pane.replaceChildren(); if (same) return; b.ariaExpanded = 'true'; const p = el('p', 'aya'), leaf = el('div', 'sheet gold'); aya(p, await Said.verse(s, v), w); leaf.append(p); pane.append(leaf); }); b.ariaExpanded = 'false'; row.append(b); } more.hidden = n >= at.length; more.textContent = `بقية المواضع، ${ar(at.length - n)}`; }; put(12); d.append(el('h4', 'aya', lemma), row, more, pane); }
   d.append(tanzil(), note('حصر المواضع من ', out('https://corpus.quran.com', 'Quranic Arabic Corpus'), '.')); return d;
 }
 
@@ -130,7 +130,7 @@ export async function sections(tab) {
     if (TIE[k] && x.to) { top.append(X.link(x.to, 'to')); if (x.w) top.append(el('small', '', `${TIE[k](x)} «${x.w}»`)); } else if (k === 'error' && x.to) top.append(el('b', '', x.w || ''), el('small', '', `لا «${x.to}»`)); else if (k === 'proverb') top.append(el('b', '', x.to)); else if (x.w) { top.append(el('b', '', x.w)); if (x.l) top.append(el('small', '', x.l.join('، '))); } else if (x.l) top.append(el('b', '', x.l.join('، ')));
     if (k === 'contrary') top.append(el('small', '', x.two ? x.two.join('، وضده: ') : x.k ? 'بشك من الكتاب' : '')); if (x.by) top.append(...x.by.map(([n]) => el('small', 'tribe', n))); if (x.to && k === 'dialect') top.append(el('small', '', `يقولون: ${x.to}`)); if (top.firstChild) li.append(top);
     li.append(el('p', 'quote', x.t)); if (x.u) li.append(note('الكلمة المقصودة مستنتجة من السطر.')); li.append(x.f && x.tr ? (() => { const s = el('p', 'srcs'); s.append([...new Set(x.r.map(p => X.books[p[0]].title))].slice(0, 3).join('، '), ' ', X.link(wsp(x.tr), '')); s.lastChild.textContent = `تحت ${wsp(x.tr)}`; return s; })() : from(x.r)); return li; };
-  const all = () => load(X.model.key), box = parts(tab, IN[tab].map(k => ({ id: k, title: SECTION[k], n: X.model.has[k], make: async () => { let l = (await all())[k] || []; if (mine) { const a = x => x.w && mine(x.w); l = [...l.filter(a), ...l.filter(x => !a(x))]; } const b = some(l, item(k), 8, k); if (tab !== 'dia') return b; const d = el('div'); d.append(note('هذا ما دونه علماء اللغة عن لغات العرب القديمة، وليس تسجيلا مباشرا لها.'), b); return d; } }))); return box;
+  const all = () => load(X.model.said), box = parts(tab, IN[tab].map(k => ({ id: k, title: SECTION[k], n: X.model.has[k], make: async () => { let l = (await all())[k] || []; if (mine) { const a = x => x.w && mine(x.w); l = [...l.filter(a), ...l.filter(x => !a(x))]; } const b = some(l, item(k), 8, k); if (tab !== 'dia') return b; const d = el('div'); d.append(note('هذا ما دونه علماء اللغة عن لغات العرب القديمة، وليس تسجيلا مباشرا لها.'), b); return d; } }))); return box;
 }
 
 /* today's spoken words, apart from the old tribes' */
@@ -141,7 +141,7 @@ export async function spoken() {
   const info = await Said.spokenInfo(), P = info.places, up = p => { const l = []; while ((p = P[p]?.[2])) l.push(p); return l; };
   // as exact as the source is: a region steps back when one of its countries is named, a town when its country is
   const where = at => at.filter(p => !(/^(LEV|GULF)/.test(p) ? at.some(q => q !== p && up(q).includes(p)) : up(p).some(q => at.includes(q) && !/^(LEV|GULF)/.test(q)))).map(p => P[p][0]);
-  const cards = [], ids = new Set(), add = l => { for (const c of l) { const id = JSON.stringify(c.src || c.w); if (!ids.has(id)) { ids.add(id); cards.push(c); } } }; if (!X.model.a?.asRoot) add(await Said.spokenWord(X.model.one)); const own = cards.length; if (X.model.key) add(await Said.spokenRoot(X.model.key));
+  const cards = [], ids = new Set(), add = l => { for (const c of l) { const id = JSON.stringify(c.src || c.w); if (!ids.has(id)) { ids.add(id); cards.push(c); } } }; if (!X.model.a?.asRoot) add(await Said.spokenWord(X.model.one)); const own = cards.length; if (X.model.key) add(await Said.spokenRoot(X.model.said));
   const item = c => {
     const li = el('li', 'say'), top = el('p', 'pairs'); const T = {}; if (made.landed() && !c.c) toldCard(c, T, r => { const v = el('span', 'voices'); v.append(recording(r, P[r[0]]?.[0] || '')); top.after(v); }); top.append(player(c.v?.[0] || c.w, c.w, '', T), el('b', '', c.v?.[0] || c.w)); if (EN() && c.say?.[0]) top.append(ltr('/' + c.say[0][0] + '/', 'ipa', 'ar-Latn')); if (c.v?.length > 1) top.append(el('small', '', c.v.slice(1, 3).join('، '))); li.append(top);
     // the meanings, one line for each set of places that shares them
@@ -199,3 +199,18 @@ export async function saying() {
   return d;
 }
 export async function credits() { const i = await Said.spokenInfo(), ul = el('ul'); for (const s of Object.values(i.sources)) { const li = el('li'); li.append(out(s.url, s.name), `. ${s.credit}. ${s.licence}`); li.dir = 'ltr'; li.lang = 'en'; ul.append(li); } return ul; }
+
+/* why a word has more than one root: under each root what the books say, in their own words, those that give the origin before those that only list the word there */
+export function roots() {
+  const m = X.model, two = m.a.more?.two || {}, d = el('div'); d.append(note('اختلفت المعاجم في أصل هذه الكلمة، فهي هنا كلمة واحدة على شجرتين. وهذا كلامها نفسه.'));
+  if (m.trees.length > 2) d.firstChild.textContent = 'اختلفت المعاجم في أصل هذه الكلمة، فهي هنا كلمة واحدة على ثلاث شجرات. وهذا كلامها نفسه.';
+  for (const t of m.trees) {
+    const l = (two[t.key] || []).slice().sort((a, b) => b[8] - a[8] || a[0] - b[0]), h = el('h3'), ul = el('ul', 'finds'); h.append(X.link(wsp(t.root), 'to')); d.append(h);
+    if (!l.length) { d.append(note('ترد في مادته، ولا كتاب ينص على الأصل.')); continue; }
+    if (l[0][8] < 0) { d.append(note('لم أجد كتابا ينص على هذا الأصل، وإنما ترد الكلمة في مادته في هذه الكتب:'), srcs([...new Set(l.map(c => c[0]))], b => go(l.find(c => c[0] === b)), b => { const c = l.find(c => c[0] === b); return cite({ vol: c[1], page: c[2] }); })); continue; }
+    for (const c of l) { const [b, v, p, , , , , , how, who, text] = c, li = el('li', 'rel'); li.append(el('p', 'quote', `«${text}»`)); const f = srcs([b], () => go(c), () => cite({ vol: v, page: p })); f.append(el('span', '', [cite({ vol: X.books[b].id === 'qamus' || v === 1 && /^(mufradat|mukhtar|mujmal)$/.test(X.books[b].id) ? 0 : v, page: p }), who && (who === 'بعضهم' ? 'قول بعضهم' : `القائل: ${who}`), !how && 'عن موضعها في الترتيب'].filter(Boolean).join('، '))); li.append(f); ul.append(li); }
+    d.append(ul);
+  }
+  return d;
+}
+const go = ([b, v, p, n, j, f, t, key]) => X.toBook([b, v, p, n, j, f, t, '', key]);

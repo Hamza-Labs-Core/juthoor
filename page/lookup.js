@@ -17,7 +17,7 @@ export async function readings(morph, roots, q) {
 }
 
 // The roots to open for a reading: its own, and a second one when the books also file the word there.
-export const keysOf = a => [a.key, a.also && rootKey(a.also)].filter(Boolean);
+export const keysOf = a => a.roots || [a.key, a.also && rootKey(a.also)].filter(Boolean);
 
 export const textFile = n => `data/s/e-${String(n).padStart(3, '0')}.json`;
 // The modern editors' notes on the entries of that file. It exists only when index.json says about.notes: true. One line for each entry that has notes:

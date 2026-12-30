@@ -1,9 +1,9 @@
 // Everything the designs know: a search becomes one model. No drawing here.
-import { aim } from './kin.js';
 import { sounds } from './names.js';
+import { look } from './placed.js';
 import { Morph, dediac, rootKey } from '../morph.js';
 import { articleOf } from './small.js';
-import { clean, readings, keysOf, textFile, noteFile, volumeOf } from '../lookup.js';
+import { clean, keysOf, textFile, noteFile, volumeOf } from '../lookup.js';
 const cache = new Map(), base = new URL('../', import.meta.url), wait = ms => new Promise(r => setTimeout(r, ms));
 // A file that fails or hangs is asked for again, twice, since a busy phone network often drops one. A file that is not there (404) is not
 const load = async (u, n = 0) => { let r; try { r = await fetch(new URL(u, base), { signal: AbortSignal.timeout?.(12000 + 8000 * n) }); if (r.ok) return u.endsWith('.txt') ? await r.text() : await r.json(); } catch (e) { r = null; } if (n > 1 || (r && r.status === 404)) throw Error(u); await wait(500 * 3 ** n); return load(u, n + 1); };
@@ -19,6 +19,8 @@ const headFile = n => textFile(n).replace('/e-', '/h-');
 export async function open() { const p = await get('data/s/page.json'); books = p.books; about = p.about; return p; }
 // the bare readings of a spelling, and the readings as the page shows them, for the page's own questions: what is the past of this verb?
 export const known = async w => { await ready(); return M.known(w); }, analyze = async w => { await ready(); return (await M.analyze(w)).list; };
+// the reading that a word opens with, for the word check
+export const first = async w => { await ready(); return (await look(M, R, w, get)).list[0]; };
 export const ready = () => full ??= Promise.all([get('data/s/roots.txt'), get('data/root_fixes.json')]).then(([t, fx]) => { R = new Map(); order = []; t.split('\n').forEach((l, n) => l.split(' ').forEach(k => { R.set(k, [k, n]); order.push(k); })); M = new Morph(n => get('data/morph/' + n), R, fx.fix); return M.init(); }).catch(e => { full = null; throw e; });
 const WEAK = 'ويء', SEAT = 'اوىيءئؤأإآ';
 // Which letters of the word are the root's own. Letters are given with their marks: [{t, r: 0..3 or -1, part: pre|stem|suf}]
@@ -36,7 +38,7 @@ export function lettersOf(a) {
 }
 // A word that only the books have gives way to one that is said the same: it would stand on the tree twice and open the same page
 const once = l => { const known = w => w.en || w.form || w.common, seen = new Set(l.filter(known).map(w => sounds(w.word))); return l.filter(w => { if (known(w)) return true; const s = sounds(w.word); return !seen.has(s) && seen.add(s); }); };
-const words = l => once(l.map(([word, kind, form, en, common, sure = 0, books = 0, note = '']) => ({ word, kind, form, en, common, sure, books, note })));      // sure 3: a book explains it; books: a bit for each of them; note: pl, place, person;
+const words = l => once(l.map(([word, kind, form, en, common, sure = 0, books = 0, note = '', nth = 0]) => ({ word, kind, form, en, common, sure, books, note: note || '', nth })));      // sure 3: a book explains it; books: a bit for each of them; note: pl, place, person;
 // A word the list does not know but the books have: the root of the article it stands in, the books that have it, and its marks as a book prints them
 const flatten = s => bare(s).replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي');
 async function attested(w) {
@@ -46,16 +48,21 @@ async function attested(w) {
   return { root: key.replace(/ء/g, 'أ'), key, x: 'book', exact: 1, in: books.map((x, i) => bits >> i & 1 ? i : -1).filter(i => i >= 0), diac: segs.map(s => s.t).join(''), lex: own.replace(/^(.[\u064b-\u0650]?)\u0651/, '$1'), gloss: '', pos: '', pat: '', wazn: '', form: '', segs, feats: { ar: [], en: [] }, alts: [], marks: (own.match(/[\u064b-\u0652]/g) || []).length >= (bare(own).length - 1) * .6 };
 }
 export async function search(q, at = 0) {
-  q = clean(q); await ready(); let { one, list } = await readings(M, R, q); list = aim(one, list); const first = list[0]; if (!first || first.x === 'guess' || first.x === 'obj' || first.x === 'obj2') { const f = await attested(one).catch(() => null); if (f && first?.x !== 'guess' && first?.key === f.key) ; else if (f) list = [f, ...list.filter(x => x.x !== 'guess' && x.key !== f.key)]; }
-  const a = list[at], m = { q, one, list, at, a, key: a?.key || '', entries: [], family: [], near: [], guess: a?.x === 'guess' };
+  q = clean(q); await ready(); let { one, list } = await look(M, R, q, get, at); if (at >= 99) at = 0; const first = list[0]; if (!first || first.x === 'guess' || first.x === 'obj' || first.x === 'obj2') { const f = await attested(one).catch(() => null); if (f && first?.x !== 'guess' && first?.key === f.key) ; else if (f) list = [f, ...list.filter(x => x.x !== 'guess' && x.key !== f.key)]; }
+  const a = list[at], m = { q, one, list, at, a, key: a?.key || '', entries: [], family: [], trees: [], near: [], guess: a?.x === 'guess' };
   if (!a) return m;
   m.word = a.asRoot ? a.root : a.diac; m.root = [...(a.root || '')]; m.letters = a.asRoot ? [...a.root].map((t, r) => ({ t, r, part: 'stem' })) : a.x === 'guess' ? [...a.diac].map(t => ({ t, r: m.root.indexOf(t), part: 'stem' })) : lettersOf(a);
   if (!m.key && a.lex && !a.asRoot) { const k = await articleOf(a, get); if (k && R.get(k)) { m.key = k; m.small = true; } }   // no root, and yet the books explain it: under this article
+  if (a.asRoot && !m.family.length) m.moved = (await get('data/s/moved.json').catch(() => ({})))[m.key];
+  if (m.trees.length > 1) m.family = once(m.trees.flatMap(t => t.family));
+  m.said = { word: a.listed || a.lex || '', keys: m.small || !m.key ? [m.key] : keysOf(a), from: m.small ? [] : Object.keys(a.more?.from || {}) };
   if (!m.key) return m;
   for (const k of m.small ? [m.key] : keysOf(a)) {
-    const at = R.get(k); if (!at) { if (k === m.key) m.family = words((await get('data/s/family.json'))[k] || []); continue; }
-    const seen = {}; for (const row of await get(headFile(at[1]))) { if (row[0] !== k) continue; if (row[1] === 'words') { if (k === m.key) m.family = words(row[2]); continue; } const [, b, head, v, page, inferred, start, size, verses, noted = 0] = row, n = seen[b] = (seen[b] ?? -1) + 1; m.entries.push({ key: k, file: at[1], b, n, book: books[b], head, vol: volumeOf(books[b], v), page, inferred, start, size, verses, noted }); }
+    const at = R.get(k), mine = l => { m.trees.push({ key: k, root: k === m.key ? m.root : [...k.replace(/ء/g, 'أ')], family: words(l) }); if (k === m.key) m.family = m.trees.at(-1).family; }; if (!at) { mine((await get('data/s/family.json'))[k] || []); continue; } let has = false;
+    const seen = {}; for (const row of await get(headFile(at[1]))) { if (row[0] !== k) continue; if (row[1] === 'words') { has = true; mine(row[2]); continue; } const [, b, head, v, page, inferred, start, size, verses, noted = 0] = row, n = seen[b] = (seen[b] ?? -1) + 1; m.entries.push({ key: k, file: at[1], b, n, book: books[b], head, vol: volumeOf(books[b], v), page, inferred, start, size, verses, noted }); }
+    if (!has) mine([]);
   }
+  for (const k of m.said.from) { const at = R.get(k), want = new Set(a.more.from[k].map(([b, n]) => b + '.' + n)), seen = {}; if (at) for (const row of await get(headFile(at[1]))) if (row[0] === k && row[1] !== 'words') { const [, b, head, v, page, inferred, start, size, verses, noted = 0] = row, n = seen[b] = (seen[b] ?? -1) + 1; if (want.has(b + '.' + n)) m.entries.push({ key: k, file: at[1], b, n, book: books[b], head, vol: volumeOf(books[b], v), page, inferred, start, size, verses, noted }); } }   // the entries of another root that explain this very word
   if (m.small) { const w = flatten(a.lex), own = m.entries.filter(e => flatten(e.head.replace(/[^\u0621-\u0652]/g, '')).replace(/^ال/, '') === w); if (own.length) m.entries = own; m.family = []; m.turns = []; return m; }
   const i = order.indexOf(m.key); m.near = i < 0 ? [] : [...order.slice(Math.max(0, i - 4), i), ...order.slice(i + 1, i + 5)];
   const L = [...m.key]; m.turns = L.length === 3 ? [[1, 2, 0], [2, 0, 1], [0, 2, 1], [1, 0, 2], [2, 1, 0]].map(p => rootKey(p.map(i => L[i]).join(''))).filter((k, i, s) => k && k !== m.key && R.has(k) && s.indexOf(k) === i) : [];   // the same letters in another order, as al-Khalil arranged his book
