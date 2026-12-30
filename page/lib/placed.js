@@ -3,6 +3,8 @@
 import { fits, aim } from './kin.js';
 import { sounds } from './names.js';
 import { readings } from '../lookup.js';
+import { which } from './which.js';
+import { rootless } from './small.js';
 export const SHARDS = 256, MARKS = /[\u064b-\u065f\u0670]/g;
 export const letters = w => w.replace(MARKS, '').replace(/[أإآٱ]/g, 'ا').replace(/ى$/, 'ا').replace(/ى/g, 'ي').replace(/^ا[ءئويت]ت(?=..)/, 'ات');
 export const shardOf = c => { let h = 0; for (const x of c) h = (h * 31 + x.codePointAt()) >>> 0; return h % SHARDS; };
@@ -23,16 +25,21 @@ function under(a, row) {
 export async function place(one, list, load, at = 0, again = null) {
   // 99 and up: a fruit that a book prints without vowels was touched. It is that word and no other with its letters
   if (at >= 99) { const r = ((await load(fileOf(one)))[letters(one)] || []).filter(r => r[0] === one)[at - 99]; if (r) { const w = one.replace(MARKS, ''), x = list.find(x => !none(x) && r[1].split(' ').includes(x.key) && x.diac.replace(MARKS, '') === w && x.lex.replace(MARKS, '') === w); return [under(x || null, r), ...list.filter(y => y !== x)]; } at = 0; }
-  const rows = async w => (await load(fileOf(w)))[letters(w)] || [], a = list[0], marked = /[\u064b-\u0652\u0670]/.test(one); if (a?.asRoot && !marked) return list; let hit = marked ? like(one, await rows(one)) : [];
-  const own = hit.length > 0; if (!own && !none(a) && a.x !== 'book') { const l = like(a.lex, await rows(a.lex)); const its = l.filter(r => part(a, r)); hit = its.filter(r => r[1].split(' ').includes(a.key)); if (!hit.length && its.some(r => r[3]?.pos)) hit = its.filter(r => r[3]?.pos); if (!hit.length) hit = l.filter(r => r[1].split(' ').includes(a.key)); if (!hit.length) hit = l.slice(0, 1); }
+  const rows = async w => (await load(fileOf(w)))[letters(w)] || [], a = list[0], marked = /[\u064b-\u0652\u0670]/.test(one); if (a?.asRoot && !marked) return list; let hit = marked ? like(one, await rows(one)) : (await rows(one)).filter((r, _, l) => l.some(w => w[3]?.whole && sounds(w[0]) === sounds(r[0])));
+  const own = hit.length > 0, tool = !own && !none(a) && rootless(a);      // a particle has no root: its page is the article that explains it
+  if (tool) ;
+  else if (!own && !none(a) && a.x !== 'book') { const l = like(a.lex, await rows(a.lex)); const its = l.filter(r => part(a, r)); hit = its.filter(r => r[1].split(' ').includes(a.key)); if (!hit.length && its.some(r => r[3]?.pos)) hit = its.filter(r => r[3]?.pos); if (!hit.length) hit = l.filter(r => r[1].split(' ').includes(a.key)); if (!hit.length) hit = l.slice(0, 1); }
   else if (!own && a?.x !== 'book') hit = (await rows(one)).slice(0, 1);                                         // no word of the analysis, and yet it is on a tree: اجرنباء
   if (hit.length) {
     const s = sounds(hit[0][0]), same = own || none(a) ? hit.filter(r => sounds(r[0]) === s) : hit.slice(0, 1), fresh = own && again && hit[0][0] !== one && !list.some(x => !none(x) && sounds(x.lex) === s && sounds(x.diac) === s) ? await again(hit[0][0]) : null, mine = x => !none(x) && x.x !== 'book' && (own || none(a) ? sounds(x.lex) === s && sounds(x.diac) === s : x === a);
     if (fresh) list = fresh;
     // two different words that are spelled the same are two readings, in the order of the list; the same spelling under a root that the list does not give it goes
-    const l = same.map(r => { const k = r[1].split(' '); return under(list.find(x => mine(x) && part(x, r) && k.includes(x.key)) || list.find(x => mine(x) && part(x, r)) || (r[3]?.pos ? null : list.find(x => mine(x) && k.includes(x.key)) || list.find(mine)) || null, r); }), keys = new Set(same.flatMap(r => r[1].split(' '))); if (own || none(a)) l.forEach((x, i) => { x.diac = same[i][0].replace(/^ٱ/, 'ا'); if (x.segs.length > 1) x.segs = [{ k: 'stem', t: x.diac, ar: x.segs.find(q => q.k === 'stem')?.ar || '' }]; });
+    const l = same.map(r => { const k = r[1].split(' '); if (r[3]?.whole) return { ...under(null, r), gloss: list.find(x => mine(x) && x.pos !== 'interj')?.gloss || '' };      // لبيك is no particle: it says of itself what the books say, and not what the analysis calls it
+      return under(list.find(x => mine(x) && part(x, r) && k.includes(x.key)) || list.find(x => mine(x) && part(x, r)) || (r[3]?.pos ? null : list.find(x => mine(x) && k.includes(x.key)) || list.find(mine)) || null, r); }), keys = new Set(same.flatMap(r => r[1].split(' '))); if (own || none(a)) l.forEach((x, i) => { x.diac = same[i][0].replace(/^ٱ/, 'ا'); if (x.segs.length > 1) x.segs = [{ k: 'stem', t: x.diac, ar: x.segs.find(q => q.k === 'stem')?.ar || '' }]; });
     list = [...l, ...list.filter(x => !(none(x) && !x.asRoot) && !l.some(y => sounds(y.diac) === sounds(x.diac) && (sounds(x.lex || '') === s ? x.pos === y.pos || !keys.has(x.key) || same.some(r => r[3]?.pos) : y.diac === x.diac && keys.has(x.key))))];
   }
+  // a verb and a noun that are spelled the same: first the one that the books and the Quran have most (build/first.mjs), unless the reader wrote the ending
+  const f = hit[0]?.[3]?.first, x = list[0], kind = y => (y.pos === 'verb' ? 'v' : 'n'); if (f && x && kind(x) !== f && !/[\u064b-\u0650]\u0651?$/.test(one.normalize('NFC'))) { const i = list.findIndex(y => !none(y) && kind(y) === f && y.key === x.key && sounds(y.lex) === sounds(x.lex) && which(y.diac, y.lex) === 2); if (i > 0) list = [list[i], ...list.filter((_, k) => k !== i)]; }
   if (at > 0 && at >= hit.length && list[at] && !list[at].roots && !none(list[at]) && list[at].x !== 'book') { const x = list[at], l = like(x.lex, await rows(x.lex)), r = l.find(r => part(x, r) && r[1].split(' ').includes(x.key)) || l.find(r => r[1].split(' ').includes(x.key)) || l[0]; if (r) list = list.map((y, i) => i === at ? under(x, r) : y); }
   return list;
 }

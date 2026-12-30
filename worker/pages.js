@@ -4,6 +4,7 @@ import { rootKey, dediac } from '../page/morph.js';
 import { clean, entriesOf, keysOf, MAX_LENGTH } from '../page/lookup.js';
 import { look } from '../page/lib/placed.js';
 import { articleOf, says } from '../page/lib/small.js';
+import { matches, which } from '../page/lib/which.js';
 import { pathOf, wordAt, titleOf, slug } from '../page/lib/names.js';
 import man from '../page/data/said/manifest.json' with { type: 'json' };
 import { roots, order, books, asset, lexicon } from './api.js';
@@ -40,7 +41,8 @@ async function ofWord(env, w) {
     const k = await articleOf(a, async f => (await asset(env, f)).json()).catch(() => null), f = k && says(a.lex); if (!k || !roots.has(k)) return { of: w, self, a, rows: [], words: [], listed: false };
     const here = (await meanings(env, k)).map(r => [r, f(dediac(r[1]).replace(/[⟦⟧]/g, ''))]).filter(x => x[1] >= 0).sort((x, y) => x[1] - y[1]).map(x => x[0]); return { of: w, self, a, rows: here, words: [], listed: true };
   }
-  const keys = keysOf(a).filter(k => roots.has(k)), [lists, words] = await Promise.all([Promise.all(keys.map(k => meanings(env, k))), family(env, key)]), all = lists.flat(), me = plain(a.lex), mine = all.filter(r => plain(r[0]) === me), near = all.filter(r => !mine.includes(r) && plain(r[1]).split(/[^\u0621-\u064a]+/).some(x => plain(x) === me));
+  const keys = keysOf(a).filter(k => roots.has(k)), [lists, words] = await Promise.all([Promise.all(keys.map(k => meanings(env, k))), family(env, key)]), all = lists.flat(), me = plain(a.lex), said = t => Math.max(matches(a.lex, t), which(a.diac || a.lex, t)), at = r => plain(r[0]) === me ? said(r[0].trim().split(' ')[0]) : 0;      // the harakat inside a word make it another word: رَبّ is not رُبّ
+  const mine = [2, 1].flatMap(n => all.filter(r => at(r) === n)), near = all.filter(r => !mine.includes(r) && plain(r[0]) !== me && r[1].split(/[^\u0621-\u0652\u0670\u0671]+/).some(x => plain(x) === me && said(x)));
   return { of: w, self, key, both: keys.length > 1 ? keys.map(k => wsp(slug(k))).join('، ') : '', a, rows: [...mine, ...near, ...(mine.length + near.length ? [] : all)], words, listed: words.some(x => dediac(x) === lex) };
 }
 function fill(html, w, x) {

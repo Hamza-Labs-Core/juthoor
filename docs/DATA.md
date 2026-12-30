@@ -64,6 +64,7 @@ A word is stored once, and the link between a word and a root is a row of its ow
 
 A second root needs the books' own words. That an entry of ours holds the word is not enough, because our lists had 5,000 words under two roots by mistake.
 
+- `texts/rootless.json`: the particles, which have no root and hang on no tree, and the words that look like them and that the books explain by a root, such as لبيك on ل ب ب.
 - `texts/two-roots.json`: the words that the books give two roots or more, with the places where they say so. It holds places and names and none of the books' words.
   - A word's own letters go first: مؤتخذ has a hamza, so it is of أ خ ذ alone, though its verb اتخذ has two roots. A word gets no root from its family.
   - `apart` names the words that are only spelled the same: ملك the angel has two roots, and ملك he owned is another word. `drop` names roots whose entries only have these letters by chance.
@@ -114,3 +115,7 @@ Numbers are Shamela's own book numbers. Editions are as Shamela lists them, and 
 | تاج العروس | `taj` | مرتضى الزبيدي (d. 1205 AH) | 7030 | جماعة من المختصين، وزارة الإرشاد والأنباء والمجلس الوطني للثقافة والفنون والآداب، الكويت |
 
 جمهرة اللغة is left out: it groups every order of the same letters under one heading, so it needs its own splitter.
+
+## Which word a passage is about
+
+The letters of a word are not enough to know it: رَبّ and رُبّ are two words. `page/lib/which.js` holds the one rule that the page, its meanings, its examples and the pages that the Worker writes all use. The harakat inside a word and its shadda decide, and the harakah of its ending does not. A verb and a noun that are spelled the same stand apart. Where a book prints no harakat, the passage itself may say which word it means ("بالضم", or the word with its harakat further on); where it doesn't, the page shows the passage under a line that says so. `build/first.mjs` marks which of the two a spelling opens with, by the books that explain each and the places of each in the Quran.

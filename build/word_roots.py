@@ -20,6 +20,18 @@ def shard(c):
 LET = re.compile('[\u0621-\u063a\u0641-\u064a]'); bits = lambda n: bin(n).count('1')
 index = J(TEXT + '/index.json'); books = [b['id'] for b in index['books']]; shown = {i for i, b in enumerate(index['books']) if b.get('n')}; file_of = {r[0]: r[1] for r in index['r']}
 count_ = collections.Counter(); fam = {k: v for f in sorted(glob.glob(FAM + '/f-*.json')) for k, v in J(f).items()}
+# particles, which have no root and hang on no tree; and the words like لبيك that never change and that the books explain by a root
+LESS = J(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'texts', 'rootless.json')); off_ = collections.defaultdict(set); fixed = {said(w): r for w, r in LESS['rooted']}
+two_ways = lambda w: {said(w), said(re.sub('\u0651([\u064b-\u0650])', '\\1\u0651', w)), said(re.sub('([\u064b-\u0650])\u0651', '\u0651\\1', w))}
+for w, r in LESS['tools']: off_[r] |= two_ways(w)
+for r, ws in off_.items():
+    if r in fam: n_ = len(fam[r]); fam[r] = [w for w in fam[r] if w[1] == 'v' or w[3] or said(w[0]) not in ws]; count_['particles taken off a tree'] += n_ - len(fam[r])
+def telling(w, r):                               # the books that have this very word among the words of this root
+    f = file_of[r]; x = re.compile('(?<![\u0621-\u064a])[وف]?' + letters(w) + '(?![\u0621-\u064a])'); return sum(1 << b for b in {books.index(e[1]) if isinstance(e[1], str) else e[1] for e in J(f'{TEXT}/e-{f:03d}.json') if e[0] == r and x.search(letters(' '.join(e[6])))})
+for w, r in LESS['rooted']:
+    old = next((x for x in fam.get(r, []) if said(x[0]) == said(w)), None); row = old or [w, 'n', '', '', 0, 3, 0]
+    if not old: fam.setdefault(r, []).append(row); count_['words like لبيك that got their root'] += 1
+    row[5] = 3; row[6] |= telling(w, r)
 lists = collections.defaultdict(lambda: collections.defaultdict(list))       # word -> root -> its rows
 for r, rows in fam.items():
     for w in rows: lists[said(w[0])][r].append(w)
@@ -127,6 +139,7 @@ for i, (k, nth, same, rs, frm, by, claims) in enumerate(words):
         l = sorted({(b, n) for b, v, p, n, j, f, t, ex in places[k, er] if ex >= 2})
         if l: more.setdefault('from', {})[er] = l
     if part.get((k, nth)): more['pos'] = part[k, nth]
+    if fixed.get(k) == rs[0]: more['whole'] = 1                                          # whoever writes these letters means this word: سعديك, and not سَعْدِيّ with a pronoun
     c1 = letters(name); off = claims and trees != 'all' and c1 not in trees
     if off: more.pop('two', None)
     row = [name, rs[0] if off else ' '.join(rs), f'{all_:x}', *([more] if more else [])]; found[shard(c1)][c1].append((nth, -(max(w[4] or 0 for w in mine) * 20 + bits(all_)), row))
