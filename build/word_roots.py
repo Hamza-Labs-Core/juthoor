@@ -40,7 +40,7 @@ for l in open(SETTLED, encoding='utf-8'):
     if l[0] == '#': continue
     k, v = l.rstrip('\n').split('\t'); even = v.startswith('? '); v = v[2:] if even else v
     settled[k] = ([] if v == '-' else [(p.split('<')[0], p.split('<')[1].split(',') if '<' in p else []) for p in v.split(' | ')], even)
-two = J(TWO)['words']; trees = J(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'site.json')).get('two_trees', 'all')
+TWO_ = J(TWO); two, apart, drop = TWO_['words'], TWO_['apart'], TWO_['drop']; trees = J(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'site.json')).get('two_trees', 'all')
 if os.environ.get('TWO_TREES') == 'all': trees = 'all'                          # to try the page before the switch   # two_trees: "all", or the words that may show a tree for each root
 count = collections.Counter()
 odd = [w for w in two if w not in lists]                                      # a word of ours that the lists no longer have: a sign that the data moved
@@ -58,8 +58,8 @@ def quote(root, b, n, j, f, t):                                               # 
     p = entry(root, b, n)[6][j]; at = [m.start() for m in LET.finditer(p)]; q = p[at[f]:at[t - 1] + 1]; return re.sub('⟦\\d+:\\d+⟧ ?', '', q + re.match('[\u064b-\u0652\u0670]*', p[at[t - 1] + 1:])[0])
 def best(rows):                                                               # the plainest spelling: today's list first, and اتخذ before ائتخذ
     return min(rows, key=lambda w: (bool(re.match('^[اٱ][\u064b-\u0652]*(?:[ئءوي]\u0652?ت|ت\u0652ت)', w[0])), -(w[4] or 0), not w[3], -bits(w[6] if len(w) > 6 else 0)))
-# what is made from a verb of two roots goes with it: متخذ with اتخذ, مفيد and إفادة with أفاد
-FORMS = {'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'}; made = {}; H = '[\u0621-\u064a]'; a, i, u, d = '\u064e', '\u0650', '\u064f', '\u0651'
+# a second root needs what a book says of the word itself: مؤتخذ is of أ خ ذ alone, though its verb اتخذ has two
+FORMS = {'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'}; H = '[\u0621-\u064a]'; a, i, u, d = '\u064e', '\u0650', '\u064f', '\u0651'
 SHAPE = {k: re.compile('^(?:' + v.replace('.', H) + ')$') for k, v in {                                      # their nouns, for a list that does not say of which form they are. As said() writes them
     'II': f'ت{a}..ي.|ت{a}..{i}.ة|م{u}.{a}.[{a}{i}]{d}.', 'III': f'م{u}.ا.{a}.{a}ة|م{u}.ا.[{a}{i}].', 'IV': f'إ{i}..ا.|إ{i}.ا.{a}ة|م{u}.ي.|م{u}..[{a}{i}].', 'V': f'ت{a}.{a}.{u}{d}.|م{u}ت{a}.{a}.[{a}{i}]{d}.', 'VI': f'ت{a}.ا.{u}.|م{u}ت{a}.ا.[{a}{i}].',
     'VIII': f'ا.ت{i}.ا.|ات{i}{d}.ا.|م{u}.ت{a}.[{a}{i}].|م{u}ت{a}{d}.[{a}{i}].', 'X': f'است{i}..ا.|است{i}.ا.{a}ة|م{u}ست{a}..[{a}{i}].|م{u}ست{a}.ي.'}.items()}
@@ -72,17 +72,22 @@ for (_, F), ks in kin.items():
     if len(ks) < 2: continue
     pool = {r: list(dict.fromkeys(tuple(c) for k in ks for q, l in two[k] if q == r for c in l)) for r, _ in two[ks[0]]}
     for k in ks: two[k] = [[r, pool[r]] for r, _ in two[k]]
-for k, rs in two.items():
-    F = {form(w) for r in lists.get(k, {}) for w in lists[k][r] if w[1] == 'v'} - {''}
-    if not F or any(w[1] != 'v' for l in lists[k].values() for w in l): continue                                # أول is a word and a verb, and تأويل is of the verb alone
-    for r, _ in rs:
-        F_ = {f for f in F if not any(w[1] == 'v' and form(w) == f and said(w[0]) != k for w in fam.get(r, []))}      # استلأم is not the verb of استسلام
-        for w in fam.get(r, []):
-            if w[1] != 'v' and form(w) in F_ and said(w[0]) not in two and len(settled.get(said(w[0]), ([], 0))[0]) < 2: made[said(w[0])] = rs
+part = {}                                                                     # which of the words that are spelled the same is the verb
 words = []                                                                    # (said, nth, how many share the spelling, roots, from, rows of each root, claims)
 for k, by in lists.items():
-    if k in two: rs = two[k]; words.append((k, 0, 1, [r for r, _ in rs], [r for r in by if r not in {x for x, _ in rs}], by, rs)); count['two roots by the books'] += 1; continue
-    if k in made: rs = made[k]; words.append((k, 0, 1, [r for r, _ in rs], [r for r in by if r not in {x for x, _ in rs}], by, rs)); count['made from a verb of two roots'] += 1; continue
+    if k in two:
+        rs = two[k]; by = {r: l for r, l in by.items() if r not in drop.get(k, ())}; other = []
+        for spec in apart.get(k, ()):                                         # خال the uncle has two roots by the books, and خال he thought is another word
+            its = {}
+            for x in spec.split('<'):
+                r, _, pos = x.partition(':'); take = [w for w in by.get(r, []) if not pos or (w[1] == 'v') == (pos == 'v')]
+                if take: its[r] = take; by[r] = [w for w in by[r] if w not in take]
+                if not by.get(r): by.pop(r, None)
+            if its: other.append((its, spec.partition(':')[2][:1]))
+        n = 1 + len(other); words.append((k, 0, n, [r for r, _ in rs], [r for r in by if r not in {x for x, _ in rs}], by, rs)); count['two roots by the books'] += 1
+        for m, (its, pos) in enumerate(other): l = list(its); words.append((k, m + 1, n, l[:1], l[1:], its, None)); part[k, m + 1] = pos; count['another word spelled as one of two roots'] += 1
+        if any(pos for _, pos in other): part[k, 0] = 'n'
+        continue
     if len(by) == 1: words.append((k, 0, 1, list(by), [], by, None)); count['one root'] += 1; continue
     groups, even = settled.get(k, (None, False)); have = groups is not None and {r for g, f in groups for r in [g, *f]} <= set(by) | {g for g, _ in groups}
     if not have:                                                              # not read yet: the root under which most books explain it
@@ -121,6 +126,7 @@ for i, (k, nth, same, rs, frm, by, claims) in enumerate(words):
     for er in frm:
         l = sorted({(b, n) for b, v, p, n, j, f, t, ex in places[k, er] if ex >= 2})
         if l: more.setdefault('from', {})[er] = l
+    if part.get((k, nth)): more['pos'] = part[k, nth]
     c1 = letters(name); off = claims and trees != 'all' and c1 not in trees
     if off: more.pop('two', None)
     row = [name, rs[0] if off else ' '.join(rs), f'{all_:x}', *([more] if more else [])]; found[shard(c1)][c1].append((nth, -(max(w[4] or 0 for w in mine) * 20 + bits(all_)), row))
@@ -136,11 +142,13 @@ for i, (k, nth, same, rs, frm, by, claims) in enumerate(words):
             for x in g: w[6] |= x[6] if len(x) > 6 else 0
             if claims:
                 for z in more.get('two', {}).get(r, []): w[6] |= 1 << z[0]
-            if same > 1 or not MARKED.search(name): w = w[:7] + [w[7] if len(w) > 7 else '', nth if MARKED.search(name) else (name, row)]      # 99 and up: a word without its vowels is asked for by its own letters
+            if same > 1 or not MARKED.search(name): w = w[:7] + [w[7] if len(w) > 7 else '', (name, row)]      # 99 and up: a word without its vowels is asked for by its own letters
             family[r].append(w)
 for rows in family.values():
     for w in rows:
-        if len(w) > 8 and isinstance(w[8], tuple): name, row = w[8]; w[8] = 99 + [r is row for _, _, r in sorted(found[shard(letters(name))][letters(name)], key=lambda x: (x[0], x[1])) if r[0] == name].index(True)
+        if len(w) > 8 and isinstance(w[8], tuple):                            # its place among those that the page finds under the same spelling
+            name, row = w[8]; l = [r for _, _, r in sorted(found[shard(letters(name))][letters(name)], key=lambda x: (x[0], x[1]))]; bare = not MARKED.search(name)
+            w[8] = (99 if bare else 0) + [r is row for r in l if (r[0] == name if bare else MARKED.search(r[0]) and said(r[0]) == said(name))].index(True)
 c.executemany('insert into words values(?,?,?,?)', W)
 c.executemany('insert into word_roots values(' + ','.join('?' * 13) + ')', L); c.executescript('create index wr_word on word_roots(word); create index wr_root on word_roots(root); create index w_said on words(said);'); c.commit()
 # ---- the site's files, out of it

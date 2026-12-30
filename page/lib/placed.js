@@ -8,7 +8,9 @@ export const letters = w => w.replace(MARKS, '').replace(/[أإآٱ]/g, 'ا').re
 export const shardOf = c => { let h = 0; for (const x of c) h = (h * 31 + x.codePointAt()) >>> 0; return h % SHARDS; };
 export const fileOf = w => `data/w/${String(shardOf(letters(w))).padStart(3, '0')}.json`;
 const none = a => !a || !a.lex || a.asRoot || a.x === 'guess' || a.x === 'obj' || a.x === 'obj2', open = w => w.replace(/[\u064b-\u0650]+$/, ''), shown = k => k.replace(/ء/g, 'أ');
-const like = (w, l) => { const s = sounds(w), same = l.filter(r => sounds(r[0]) === s); return same.length ? same : l.filter(r => fits(open(w), r[0]) || fits(open(r[0]), w)); };
+// two words that are spelled the same, one of them a verb: خال the uncle, and خال he thought
+const part = (x, r) => !r[3]?.pos || (x.pos === 'verb') === (r[3].pos === 'v');
+const like = (w, l) => { const s = sounds(w), all = l.filter(r => sounds(r[0]) === s), full = all.filter(r => /[\u064b-\u0652\u0670]/.test(r[0])), same = full.length ? full : all; return same.length ? same : l.filter(r => fits(open(w), r[0]) || fits(open(r[0]), w)); };
 // A reading for a word of the list that the analysis does not have, or has under another root
 const made = ([word, , hex]) => ({ x: 'book', exact: 1, in: [...parseInt(hex, 16).toString(2)].reverse().flatMap((b, i) => b === '1' ? [i] : []), diac: word, lex: word, gloss: '', pos: '', pat: '', wazn: '', form: '', segs: [{ k: 'stem', t: word, ar: '' }], feats: { ar: [], en: [] }, alts: [], marks: true });
 // row: [word, "root root", books, more]. The reading keeps what the analysis knows of the word, and takes its roots from the list
@@ -22,16 +24,16 @@ export async function place(one, list, load, at = 0, again = null) {
   // 99 and up: a fruit that a book prints without vowels was touched. It is that word and no other with its letters
   if (at >= 99) { const r = ((await load(fileOf(one)))[letters(one)] || []).filter(r => r[0] === one)[at - 99]; if (r) { const w = one.replace(MARKS, ''), x = list.find(x => !none(x) && r[1].split(' ').includes(x.key) && x.diac.replace(MARKS, '') === w && x.lex.replace(MARKS, '') === w); return [under(x || null, r), ...list.filter(y => y !== x)]; } at = 0; }
   const rows = async w => (await load(fileOf(w)))[letters(w)] || [], a = list[0], marked = /[\u064b-\u0652\u0670]/.test(one); if (a?.asRoot && !marked) return list; let hit = marked ? like(one, await rows(one)) : [];
-  const own = hit.length > 0; if (!own && !none(a) && a.x !== 'book') { const l = like(a.lex, await rows(a.lex)); hit = l.filter(r => r[1].split(' ').includes(a.key)); if (!hit.length) hit = l.slice(0, 1); }
+  const own = hit.length > 0; if (!own && !none(a) && a.x !== 'book') { const l = like(a.lex, await rows(a.lex)); const its = l.filter(r => part(a, r)); hit = its.filter(r => r[1].split(' ').includes(a.key)); if (!hit.length && its.some(r => r[3]?.pos)) hit = its.filter(r => r[3]?.pos); if (!hit.length) hit = l.filter(r => r[1].split(' ').includes(a.key)); if (!hit.length) hit = l.slice(0, 1); }
   else if (!own && a?.x !== 'book') hit = (await rows(one)).slice(0, 1);                                         // no word of the analysis, and yet it is on a tree: اجرنباء
   if (hit.length) {
     const s = sounds(hit[0][0]), same = own || none(a) ? hit.filter(r => sounds(r[0]) === s) : hit.slice(0, 1), fresh = own && again && hit[0][0] !== one && !list.some(x => !none(x) && sounds(x.lex) === s && sounds(x.diac) === s) ? await again(hit[0][0]) : null, mine = x => !none(x) && x.x !== 'book' && (own || none(a) ? sounds(x.lex) === s && sounds(x.diac) === s : x === a);
     if (fresh) list = fresh;
     // two different words that are spelled the same are two readings, in the order of the list; the same spelling under a root that the list does not give it goes
-    const l = same.map(r => { const k = r[1].split(' '); return under(list.find(x => mine(x) && k.includes(x.key)) || list.find(mine) || null, r); }), keys = new Set(same.flatMap(r => r[1].split(' '))); if (own || none(a)) l.forEach((x, i) => { x.diac = same[i][0].replace(/^ٱ/, 'ا'); if (x.segs.length > 1) x.segs = [{ k: 'stem', t: x.diac, ar: x.segs.find(q => q.k === 'stem')?.ar || '' }]; });
-    list = [...l, ...list.filter(x => !(none(x) && !x.asRoot) && !l.some(y => sounds(y.diac) === sounds(x.diac) && (sounds(x.lex || '') === s ? x.pos === y.pos || !keys.has(x.key) : y.diac === x.diac && keys.has(x.key))))];
+    const l = same.map(r => { const k = r[1].split(' '); return under(list.find(x => mine(x) && part(x, r) && k.includes(x.key)) || list.find(x => mine(x) && part(x, r)) || (r[3]?.pos ? null : list.find(x => mine(x) && k.includes(x.key)) || list.find(mine)) || null, r); }), keys = new Set(same.flatMap(r => r[1].split(' '))); if (own || none(a)) l.forEach((x, i) => { x.diac = same[i][0].replace(/^ٱ/, 'ا'); if (x.segs.length > 1) x.segs = [{ k: 'stem', t: x.diac, ar: x.segs.find(q => q.k === 'stem')?.ar || '' }]; });
+    list = [...l, ...list.filter(x => !(none(x) && !x.asRoot) && !l.some(y => sounds(y.diac) === sounds(x.diac) && (sounds(x.lex || '') === s ? x.pos === y.pos || !keys.has(x.key) || same.some(r => r[3]?.pos) : y.diac === x.diac && keys.has(x.key))))];
   }
-  if (at > 0 && at >= hit.length && list[at] && !list[at].roots && !none(list[at]) && list[at].x !== 'book') { const x = list[at], l = like(x.lex, await rows(x.lex)), r = l.find(r => r[1].split(' ').includes(x.key)) || l[0]; if (r) list = list.map((y, i) => i === at ? under(x, r) : y); }
+  if (at > 0 && at >= hit.length && list[at] && !list[at].roots && !none(list[at]) && list[at].x !== 'book') { const x = list[at], l = like(x.lex, await rows(x.lex)), r = l.find(r => part(x, r) && r[1].split(' ').includes(x.key)) || l.find(r => r[1].split(' ').includes(x.key)) || l[0]; if (r) list = list.map((y, i) => i === at ? under(x, r) : y); }
   return list;
 }
 // What a search means, from the letters to the roots: the one way in for the page, the Worker's pages, the API and the word check. M: the analysis; R: the roots; load: a file by its address

@@ -65,6 +65,8 @@ A word is stored once, and the link between a word and a root is a row of its ow
 A second root needs the books' own words. That an entry of ours holds the word is not enough, because our lists had 5,000 words under two roots by mistake.
 
 - `texts/two-roots.json`: the words that the books give two roots or more, with the places where they say so. It holds places and names and none of the books' words.
+  - A word's own letters go first: مؤتخذ has a hamza, so it is of أ خ ذ alone, though its verb اتخذ has two roots. A word gets no root from its family.
+  - `apart` names the words that are only spelled the same: ملك the angel has two roots, and ملك he owned is another word. `drop` names roots whose entries only have these letters by chance.
 - `texts/settled.tsv`: the words that our lists had under more than one root, read one by one: the root of each, or that they are two different words spelled the same.
 
 The table quotes the books, so it stays out of git like the rest of the data. A word is never looked up any other way: the trees, the page, the search, the address, the API and the word check all go through `look()` in `page/lib/placed.js`. The analysis of letters is used for a word that is in no list, and to lead an inflected form to its word. `tests/placed.mjs` touches one fruit in twelve and expects each to open under its own tree.

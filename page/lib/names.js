@@ -9,5 +9,5 @@ export function wordAt(path) {
 }
 export const titleOf = w => !w ? 'جذور: معجم عربي على الجذور' : isRoot(w) ? `معنى ${slug(w.replace(/ /g, ''))} في المعاجم العربية: الجذر ${slug(w)} وكلماته` : `معنى ${w} في المعاجم العربية | جذور`;
 // One spelling for words that are said the same: أَنْجَى and أَنْجى, نَجَا and نَجا. What is written only by habit is left out, and so is the last vowel
-export const sounds = w => w.normalize('NFC').replace(/\u064e(?=[اىةٰ])/g, '').replace(/\u064f(?=و(?![\u064b-\u0650]))/g, '').replace(/\u0650(?=ي(?![\u064b-\u0650]))/g, '').replace(/\u0652/g, '').replace(/[\u064b-\u0650]+$/, '').replace(/^[اٱ][\u064e-\u0650]/, 'ا')
+export const sounds = w => w.normalize('NFC').replace(/([\u064e-\u0650])\u0651/g, '\u0651$1').replace(/\u064e(?=[اىةٰ])/g, '').replace(/\u064f(?=و(?![\u064b-\u0650]))/g, '').replace(/\u0650(?=ي(?![\u064b-\u0650]))/g, '').replace(/\u0652/g, '').replace(/[\u064b-\u0650]+$/, '').replace(/^[اٱ][\u064e-\u0650]/, 'ا')
   .replace(/^ا(?:تت|ئت|ءت|يت|وت)(?=[\u064b-\u0650])/, 'ات\u0651').replace(/\u0651([\u064e-\u0650])/g, '$1\u0651').replace(/ى$/, 'ا');   // اتْتَخَذ and ائْتَخَذ are اتَّخَذ. The same rule stands in build/word_roots.py

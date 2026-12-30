@@ -20,6 +20,8 @@ function order(q, list) {
   // A word of the list as it stands comes before a longer reading of the same letters: لكن is the particle and not "they (f.) were for", درهم is the coin and not "turn them"
   const tool = a => /^(conj|part|prep|pron|interj|verb_pseudo|adv)/.test(a.pos), same = a => plain(a.lex || '') === plain(q), i = same(list[0]) ? (/^(بلى|إذن)$/.test(q) ? list.findIndex(a => same(a) && tool(a)) : -1) : list.findIndex(a => same(a) && (tool(a) || (!a.root && a.pos === 'noun' && list[0].pos === 'verb' && n > 3)));
   if (i > 0) return [list[i], ...list.filter((_, k) => k !== i)];
+  // and before a rare form of another word, or a word with the أ of a question: ذرية is ذُرِّيَّة and not "atomic (f.)", اكل is أَكَلَ and not "is all"
+  if (!same(list[0]) && list[0].root) { const f = list[0], ask = /^[اأ]/.test(q) && f.diac.startsWith('أَ') && plain(f.lex || '').length === n - 1 && plain(f.lex) === plain(q).slice(1), j = list.findIndex(a => a.root && same(a) && a.pos !== 'noun_prop' && (ask ? a.lp > -11 : f.lp < -10 && a.lp >= f.lp - 2)); if (j > 0) return [list[j], ...list.filter((_, k) => k !== j)]; }
   return list;
 }
 // The word that this one is made from, by the plain rules of the language and only when the root has that word: { how, from }
