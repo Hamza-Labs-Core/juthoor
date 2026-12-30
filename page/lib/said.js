@@ -2,9 +2,8 @@
 import { get } from './dictionary.js';
 import { letters } from './placed.js';
 import { modern } from './exact.js';
+import { less, find, key, cardOf, cards } from './spoken.js';
 const DIR = 'data/said/', pad = (n, w = 4) => String(n).padStart(w, '0'); let man, spoken;
-const less = (a, b) => { const x = [...a], y = [...b]; for (let i = 0; i < x.length && i < y.length; i++) if (x[i] !== y[i]) return x[i].codePointAt() - y[i].codePointAt(); return x.length - y.length; };
-const find = (firsts, k, cmp) => { let a = 0, b = firsts.length - 1; while (a < b) { const m = (a + b + 1) >> 1; if (cmp(firsts[m], k) <= 0) a = m; else b = m - 1; } return a; };
 const one = kind => async k => { man ??= await get(DIR + 'manifest.json'); return (await get(`${DIR}${kind}-${pad(find(man[kind], k, (a, b) => a < b ? -1 : a > b ? 1 : 0))}.json`))[k]; };
 const M = one('m'), Xs = one('x');
 // A word may stand on two roots, and the books may explain it in the entries of yet another: then what is said of them is read as one list. what: { word, keys: its roots, from: the other roots, of which only the word's own passages count }.
@@ -39,12 +38,9 @@ export async function exact(k, word, diac, fits, most = 3) {
   const l = best < 1 ? [] : await pick(out.filter(x => x.sure === best), most); if (!l.some(x => x.t.length < 330)) l.push(...await pick(out.filter(x => x.sure === .5), 2)); return l;
 }
 export const spokenInfo = async () => spoken ??= await get(DIR + 'ammiya.json');
-const card = async (d, k) => { const m = await spokenInfo(); return less(k, m[d][0]) < 0 ? undefined : (await get(`${DIR}a${d}-${pad(find(m[d], k, less), 3)}.json`))[k]; };
+const card = async (d, k) => cardOf(await spokenInfo(), d, k, get);
 export const spokenRoot = async k => (await Promise.all((k.keys || [k]).map(k => card('r', k)))).flatMap(l => l || []);
-const MAP = { أ: 'ا', إ: 'ا', آ: 'ا', ٱ: 'ا', ى: 'ي', ة: 'ه', ؤ: 'و', ئ: 'ي', ء: '', گ: 'ك', ڭ: 'ك', ݣ: 'ك', ڴ: 'ك', ک: 'ك', ڨ: 'ق', ڤ: 'ف', چ: 'ج', ژ: 'ج', پ: 'ب', ی: 'ي', ە: 'ه', ہ: 'ه' };
-export const key = s => [...s.replace(/[\u0610-\u061a\u064b-\u065f\u0670\u06d6-\u06ed\u0640\u200b-\u200f\u2066-\u2069\ufeff]/g, '')].map(c => c in MAP ? MAP[c] : c).join('').replace(/[^ا-ي ]/g, '').replace(/(.)\1\1+/g, '$1').replace(/ +/g, ' ').trim();   // the same as in juthoor-ammiya
-// A word in any spoken spelling: its cards, and the root they stand under when there is one
-export async function spokenWord(w) { const k = key(w), out = []; if (k.length < 2) return out; for (const [at, n] of await card('i', k) || []) { const l = at[0] === '~' ? await card('w', at.slice(1)) : await card('r', at); if (l?.[n]) out.push({ ...l[n], under: at[0] === '~' ? '' : at }); } return out; }
+export { key }; export const spokenWord = async w => cards(await spokenInfo(), w, get);
 
 // How each country says a formal word, and the other word it uses for it. From sources and speakers, never by rule.
 export const formal = async w => { const k = key(w); return k ? await card('f', k) || [] : []; };

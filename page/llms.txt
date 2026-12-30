@@ -33,6 +33,8 @@ The reading you get carries `standing`: whether a word is correct, weak, borrowe
 
 A borrowed or spoken word also carries `fusha`: `words`, each with the sources that give it (كمبيوتر gives حَاسُوب). There may be several, in no order of merit. An empty list with a `note` means that no source here names one: say so, and do not fill it in. `of_the_spoken_word` means that the reading itself is a word of the books, and the fusha word belongs to the spoken word with the same letters. The list was matched by machine and about 2 or 3 in 100 are wrong. It is under CC BY-SA 4.0, so name its sources.
 
+A word that people say today carries `as_a_spoken_word`, whatever its letters are in the books: `english` and `arabic` meanings, the places where it is `said_in`, and the lists that say so in `by`, each with its own licence. عشان opens on the dual of عُشّ, and in spoken Arabic it means because. The word check gives the same as `spoken_meaning`. `short_for` names the full word of a spelling that leaves a letter out: بن is ابن between two names. With `perhaps_meant` and more than one reading, the first is the word that was most likely meant (لذيذ for لذيد), and the others are what the letters themselves can be.
+
 /api/check looks at words, not sentences: a real word in the wrong place passes, and a word that is not found is not proven wrong. Spoken words in its answers come from open lists with their own licences, some non-commercial: https://juthoor.hamzalabs.dev/data/said/ammiya-licences.txt
 
 ## Limits

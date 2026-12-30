@@ -132,7 +132,7 @@ export async function look(M, R, q, load, at = 0, inside = false) {
   for (const a of raw) if (a.asRoot && !l.some(c => c.how === 'word' && c.row && (c.y.roots || []).includes(a.key))) l.push({ y: a, how: 'root', q: 0, fit: 1, i: l.length });
   l = sorted(one, l);
   // Without harakat, the reading that people mean comes first: يَجِبُ and not يُجِبْ (build/usual.mjs). The others keep their order
-  const usual = !marked && at < 99 && (await load(fileOf(one)))['+']?.[bare(nfc(one))]; if (usual) { const form = usual.replace('*', ''), its = l.map((c, i) => i).filter(i => { const y = l[i].y; return y.diac && !y.asRoot && kindOf(y) === (form === usual ? 'n' : 'v') && sounds(y.diac) === sounds(form) && bare(nfc(y.diac)) === bare(form); }), i = its.find(i => l[i].a) ?? its[0] ?? 0; if (i > 0) l.unshift(...l.splice(i, 1)); }
+  const usual = !marked && at < 99 && (await load(fileOf(one)))['+']?.[bare(nfc(one))]; if (usual) { const form = usual.replace('*', ''), its = l.map((c, i) => i).filter(i => { const y = l[i].y; return y.diac && !y.asRoot && kindOf(y) === (form === usual ? 'n' : 'v') && sounds(y.diac) === sounds(form) && bare(nfc(y.diac)) === bare(form); }), i = its.find(i => l[i].a) ?? its[0] ?? 0; if (i > 0 && !/^[=~]/.test(usual)) l.unshift(...l.splice(i, 1)); }
   if (twin) { const i = l.findIndex(c => c.fit > 1 && kindOf(c.y) === twin); if (i > 0) l.unshift(...l.splice(i, 1)); }
   if (at >= 99) { const r = ((await load(fileOf(one)))[letters(one)] || []).filter(r => (HARAKA.test(one) ? sounds(r[0]) === sounds(one) : r[0] === one))[at - 99], i = l.findIndex(c => c.row === r && c.how === 'word'); if (r && i > 0) l.unshift(...l.splice(i, 1)); }
   if (marked && l[0]?.fit) l = l.filter((c, i) => !i || c.fit || !c.row || c.row !== l[0].row);      // another form of the same word, with other harakat, is not what was asked
@@ -144,6 +144,8 @@ export async function look(M, R, q, load, at = 0, inside = false) {
   // the analysis still gives a word that no list has the root that is none (زلزلت: ز ل ز ل): it stands under the root that the entries went to (build/roots.py)
   list = list.map(y => !y.roots && y.key && !R.has(y.key) && old[y.key] && R.has(old[y.key]) ? { ...y, key: old[y.key], root: shown(old[y.key]), wazn: waznOf(y.lex, old[y.key], y.pos === 'verb'), pat: '', moved: 1 } : y);
   list = list.map(y => (y.x === 'deriv' && !y.wazn && y.key ? { ...y, wazn: waznOf(y.lex, y.key) } : y));
+  // = the same word written shorter (بن is ابن), ~ a slip for a word that is hundreds of times as common (لذيد for لذيذ). That word comes first, and what the letters can also be comes after it
+  if (usual && /^[=~]/.test(usual) && !inside) { const y = (await look(M, R, usual.slice(1), load, 0, true)).list[0]; if (y && !none(y) && !y.asRoot) list.unshift({ ...y, full: usual.slice(1), ...(usual[0] === '~' && { slip: 1 }) }); }
   const sure = !marked || (!!l[0] && l[0].how !== 'root' && l[0].fit > 0), top = list[0], more = at < 99 && (!top || /^(guess|obj2?)$/.test(top.x) || (!sure && !top.asRoot)) ? await byRule(one, load) : [];
   // A written form that the analysis cannot take apart (وكواسجهم), with the word that it is of; two words run together; or a likely slip (texts/all-words/spellings.tsv.xz: data/f/NNN.json)
   if (!more.length && !inside && at < 99 && (!top || /^(guess|obj2?)$/.test(top.x))) { const [kind, ...ws] = (await load(spelledFile(one)).catch(() => ({})))[bare(nfc(one)).replace(/ٱ/g, 'ا')] || [];

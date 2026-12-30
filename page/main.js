@@ -1,7 +1,7 @@
 import { pen } from './pen.js';
 import { open, ready, known, analyze, itself, search, fill, get, draw, el, FORM, ar, cite, wsp, bare, lettersOf } from './lib/dictionary.js';
 import { partsOf } from './lib/parts.js';
-import * as Said from './lib/said.js';
+import * as Said from './lib/said.js'; import { sense } from './lib/spoken.js';
 import { nameOf, isTool } from './lib/small.js';
 import { seeded, strand, laterals, mix, stops, luma, fit, lerp, clamp } from './lib/roots.js';
 import { land, grow, lay, plain, grown, growing, forget, clear, hurry, earth, stretch, LOOK } from './scene.js';
@@ -274,14 +274,16 @@ async function sections() {
 /* is it a word, and how is it said */
 const TOWN = { PS: 'فلسطين', SY: 'سوريا', LEV: 'بلاد الشام', EG: 'مصر', AE: 'الإمارات', GULF: 'الخليج', SA: 'السعودية', IQ: 'العراق', YE: 'اليمن', OM: 'عمان', BH: 'البحرين', TN: 'تونس', MA: 'المغرب', LY: 'ليبيا', DZ: 'الجزائر', SD: 'السودان', TD: 'تشاد', BEDAWI: 'البادية' };
 function verdict(c) {
-  if (!c) return ''; if (c.vowels === 'differ') return 'هذا الضبط لا يوافق قراءة أعرفها'; if (c.verdict === 'spelling' || (c.grade === 'spoken' && c.write && model.a && !model.guess)) return 'إملاؤها الكامل: '; if (c.verdict === 'mistake') return 'لم أجدها، ولعلها خطأ في الكتابة'; if (c.verdict === 'unknown') return 'لم أجدها'; if (c.verdict !== 'word') return '';
+  if (!c) return ''; if (c.vowels === 'differ') return 'هذا الضبط لا يوافق قراءة أعرفها'; if (c.full) return 'حذفت ألفها: '; if (c.slip) return 'لعلك تريد: '; if (c.verdict === 'spelling' || (c.grade === 'spoken' && c.write && model.a && !model.guess)) return 'إملاؤها الكامل: '; if (c.verdict === 'mistake') return 'لم أجدها، ولعلها خطأ في الكتابة'; if (c.verdict === 'unknown') return 'لم أجدها'; if (c.verdict !== 'word') return '';
   if (c.quran) return 'من كلمات القرآن'; if (c.grade === 'spoken') return 'عامية، ' + c.spoken.places.slice(0, 3).map(p => TOWN[p] || p).join('، '); return { books: c.books?.books === 14 ? 'في المعاجم كلها' : `في ${ar(c.books?.books || 0)} من ١٤ معجما`, name: 'اسم علم', borrowed: 'كلمة حديثة أو معربة', form: 'صيغة معروفة' }[c.grade] || '';
 }
 const plain_ = w => bare(w).replace(/[أإآٱ]/g, 'ا').replace(/ى$/, 'ا').replace(/ة$/, 'ه');
 async function heard() {
-  const me = model, h = $('heard'), c = me.check, v = (me.a?.x === 'book' || me.a?.out) && c?.verdict !== 'spelling' ? '' : verdict(c); h.replaceChildren(); if (v && (me.a || c.verdict === 'word' || home)) { const s = el('span', c.verdict === 'word' && !v.endsWith(': ') ? 'ok' : 'ask', v); if (v.endsWith(': ')) s.append(btn(c.write[0], '', () => visit(c.write[0]))); h.append(s); } if (home) return;
+  const me = model, h = $('heard'), c = me.check, v = (me.a?.x === 'book' || me.a?.out) && c?.verdict !== 'spelling' ? '' : verdict(c); h.replaceChildren(); if (v && (me.a || c.verdict === 'word' || home)) { const s = el('span', c.verdict === 'word' && !v.endsWith(': ') ? 'ok' : 'ask', v); if (v.endsWith(': ')) s.append(btn(c.full || c.write[0], '', () => visit(c.full || c.write[0]))); h.append(s); } if (home) return;
   // ليش and كويس are spoken words, though their letters can also be read as a form of a word of the books
-  const talk = c?.spoken && !c.quran && c.grade !== 'spoken' && me.a && !me.a.asRoot && !me.small && (plain_(me.a.listed || me.a.lex) !== plain_(me.one) || ((me.a.in || []).length < 3 && !(me.a.lp > -11) && !me.a.more?.l)); if (talk) h.append(btn('وهي في العامية أيضا', 'st people', () => same({ tab: 'ammiya', spot: '' }))); if (talk && !me.fusha) me.talking = Stand.fusha(me.one, me.a, get, true).then(F => { me.fusha = F; if (me === model) fushaLine(); });
+  const talk = c?.spoken && !c.quran && c.grade !== 'spoken' && me.a && !me.a.asRoot && !me.small && (plain_(me.a.listed || me.a.lex) !== plain_(me.one) || ((me.a.in || []).length < 3 && !(me.a.lp > -11) && !me.a.more?.l)); const also = btn('وهي في العامية أيضا', 'st people', () => same({ tab: 'ammiya', spot: '' })); if (talk) h.append(also);
+  // what it means there, in a word. A small word that people say everywhere, like زي and بس, is named also where the books have the letters as another word
+  if (talk || (c?.spoken && !c.quran && me.a && !me.a.asRoot && !me.small && !/^(conj|adv|prep|part|pron|interj)/.test(me.a.pos || ''))) Said.spokenWord(me.one).then(l => { const s = sense(l, me.one), t = s.ar[0]?.t.replace(/[.؟!]+$/, '') || (EN() && s.en[0]?.t); if (me !== model || !t || plain_(t) === plain_(me.one) || !(talk || (s.tool && s.en[0]?.by.length > 2))) return; also.textContent = `وفي العامية بمعنى «${t}»`; if (!talk) h.append(also); }).catch(() => {}); if (talk && !me.fusha) me.talking = Stand.fusha(me.one, me.a, get, true).then(F => { me.fusha = F; if (me === model) fushaLine(); });
   if (me.stand && me.a && !me.guess && !me.a.asRoot && c?.verdict !== 'spelling' && !(talk && me.stand.is === 'ok')) { const S = me.stand, deep = S.says.length || S.src.length || S.made, b = deep ? btn(S.short, 'st ' + S.is, toJudged) : el('span', 'st ' + S.is, S.short); b.title = 'منزلة الكلمة في المصادر'; h.append(b); }
   if (me.a && !me.guess && !me.a.asRoot && me.a.marks !== false) try { const s = await Word.said(me.a.diac); if (me !== model) return; h.prepend(Tabs.sounds(me.a.diac, s)); if (EN()) { const l = el('span', 'ipa', s.latin); l.dir = 'ltr'; l.lang = 'ar-Latn'; h.append(l); } } catch {}
   if (!c || !me.loose) return; const al = $('alts'), put = (t, l) => { al.replaceChildren(el('small', '', t), ...l.map(w => btn(w, '', () => visit(w)))); al.hidden = false; };
