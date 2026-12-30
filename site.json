@@ -6,7 +6,7 @@
   "notes": {"show": true, "hidden_books": []},
   "voice": {"on": true, "maker": "hamsa", "model": "jobs", "voice": "Idrees", "version": 1, "month_sounds": 500, "total_sounds": 970, "ahead_sounds": 0, "megabytes": 900, "say": {}, "leave": [],
     "lands": {"on": false, "model": "jobs", "version": 1, "total_sounds": 100, "voices": {"egy": "Samir", "pls": "Amjad", "jor": "Jasem", "syr": "Dalal", "leb": "Majd", "irq": "Lyali", "ksa": "Fahd", "uae": "Salma", "bah": "Mazen", "qat": "Faisal", "kuw": "Hatem", "oma": "Jaber"}, "say": {}, "leave": {}}},
-  "recitation": {"on": false, "source": "quran.com", "reciter": "minshawi", "version": 1},
+  "recitation": {"on": true, "source": "quran.com", "reciter": "minshawi", "version": 1},
   "text": {"about": "texts/shamela.json"},
   "data": {"release": "data-1", "file": "juthoor-data-1.tar.xz", "sha256": "9109a200fb8126aa7d2d8fa7ca8d541dabefeaa7c331057768a24cf6945d7839"}
 }

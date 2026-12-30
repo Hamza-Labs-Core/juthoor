@@ -106,6 +106,16 @@ jobs:
           [ "$(node -p "JSON.parse(require('fs').readFileSync('site.json','utf8')).open === true")" = true ] || missing="$missing open(site.json)"
           if [ -n "$missing" ]; then echo "::notice::Not published. Still missing:$missing. See docs/PUBLISHING.md."; else echo "yes=1" >> "$GITHUB_OUTPUT"; fi
 
+      # The recitation goes on only with keys that work: it asks for five verses, and says yes or no without printing a key (docs/RECITATION.md). On a no, nothing is published and the site stays as it was
+      - name: Do the recitation's keys work?
+        if: steps.ready.outputs.yes
+        env:
+          QURAN_CLIENT_ID: ${{ secrets.QURAN_CLIENT_ID }}
+          QURAN_CLIENT_SECRET: ${{ secrets.QURAN_CLIENT_SECRET }}
+        run: |
+          [ "$(node -p "const r = JSON.parse(require('fs').readFileSync('site.json','utf8')).recitation; !!r?.on && r.source === 'quran.com'")" = true ] || { echo "The recitation is off."; exit 0; }
+          node build/recitation_key.mjs
+
       # The database of readers' reports. It prints how many there are, never what they say. If it can't be made, the site is published without it and the reports wait in the store (docs/REPORTS.md)
       - name: Make the database for the reports
         if: steps.ready.outputs.yes
