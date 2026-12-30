@@ -25,8 +25,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: build/get_data.sh
       - run: build/site.sh
-      - name: The page before the last change
-        run: mkdir -p /tmp/before && git archive 6a256e6 page | tar -x -C /tmp/before && rm -rf /tmp/before/page/data && ln -s "$PWD/page/data" /tmp/before/page/data
       - run: node build/pictures.mjs
-        env:
-          BEFORE: /tmp/before/page
