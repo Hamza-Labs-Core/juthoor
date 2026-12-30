@@ -15,7 +15,7 @@ ws.onmessage = e => {
 };
 const send = (method, params = {}) => new Promise(f => { const id = ++n; got.set(id, f); ws.send(JSON.stringify({ id, method, params })); }), js = async x => (await send('Runtime.evaluate', { expression: x, awaitPromise: true, returnByValue: true })).result?.value;
 const said = () => [...sent.values()].filter(x => x.kind === 'POST'), ready = async () => { for (let i = 0; i < 120 && !(await js(`document.documentElement.dataset.ready === '1'`)); i++) await wait(250); await wait(4000); };
-await send('Page.enable'); await send('Network.enable'); await send('Page.navigate', { url: `${site}/${encodeURI('كلمة/كتاب')}` }); await ready();
+await send('Page.enable'); await send('Network.enable'); await send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false }); await send('Page.navigate', { url: `${site}/${encodeURI('كلمة/كتاب')}` }); await ready();
 const tags = await js(`[...document.scripts].map(s => s.src).filter(s => /cloudflareinsights/.test(s))`); ok("Cloudflare's counter is on the page, once", tags?.length === 1, (tags || []).map(short).join());
 ok('  and it loads', [...sent.values()].some(x => /cloudflareinsights/.test(x.url) && x.status === 200)); const first = said().length;
 // the counter looks for a touch of the reader's own followed by a new address, so the word is typed and the fruit pressed as a hand would
