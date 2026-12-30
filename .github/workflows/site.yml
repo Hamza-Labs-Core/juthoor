@@ -75,6 +75,7 @@ jobs:
           node tests/address.mjs
           node tests/placed.mjs
           node tests/which.mjs
+          node tests/word_first.mjs
           node tests/fits.mjs 320
           node tests/fits.mjs 390 1.7
           node tests/fits.mjs 1440 1.7
