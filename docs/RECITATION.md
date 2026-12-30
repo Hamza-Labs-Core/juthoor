@@ -68,7 +68,7 @@ The owner does these, since they open an account and accept terms:
 1. Open dev-console.quran.foundation/projects/new, sign in or make an account, and create an app of the kind **Backend/server**, for reading content only. Keep the Client Credentials grant on, or the app gets no content. The form asks for a redirect address: leave the one it gives, it is not used. No user permissions are needed. Accept the Developer Terms.
 2. In the app, open **Credentials**, choose **Production**, and copy the Client ID and the Client Secret. The secret is shown once; if it is hidden, rotate it. The pre-live pair holds only the first two suras.
 3. Save them as the secrets **`QURAN_CLIENT_ID`** and **`QURAN_CLIENT_SECRET`**, in this repository or in the organization with access for this repository. Done on 29 December 2026, in the repository.
-4. Run the workflow "Recitation check". In a few seconds it says YES or NO, and why: it asks for five verses, four of them past the second sura, which only the Production pair can read. Tick "whole" to compare all 6,236. It never prints a key, a pass, an address or a time.
+4. Each publish tests the keys at its start and says YES, or NO and which mistake it is. While `on` is `true`, a NO stops that publish. To test them alone, run the workflow "Recitation check". In a few seconds it says YES or NO, and why: it asks for five verses, four of them past the second sura, which only the Production pair can read. Tick "whole" to compare all 6,236. It never prints a key, a pass, an address or a time.
 
 ## Not checked
 
