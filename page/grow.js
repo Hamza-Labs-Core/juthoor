@@ -53,7 +53,7 @@ function way(r, pts, step, wob) {
 }
 // The root: one body. It keeps to the size of the trunk, about five times as wide, and lies behind the letters, which have a size of their own. The great roots spring from the foot of the trunk, in front of it, then run out, dive and divide.
 // ROOM: how far the root reaches to each side, and how deep, on a wide screen and on a small one. spec.part: how much of that a tree has that is smaller than a tree alone on its page
-const ROOM = { A: { wide: [244, 268], small: [124, 196] }, B: { wide: [300, 330], small: [152, 238] } }[globalThis.ROOTS || 'A'];
+const ROOM = { wide: [300, 330], small: [152, 238] };
 export function root(spec, seed, base) {
   const r = seeded('root' + seed), { W, H, ground, cx, exit, small } = spec, q_ = spec.part || 1, [reach_, deep] = ROOM[small ? 'small' : 'wide'].map(v => v * q_), bulb = { w: Math.max(base * 1.4, Math.min(spec.bulb.w * .72, reach_ * (small ? 1.12 : 1.3) * (q_ < 1 ? .8 : 1))), h: spec.bulb.h * .6, y: spec.bulb.y * .52 }, half = Math.min(cx, W - cx, reach_) - 4, by = ground + bulb.y, k = small ? 1 : 1.4, n = 8 + Math.floor(r() * 2), great = [], fine = [], mid = (n - 1) / 2 + (exit < cx ? -.5 : .5), run = Math.round(clamp(mid, 0, n - 1)), low = Math.min(H - 10, ground + deep);
   for (let i = 0; i < n; i++) {
