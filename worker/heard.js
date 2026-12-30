@@ -40,7 +40,7 @@ export function measure(b) {
 // '' when nothing speaks against the sound; else what was wrong: 'a for i', or 'long'
 export function wrong(b, text) {
   const want = firstOf(text), m = measure(b), sure = want && m.first && m.first !== want && m.at <= .16           // a later one is the second vowel, and the first was too weak to measure
-    && !(want === 'a' && m.first === 'i' && m.f[0] >= 400) && !(want === 'i' && m.first === 'a' && /^.\u0651?\u0650[عح]/.test(text.normalize('NFC')));     // after ك and before ع a vowel leans to its neighbour
+    && !(want === 'a' && m.first === 'i' && m.f[0] >= 400) && !(want === 'a' && m.first === 'i' && /^ي/.test(text)) && !(want === 'i' && m.first === 'a' && /^.\u0651?\u0650[عح]/.test(text.normalize('NFC')));     // after ك and before ع a vowel leans to its neighbour, and ي sounds like its own i before any vowel: يَسْتَغْفِرُون was measured so in all its takes
   return sure ? `${m.first} for ${want}` : m.seconds > .6 + .3 * vowels(text) ? 'long' : '';
 }
 // Was the sound cut? Silma sometimes ends a file before the word is over: كُتِب stopped in the middle of its last vowel, and the م of الضَّيْثَم was swallowed in nine voices of ten, while the tenth held it for a tenth of a second (30 December 2026, by the ear of Juthoor's owner).
@@ -48,5 +48,7 @@ export function wrong(b, text) {
 export function cut(b, text) {
   const d = new DataView(b.buffer, b.byteOffset, b.byteLength), h = Math.round(d.getUint32(24, true) * STEP), n = Math.floor(((b.byteLength - 44) >> 1) / h), L = []; if (n < 12) return ''; for (let i = 0; i < n; i++) { let e = 0; for (let j = i * h; j < (i + 1) * h; j++) { const v = d.getInt16(44 + j * 2, true) / 32768; e += v * v; } L.push(10 * Math.log10(e / h + 1e-10)); }
   const top = Math.max(...L); if (top < -50) return ''; if (L[0] > top - 20) return 'cut at the start'; if ((L[n - 1] + L[n - 2]) / 2 > top - 22) return 'cut at the end';
+  // with a rest asked for after the word the file ends in quiet, however the word ended: there the last sound itself is still loud when it stops
+  let z = n - 1; while (z > 2 && L[z] < top - 45) z--; if ((L[z - 1] + L[z - 2]) / 2 > top - 11) return 'cut at the end';
   if (!/[من][\u064b-\u0652]*[.]?$/.test(text.normalize('NFC'))) return ''; const last = L.findLastIndex(v => v > top - 8), gone = L.findIndex((v, i) => i > last && v < top - 25); return gone > 0 && gone - last <= 6 ? 'cut at the end' : '';
 }
