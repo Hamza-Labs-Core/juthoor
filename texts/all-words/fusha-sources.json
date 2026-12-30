@@ -1,0 +1,102 @@
+{
+ "awn2": {
+  "title": "Arabic WordNet 2 (Open Multilingual Wordnet copy); English from Princeton WordNet",
+  "ar": "شبكة الكلمات العربية",
+  "kind": "fusha",
+  "licence": "CC BY-SA 3.0; WordNet licence for the English",
+  "link": "https://github.com/omwn/omw-data"
+ },
+ "darija-lexemes": {
+  "title": "Moroccan lexemes in Wikidata",
+  "ar": "ألفاظ مغربية في ويكي بيانات",
+  "kind": "fusha",
+  "licence": "CC0",
+  "link": "https://www.wikidata.org/"
+ },
+ "darijadz": {
+  "title": "DarijaDZ Algerian lexicon",
+  "ar": "قائمة الدارجة الجزائرية",
+  "kind": "fusha",
+  "licence": "MIT",
+  "link": "https://github.com/MusAutomation/darijadz-skill"
+ },
+ "enwikt-trans": {
+  "title": "English Wiktionary translation tables (through the npm package @langle/en-ar, AI-written rows left out)",
+  "ar": "جداول الترجمة في ويكاموس الإنجليزي",
+  "kind": "fusha",
+  "licence": "CC BY-SA 4.0",
+  "link": "https://www.npmjs.com/package/@langle/en-ar"
+ },
+ "gahwa": {
+  "title": "Gulf Arabic list (gahwa)",
+  "ar": "معجم «قهوة» الخليجي",
+  "kind": "fusha"
+ },
+ "iraqi-words": {
+  "title": "Iraqi Words (Ameer Wisam Abdulsattar)",
+  "ar": "قائمة كلمات عراقية",
+  "kind": "fusha",
+  "licence": "CC BY 4.0 (data); MIT (code)",
+  "link": "https://github.com/ameer20042005/iraqi_words_finetuning"
+ },
+ "iraqitext": {
+  "title": "iraqitext Iraqi to fusha word list",
+  "ar": "قائمة من العراقية إلى الفصحى",
+  "kind": "fusha",
+  "licence": "MIT; lexicon.json CC0",
+  "link": "https://github.com/Jonathan-arch-hub/iraqitext"
+ },
+ "juthoor": {
+  "title": "جذور",
+  "ar": "قاعدة صرفية طبقها هذا الموقع",
+  "kind": "fusha",
+  "licence": "our own reading: the same word, or the same verb, by the rule of صرف"
+ },
+ "lahja-gulf": {
+  "title": "Lahja Gulf to fusha lexicon, with countries",
+  "ar": "قائمة «لهجة» الخليجية",
+  "kind": "fusha",
+  "licence": "MIT",
+  "link": "https://github.com/BenjisCollector/lahja"
+ },
+ "maknuune": {
+  "title": "Maknuune, Palestinian Arabic",
+  "ar": "معجم «مكنونة» الفلسطيني",
+  "kind": "fusha",
+  "licence": "CC BY-SA 4.0",
+  "link": "https://github.com/CAMeL-Lab/maknuune_lexicon"
+ },
+ "tashih": {
+  "title": "تصحيح التصحيف وتحرير التحريف",
+  "ar": "تصحيح التصحيف",
+  "kind": "fusha"
+ },
+ "wikidata": {
+  "title": "Spoken lexemes in Wikidata",
+  "ar": "ألفاظ عامية في ويكي بيانات",
+  "kind": "fusha",
+  "licence": "CC0",
+  "link": "https://www.wikidata.org/"
+ },
+ "wikipedia-ar": {
+  "title": "Arabic Wikipedia article titles, June 2016 (from Wikidata)",
+  "ar": "عناوين ويكيبيديا العربية",
+  "kind": "fusha",
+  "licence": "CC0 1.0",
+  "link": "https://github.com/open-dict-data/wikidict-wordlist"
+ },
+ "wiktionary": {
+  "title": "Wiktionary, Arabic entries (English, French and Arabic editions)",
+  "ar": "ويكاموس",
+  "kind": "fusha",
+  "licence": "CC BY-SA 4.0",
+  "link": "https://github.com/2plus1star/qamus-data"
+ },
+ "ysmu": {
+  "title": "يسمو, computing words",
+  "ar": "قائمة «يسمو» لكلمات الحاسوب",
+  "kind": "fusha",
+  "licence": "CC0",
+  "link": "https://github.com/noureddin/ysmu"
+ }
+}

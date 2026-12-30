@@ -2,7 +2,7 @@
 // It runs the page's own lookup on the page's own files.
 import { Morph } from '../page/morph.js';
 import { MAX_LENGTH, clean, keysOf, textFile, noteFile, entriesOf, volumeOf } from '../page/lookup.js';
-import { look, opens } from '../page/lib/placed.js'; import { standing, sources } from '../page/lib/standing.js';
+import { look, opens } from '../page/lib/placed.js'; import { standing, sources, fusha, borrowed, letters } from '../page/lib/standing.js';
 import { setup } from './check.js';
 import { BadRequest } from './refuse.js';
 import core from '../page/data/morph/core.json' with { type: 'json' };
@@ -55,6 +55,13 @@ async function stands(a, env) {
   return { standing: { is: STANDS[s.is] || s.is, ...(s.says.length && { sources_say: s.says.map(x => ({ says: SAYS[x.is] || x.is, ...(x.other && { other_form: x.other }), ...(x.lang && { from_language: x.lang }), ...(x.one && { of_one_meaning_only: true }), by: Array.isArray(x.by) ? x.by.map(name) : name(x.by), ...(x.who && { who: x.who }), ...(x.v && { volume: x.v }), ...(x.p && { page: x.p }) })) }), ...(s.src.length && { found_in: s.src.map(x => name(x.split(':')[0])) }) } };
 }
 
+// The fusha word of a borrowed or spoken word, as sources that can be named give it. of_the_spoken_word: the letters are also a spoken word, and the fusha word is that one's
+const GIVES = { top: 'the fusha word', same: 'the same word, as fusha has it', also: 'the word is fusha too, and as a spoken word it means this', means: 'a spoken dictionary explains it so' };
+async function fushaOf(a, q, env) {
+  const guess = a.x === 'guess', S = guess ? null : await standing(a, json(env)), own = borrowed(a, S, guess), talk = !own && ((a.in || []).length < 3 || letters(a.listed || a.lex || '') !== letters(q)); if (!own && !talk) return {}; const F = await fusha(q, a, json(env), talk); if (!F) return {};
+  const more = await sources(json(env)), by = l => l.map(k => more[k]?.title || k); return { fusha: { ...(F.say.length ? { words: F.say.map(x => ({ word: x.t, is: GIVES[x.is], by: by(x.by) })), licence: 'CC BY-SA 4.0' } : { words: [], note: F.none === 'none' ? 'Borrowed. No source here gives a fusha word for it.' : 'No source here names its fusha word.', ...(F.uses.length && { used_as_it_is_by: by(F.uses) }) }), ...(F.talk && { of_the_spoken_word: true }) } };
+}
+
 export async function lookup(env, { q, reading: at = 0, book, chars = DEFAULT_CHARS }) {
   if (typeof q !== 'string' || !(q = clean(q))) throw new BadRequest('Give a word or a root in q, such as q=استقاموا or q=س ق ي.');
   if (q.length > MAX_LENGTH) throw new BadRequest(`q is longer than ${MAX_LENGTH} characters. Send one word at a time.`);
@@ -78,7 +85,7 @@ export async function lookup(env, { q, reading: at = 0, book, chars = DEFAULT_CH
       entries.push({ book: bookOf(bk), heading, ...(vol && { volume: vol }), page, ...(inferred && { root_inferred: true }), text, ...(all.length > chars && { truncated: true, full_length: all.length }), ...(editors?.length && { editor_notes: editors }) });
     }
   }
-  return { query: q, reading: a ? at : null, ...(hint && (hint.kind === 'two' ? { two_words: hint.words } : { perhaps_meant: hint.words })), ...(!sure && list.length && { exact: false, note: 'No list or analysis here has this word with these vowel marks. The readings are the nearest words.' }), readings: await Promise.all(list.map(async (x, i) => ({ ...reading(x), ...(i === at && !x.asRoot && x.x !== 'guess' && await stands(x, env)) }))), entries, credits };
+  return { query: q, reading: a ? at : null, ...(hint && (hint.kind === 'two' ? { two_words: hint.words } : { perhaps_meant: hint.words })), ...(!sure && list.length && { exact: false, note: 'No list or analysis here has this word with these vowel marks. The readings are the nearest words.' }), readings: await Promise.all(list.map(async (x, i) => ({ ...reading(x), ...(i === at && !x.asRoot && { ...(x.x !== 'guess' && await stands(x, env)), ...await fushaOf(x, q, env) }) }))), entries, credits };
 }
 function cut(s, n) {                                // at a space, never between a letter and its vowel mark
   if (s.length <= n) return s; const t = s.slice(0, n), sp = t.lastIndexOf(' ');

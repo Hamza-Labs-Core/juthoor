@@ -79,14 +79,22 @@ export async function meanings() {
 
 /* what the sources say of the word itself: called wrong, weak, borrowed, or the better of two. Each with its book and place; where they differ, all of them. A mistake here is easy to report */
 export async function judged(report) {
-  const S = X.model.stand, st = S?.says || []; if (!S || !(st.length || S.src.length || S.made || S.is === 'differ')) return null; const more = await Stand.sources(X.get), name = b => (typeof b === 'number' ? X.books[b].title : more[b]?.title || b), box = el('section', 'judged'); box.id = 'judged'; box.append(el('h4', '', 'ما قيل في الكلمة نفسها'));
+  await X.model.talking; const F = X.model.fusha, S = X.model.guess ? null : X.model.stand, st = S?.says || []; if (!F && (!S || !(st.length || S.src.length || S.made || S.is === 'differ'))) return null; const more = await Stand.sources(X.get), name = b => (typeof b === 'number' ? X.books[b].title : more[b]?.title || b), box = el('section', 'judged'); box.id = 'judged'; box.append(el('h4', '', 'ما قيل في الكلمة نفسها'));
   const line = s => { const q = Stand.sentence(s, name), li = el('li'), via = (s.via || '').split(' / ').filter(v => v.length > 3).join('، '); q.says.forEach((t, i) => li.append(i === 1 ? (/[\u0621-\u064a] [\u0621-\u064a]/.test(t) ? t : X.link(t)) : t)); if (q.one) li.append(el('i', '', `، ${q.one}`)); li.append('.', el('small', '', `${q.by}${via ? `، عن ${via}` : ''}`)); return li; };
+  if (F) box.append(...fusha(F, more));
   const rank = { accepted: 0, wrong: 1, spelling: 1, weak: 2, better: 3 }, l = [...st].sort((a, b) => (a.one || 0) - (b.one || 0) || (rank[a.is] ?? 4) - (rank[b.is] ?? 4)); if (l.length) box.append(some(l, line, 3, 'judged'));
-  if (X.model.a.in?.length && l.some(s => s.is === 'wrong' || s.is === 'spelling' || s.is === 'weak')) box.append(note(`وهي في ${X.model.a.in.map(b => X.books[b].title).slice(0, 4).join('، ')}${X.model.a.in.length > 4 ? ` و${ar(X.model.a.in.length - 4)} غيرها` : ''}. نقلت كلام الكتب كما هو، ولم أرجح بينها.`));
-  if (S.made) { const p = note(''); if (S.made.of) p.append(`${S.made.how} `, X.link(S.made.of), '. '); p.append(S.made.says); box.append(p); }
-  if (S.src.length) { const p = note('الكلمة من '); S.src.forEach((s, i) => { const [b, ...at] = s.split(':'), m = more[b] || {}, n = at.length ? `، ${at.length > 1 ? `ج${ar(at[0])} ` : ''}ص${ar(at.at(-1))}` : ''; p.append(i ? '، و' : '', m.link ? out(m.link, MODERN[b] || m.title) : name(b), n); }); p.append(S.is === 'modern' || S.is === 'name' ? '. لم أجدها في المعاجم القديمة، وليس معنى ذلك أنها خطأ.' : '.'); box.append(p); }
+  if (X.model.a?.in?.length && l.some(s => s.is === 'wrong' || s.is === 'spelling' || s.is === 'weak')) box.append(note(`وهي في ${X.model.a.in.map(b => X.books[b].title).slice(0, 4).join('، ')}${X.model.a.in.length > 4 ? ` و${ar(X.model.a.in.length - 4)} غيرها` : ''}. نقلت كلام الكتب كما هو، ولم أرجح بينها.`));
+  if (S?.made) { const p = note(''); if (S.made.of) p.append(`${S.made.how} `, X.link(S.made.of), '. '); p.append(S.made.says); box.append(p); }
+  if (S?.src.length) { const p = note('الكلمة من '); S.src.forEach((s, i) => { const [b, ...at] = s.split(':'), m = more[b] || {}, n = at.length ? `، ${at.length > 1 ? `ج${ar(at[0])} ` : ''}ص${ar(at.at(-1))}` : ''; p.append(i ? '، و' : '', m.link ? out(m.link, MODERN[b] || m.title) : name(b), n); }); p.append(S.is === 'modern' || S.is === 'name' ? '. لم أجدها في المعاجم القديمة، وليس معنى ذلك أنها خطأ.' : '.'); box.append(p); }
   box.append(report('أهذا الحكم في غير موضعه؟ أبلغ عنه')); return box;
 }
+// the fusha words of a borrowed or spoken word, each with the sources that give it. No order among them, and no ruling of ours
+function fusha(F, more) {
+  const src = l => { const s = el('small', '', ''); l.forEach((k, i) => { const m = more[k] || {}; s.append(i ? '، ' : '', m.link ? out(m.link, m.ar || m.title) : m.ar || m.title || k); }); return s; }, all = [];
+  for (const [lead, words] of Stand.fushaSays(F)) { if (!words.length) { const p = note(lead); if (F.uses.length) p.append(' تستعملها كما هي: ', src(F.uses), '.'); all.push(p); continue; } const u = el('ul', 'fu'); for (const x of words) { const li = el('li', '', lead); li.append(x.opens ? X.link(x.t) : el('b', '', x.t), src(x.by)); u.append(li); } all.push(u); }
+  if (F.say.length) all.push(note('جمعتها آليا من هذه المصادر، وليس ترتيبها حكما بينها. وقد تخطئ كلمتان أو ثلاث من كل مئة. '), lic()); return all;
+}
+const lic = () => { const p = note('جدول الكلمات الفصيحة مفتوح برخصة '); p.append(out('https://creativecommons.org/licenses/by-sa/4.0/deed.ar', 'CC BY-SA 4.0'), '.'); return p; };
 const MODERN = { wiktionary: 'ويكاموس', ysmu: 'قائمة «يسمو» لكلمات الحاسوب', imla: 'قائمة «إملاء» للأخطاء الشائعة', camel: 'قائمة حديثة للكلمات' };
 
 /* the examples, by kind */

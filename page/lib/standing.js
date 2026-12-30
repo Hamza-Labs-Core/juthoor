@@ -1,7 +1,8 @@
 // Where a word stands: sound, weak, borrowed, modern, called wrong, and who says so. Only what a source says, each with its name; where books differ, both. No drawing here.
-import { sounds } from './names.js';
-const bare = s => s.replace(/[\u064b-\u065f\u0670]/g, ''), letters = w => bare(w).replace(/ى$/, 'ا').replace(/[أإآٱى]/g, c => (c === 'ى' ? 'ي' : 'ا')).replace(/^ا(?:ئت|ءت|يت|وت|تت)(?=..)/, 'ات');
-const shard = c => { let h = 0; for (const x of c) h = (h * 31 + x.charCodeAt(0)) >>> 0; return 'data/st/' + String(h % 256).padStart(3, '0') + '.json'; };
+import { sounds } from './names.js'; import { which } from './which.js';
+export const letters = w => bare(w).replace(/ى$/, 'ا').replace(/[أإآٱى]/g, c => (c === 'ى' ? 'ي' : 'ا')).replace(/^ا(?:ئت|ءت|يت|وت|تت)(?=..)/, 'ات');
+const bare = s => s.replace(/[\u064b-\u065f\u0670]/g, '');
+const shard = (c, d = 'st') => { let h = 0; for (const x of c) h = (h * 31 + x.charCodeAt(0)) >>> 0; return `data/${d}/${String(h % 256).padStart(3, '0')}.json`; };
 // The word that a page opens, in short: ok (books have it and none here finds fault), wrong, differ, weak, better, borrowed, later, modern, name, place, wrong form
 const SHORT = { ok: 'فصيحة', wrong: 'عدت خطأ', differ: 'فيها خلاف', weak: 'لغة ضعيفة', better: 'هي الأفصح', borrowed: 'معربة', later: 'مولدة', left: 'مهجورة', people: 'من كلام العامة', doubt: 'فيها شك', modern: 'حديثة', name: 'اسم علم', place: 'اسم موضع', old: 'من كتب قديمة أخرى', rule: 'قياسية مستعملة', few: 'قياسية نادرة', new: 'قياسية حديثة', may: 'ممكنة، ولم أجدها', used: 'مستعملة، بلا معجم', loan: 'دخيلة' };
 // A word that is made by rule, in two short sentences: what it is to the word that it is made from, and how far it was found
@@ -18,8 +19,22 @@ export async function standing(a, get) {
   if (is === 'wrong' && a.in?.length > 2 && !has('spelling')) is = 'differ'; if (is === 'weak' && a.in?.length > 3 && !whole.some(s => s.is === 'weak' && s.other)) is = 'ok'; if (!is) is = l === 'x' ? 'wrong' : l === 'p' ? 'place' : l === 'n' ? 'name' : l === 'w' || a.out && !l ? 'modern' : l === 'o' ? 'old' : a.in?.length ? 'ok' : a.pos === 'noun_prop' ? 'name' : '';
   return !is ? null : { is, short: SHORT[is], says, src: a.more?.src || (is === 'modern' || is === 'name' ? ['camel'] : []) };
 }
-// the word of the books that a spoken word is, where a dictionary of spoken Arabic says so
-export const fushaOf = async (w, get) => (await get(shard(letters(w))).catch(() => ({})))['~']?.[letters(w)] || [];
+// The fusha word of a borrowed or spoken one, as sources that can be named give it: { [{ is, t the word, opens a page of its own, by its sources }], none: borrowed, with no fusha word found; mute: no source names one; uses: who uses the word itself }.
+// one: the word as it was typed. a: the reading on the page. talk: the page stands on a word of the books, and this is asked of the spoken word with the same letters
+export const borrowed = (a, S, guess) => !a || guess || a.out || a.x === 'rule' || !!a.more?.of || /^[wsufmx]$/.test(a.more?.l || '') || ['borrowed', 'later', 'people', 'modern'].includes(S?.is);
+export async function fusha(one, a, get, talk) {
+  const own = a?.listed || a?.lex || ''; let rows, file, all; for (const c of new Set([letters(one || own), letters(own)])) if (c && (file = await get(shard(c, 'fu')).catch(() => ({})))[c]) { rows = all = file[c]; break; } if (!rows) return null; const books = !talk && a?.in?.length; if (books || talk) rows = rows.filter(r => r[1] === (talk ? 's' : 'w'));
+  // the harakat choose where they can: those that were typed, or those of the word on the page
+  const typed = bare(one || '') !== (one || ''), w = typed ? one : talk ? '' : own, by = f => { const l = rows.filter(r => r[0].some(f)); return l.length ? l : null; }; if (w) rows = by(x => sounds(x) === sounds(w)) || by(x => which(x, w) > 0) || (typed || books ? [] : rows); if (!rows.length) return null;
+  const say = [], at = new Map(), keys = l => l.map(i => file['?'][i]); for (const r of rows) for (const [is, t, opens, src] of r[2]) { if (!t) continue; const id = letters(t), had = at.get(id); if (had) { had.by = [...new Set([...had.by, ...keys(src)])]; if (opens && !had.opens) { had.t = t; had.opens = true; } if (is === 'top') had.is = is; } else { const x = { is, t, opens: !!opens, by: keys(src) }; at.set(id, x); say.push(x); } }
+  for (const x of say) if (!x.opens) for (const r of all) for (const [, t, opens] of r[2]) if (opens && letters(t) === letters(x.t)) { x.t = t; x.opens = true; }      // another list may give the same word with its harakat
+  const none = say.length ? '' : rows.some(r => r[2].some(x => x[0] === 'none')) ? 'none' : 'mute';
+  // said only of a spoken word, on the page of a word that is known otherwise: it is the spoken one's fusha word, and where none is found nothing is said, for the word itself may be sound
+  const theirs = talk || (!!a && a.x !== 'guess' && a.more?.l !== 's' && rows.every(r => r[1] === 's')); return theirs && none ? null : { say, none, uses: none ? [...new Set(rows.flatMap(r => r[2].flatMap(x => keys(x[3]))))] : [], talk: theirs };
+}
+const LEAD = { top: ['الفصيح: ', 'فصيح الكلمة العامية: '], same: ['في الفصحى: ', 'في الفصحى: '], also: ['وفي الفصحى أيضا: ', 'وتقال في العامية بمعنى: '], means: ['معناها: ', 'معناها في العامية: '] }, NONE = { none: 'كلمة معربة، ولم أجد لها بديلا فصيحا.', mute: 'لم أجد من ذكر فصيحها.' };
+// the kinds of what is said, the surest first: [what stands before the words, the words]
+export const fushaSays = F => (F.none ? [[NONE[F.none], []]] : Object.keys(LEAD).map(k => [LEAD[k][+F.talk], F.say.filter(x => x.is === k)]).filter(x => x[1].length));
 export const sources = get => get('data/st/sources.json').catch(() => ({}));
 
 // What one source says, as a sentence in parts: a string, or [word] for a word to link. name(by): the title of a source

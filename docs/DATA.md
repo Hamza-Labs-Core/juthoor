@@ -60,6 +60,8 @@ The source files name an entry by its heading, and a heading is not always a roo
 ## Where a word stands
 `texts/all-words/` comes from the grown list of words, a private database, by `build/all_words.py`: words, labels, and the book, volume and page of each, with no passage. `build/word_roots.py` brings its words into the one list (`more.l` says from where: b these books, o other old books, p a place, w modern, n a modern name, x a form that a source calls wrong, s spoken), and `build/standing.py` writes what the sources say to `data/st/`. `page/lib/standing.js` reads that for the page and the API.
 
+`texts/all-words/fusha.tsv.xz` is the fusha word of borrowed and spoken words, taken by `build/fusha.py` from a private database that holds no passage of a book; `fusha-sources.json` names its sources. `build/standing.py` writes it to `data/fu/`, which a page reads only for a word that is not an ordinary word of the books. Three kinds stay out: what the sources leave unsure, a word whose letters are only the same, and what a book corrects, which stands in `labels.tsv` with its book.
+
 - A word shows what a source says, with its name and place. Where one calls it wrong and others have it, the page says that they differ and shows both. It never picks one.
 - A word found only in a modern source is called modern, never wrong.
 - A form that is called wrong leads to the form that the source gives in its place.

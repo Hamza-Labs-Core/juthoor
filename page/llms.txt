@@ -31,6 +31,8 @@ When the site shows the modern editors' notes, an entry that has some carries `e
 
 The reading you get carries `standing`: whether a word is correct, weak, borrowed, modern, a name or called wrong, with `sources_say`, each with its book, volume and page. Where the books differ, all of them are there and none is chosen: give both sides. "Modern" means that the old books here don't have it, not that it is wrong. "Made by rule" means that no dictionary here has the word, and that it is built from another word as Arabic allows: `used in books` was found, `possible by rule, not found` was not, so never present that one as an attested word. `two_words` and `perhaps_meant` are guesses about how the word was written. The labels were gathered by rule, and about 1 in 15 may be misplaced, so check the page of the book.
 
+A borrowed or spoken word also carries `fusha`: `words`, each with the sources that give it (كمبيوتر gives حَاسُوب). There may be several, in no order of merit. An empty list with a `note` means that no source here names one: say so, and do not fill it in. `of_the_spoken_word` means that the reading itself is a word of the books, and the fusha word belongs to the spoken word with the same letters. The list was matched by machine and about 2 or 3 in 100 are wrong. It is under CC BY-SA 4.0, so name its sources.
+
 /api/check looks at words, not sentences: a real word in the wrong place passes, and a word that is not found is not proven wrong. Spoken words in its answers come from open lists with their own licences, some non-commercial: https://juthoor.hamzalabs.dev/data/said/ammiya-licences.txt
 
 ## Limits
