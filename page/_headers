@@ -1,0 +1,7 @@
+# no-transform: Cloudflare adds nothing to our pages, so no visitor statistics are taken, as the privacy policy says (worker/pages.js does the same)
+/
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+/privacy
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+/terms
+  Cache-Control: public, max-age=0, must-revalidate, no-transform

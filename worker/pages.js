@@ -26,7 +26,7 @@ export async function page(request, env, ctx) {
   if (w && w.length <= MAX_LENGTH && /[\u0621-\u064a]/.test(w)) about = root ? await ofRoot(env, w) : await ofWord(env, w);
   if (about?.self && root && encodeURI(pathOf(about.self)) !== encodeURI(decodeURI(at.pathname))) move = url(about.self);
   if (move) return new Response(null, { status: 301, headers: { location: move } });
-  const r = new Response(fill(html, w, about), { status: about ? 200 : 404, headers: { 'content-type': 'text/html; charset=utf-8', 'x-content-type-options': 'nosniff', 'cache-control': about ? 'public, max-age=600, s-maxage=86400' : 'no-store' } });
+  const r = new Response(fill(html, w, about), { status: about ? 200 : 404, headers: { 'content-type': 'text/html; charset=utf-8', 'x-content-type-options': 'nosniff', 'cache-control': (about ? 'public, max-age=600, s-maxage=86400' : 'no-store') + ', no-transform' } });
   if (about) ctx.waitUntil(cache.put(id, r.clone())); return r;
 }
 async function ofRoot(env, w) {
