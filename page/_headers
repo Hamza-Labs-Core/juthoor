@@ -1,7 +1,7 @@
-# no-transform: Cloudflare adds nothing to our pages, so no visitor statistics are taken, as the privacy policy says (worker/pages.js does the same)
+# No "no-transform" on the pages: Cloudflare Web Analytics is switched on for all of hamzalabs.dev, and Cloudflare adds its own counter to each page (docs/VISITS.md). worker/pages.js does the same
 /
-  Cache-Control: public, max-age=0, must-revalidate, no-transform
+  Cache-Control: public, max-age=0, must-revalidate
 /privacy
-  Cache-Control: public, max-age=0, must-revalidate, no-transform
+  Cache-Control: public, max-age=0, must-revalidate
 /terms
-  Cache-Control: public, max-age=0, must-revalidate, no-transform
+  Cache-Control: public, max-age=0, must-revalidate
