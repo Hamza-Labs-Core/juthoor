@@ -19,5 +19,5 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 -m pip install -q --break-system-packages numpy numba && (which ffmpeg || (sudo apt-get update -q && sudo apt-get install -y -q ffmpeg)) > /dev/null
-      - run: python3 pipelines/recitation/repeats.py texts/recitation/minshawi.json.gz https://verses.quran.foundation/Minshawi/Murattal/mp3/ out.json 0 1 $(awk 'NR % 4 == ${{ matrix.part }}' pipelines/recitation/trial.txt)
+      - run: python3 pipelines/recitation/repeats.py texts/recitation/minshawi.json.gz texts/recitation/husary.json.gz https://verses.quran.foundation/Minshawi/Murattal/mp3/ out.json 0 1 $(awk 'NR % 4 == ${{ matrix.part }}' pipelines/recitation/trial.txt)
       - run: python3 -c "import json;[print(k, json.dumps(v, ensure_ascii=False, separators=(',', ':'))) for k, v in json.load(open('out.json')).items()]"

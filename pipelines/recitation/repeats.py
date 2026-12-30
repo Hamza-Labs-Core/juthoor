@@ -1,12 +1,11 @@
 """Where a reciter stops, goes back and says words again: finds it in the sound, and gives each word its time in both places. Run by the workflow "Recitation times"; its result is kept in texts/recitation/.
-usage: repeats.py TIMES.json.gz ADDRESS_OF_THE_FOLDER OUT.json PART PARTS [SURA:VERSE ...]       needs ffmpeg, numpy and numba
+usage: repeats.py TIMES.json.gz ANOTHER_RECITER.json.gz ADDRESS_OF_THE_FOLDER OUT.json PART PARTS [SURA:VERSE ...]       needs ffmpeg, numpy and numba
 How: a phrase said twice by one man in one verse sounds nearly the same twice. So at each pause the sound that follows is laid over the sound that came before, and where its start fits the end of what came before, he went back. The words' times that are known on either side are carried over to the other. No speech model and no text is needed.
 Each recording is read once from its own server, measured, and let go: nothing of it is kept, and only times come out.
-OUT: { "sura:verse": { t: [word, start, end, ...] in hundredths of a second, n: repeats, had: how many of them the times had, dim: words cut short because a repeat there could not be timed, ... } } for each verse that changes, and what was measured"""
+OUT: { "sura:verse": { t: word, start, length, ... in hundredths of a second where they change, n: repeats timed, marked: repeats that the times had, maybe: places that may be one, dim: words whose light goes out early because a repeat there could not be timed, ... } }"""
 import gzip, json, subprocess, sys, time, urllib.request
 import numpy as np, numba as nb
 HOP, RATE = 320, 16000; SEC = RATE / HOP                          # 50 frames a second
-FIT, MAYBE = .62, .74                                             # how alike two phrases are, as a part of how alike any two moments of the verse are: below the first he says them again, between them it cannot be told
 
 def sound(url):
     for n in range(5):
@@ -79,53 +78,99 @@ def verse(x, t):
         cost, s, i, j, path = lay(F[before], F[after], 14, 22, .12 * any_); found.append({'at': p, 'fit': cost / any_, 'from': int(before[s]), 'to': int(before[i]), 'till': int(after[j]), 'path': [(int(before[a]), int(after[b])) for a, b in path]})
     return F, runs, found
 
+def fits(f, long):
+    """Is it a phrase said again? A long one that fits is no chance; a short one must fit better. long: the times that are known have a gap or an endless word there, which speaks for it"""
+    n = (f['to'] - f['from']) / SEC; top = .7 if n >= 3 else .66 if n >= 1.8 else .6 if n >= 1.1 else .5; return 2 if f['fit'] < top + (.06 if long else 0) else 1 if f['fit'] < top + .1 else 0
+
 def carry(path, at, side):
     """A moment on one side of a repeat, on the other side."""
-    P = np.array(path); k = np.searchsorted(P[:, side], at * SEC); k = min(k, len(P) - 1); return P[k, 1 - side] / SEC
+    P = np.array(path); k = min(np.searchsorted(P[:, side], at * SEC), len(P) - 1); return P[k, 1 - side] / SEC
 
-def mend(t, runs, found, dur):
-    """Puts the repeats that were found into the times."""
-    t = [list(w) for w in t]; done, dim, odd = 0, 0, []; had = 0
+def usual(l, n):
+    """How long each word lasts with another reciter, who says few words twice: the same letters and the same long vowels"""
+    d = np.zeros(n)
+    for i in range(0, len(l), 3):
+        w, a, z = l[i], l[i + 1] / 100, l[i + 2] / 100; nxt = l[i + 4] / 100 - a if i + 4 < len(l) and l[i + 3] == w + 1 else z
+        if not d[w]: d[w] = min(max(z, min(nxt, z + .5)), 6)
+    d[d == 0] = 1; return d
+
+def mend(t, runs, found, by, hide=None):
+    """t: the times as known; by: how long each word usually lasts. The times with every repeat that was found. hide: for the test, leave out what is known on one side of each repeat"""
+    n = len(by); long = [(w[1], w[2]) for w in t if w[2] - w[1] > 4 or w[2] - w[1] > 2.6 * by[w[0]] + 1.2] + [(a[2], b[1]) for a, b in zip(t, t[1:]) if b[1] - a[2] > 1.2]
+    cuts, maybe = [], 0
     for f in found:
-        p, q, a, b = f['at'] / SEC, f['till'] / SEC, f['from'] / SEC, f['to'] / SEC
-        if f['fit'] > MAYBE: continue
-        old = [i for i in range(1, len(t)) if t[i][0] <= t[i - 1][0] and abs(t[i][1] - p) < .8]
-        if old: had += 1; f['is'] = 'had'; f['off'] = round(abs(carry(f['path'], next((w[1] for w in t[:old[0]][::-1] if w[0] == t[old[0]][0]), a), 0) - t[old[0]][1]), 2); continue
-        if f['fit'] > FIT: f['is'] = 'maybe'; continue
-        # the words that begin on either side of it, each brought to a moment of the first saying
-        one = [(w[0], w[1]) for w in t if a - .35 <= w[1] < b - .12]; two = [(w[0], carry(f['path'], max(w[1], p), 1), w[1]) for w in t if p - .35 <= w[1] < q - .12]
-        both = sorted([(u, w) for w, u in one] + [(u, w) for w, u, _ in two]); seq = []
-        for u, w in both:
-            if seq and seq[-1][1] == w: seq[-1][0] = min(seq[-1][0], u) if u - seq[-1][0] < .4 else seq[-1][0]; continue
-            seq.append([u, w])
-        if not seq or any(y[1] != x[1] + 1 or y[0] - x[0] < .08 for x, y in zip(seq, seq[1:])): f['is'] = 'odd'; odd.append([round(p, 2), seq]); continue      # two different words at one moment: the verse itself has a phrase twice, or the times are of no use here
-        if seq[0][0] - a > .45:                                    # he went back into the middle of what is known as one word: the word before the first that is known
-            w = next((w for w in t[::-1] if w[1] <= a + .1), None)
-            if w is None or w[0] != seq[0][1] - 1: f['is'] = 'odd'; odd.append([round(p, 2), seq]); continue
-            seq.insert(0, [a, w[0]])
-        seq[0][0] = max(seq[0][0], a) if seq[0][0] < a else seq[0][0]
-        first = [[w, u, (seq[k + 1][0] if k + 1 < len(seq) else b)] for k, (u, w) in enumerate(seq)]; again = [[w, carry(f['path'], u, 0), 0] for u, w in seq]; again[0][1] = p
-        for k, w in enumerate(again): w[2] = again[k + 1][1] if k + 1 < len(again) else q
-        lo, hi = first[0][1], p; head = [w for w in t if w[1] < lo - .2 or w[1] < lo and w[0] != first[0][0]]; rest = [w for w in t if w[1] >= q - .12]
-        if head: head[-1][2] = min(head[-1][2], lo)
-        # what he goes on with inside the same breath: the last of them lasts till the next word begins
-        new = head + first + again + rest
-        if rest and rest[0][0] != again[-1][0] + 1 or head and first[0][0] > head[-1][0] + 1: f['is'] = 'odd'; odd.append([round(p, 2), seq]); continue
-        if rest: again[-1][2] = min(rest[0][1], again[-1][2] + .6)
-        t = new; done += 1; f['is'] = 'new'; f['words'] = [seq[0][1], seq[-1][1]]
-    # a word that lasts longer than it can and holds a pause: he may be saying something again there that could not be timed. Its light goes out at the pause
-    for i, w in enumerate(t):
+        p = f['at'] / SEC; k = fits(f, any(a < p < b + .6 for a, b in long)); f['is'] = ['', 'maybe', 'yes'][k]; maybe += k == 1
+        if k == 2: cuts.append((f['from'] / SEC, p, f['till'] / SEC, f['path']))
+    if not cuts: return t, 0, maybe, ''
+    edge = np.array([[a / SEC, b / SEC] for a, b in runs])
+    def on(x):                                                     # a moment of the last saying of each word, for every moment: what he said again counts where he said it last
+        for a, p, q, path in cuts:
+            if a - .02 <= x < p: x = max(p, carry(path, x, 0)) if x > a else p
+        return x
+    def real(x):                                                   # seconds of speech up to a moment, without the silences and without what is said again later
+        s = 0.
+        for a, b in edge:
+            b = min(b, x)
+            if b <= a: break
+            s += b - a
+            for c, p, _, _ in cuts: s -= max(0, min(b, p) - max(a, c)) if x >= p else 0
+        return s
+    begin, end = edge[0][0], edge[-1][1]; obs = []
+    for w, a, b in t:
+        side = next((k for k, (c, p, q, _) in enumerate(cuts) if c - .2 <= a < p), None); again = next((k for k, (c, p, q, _) in enumerate(cuts) if p - .2 <= a < q), None)
+        if hide == 'first' and side is not None and a > cuts[side][0] + .2 or hide == 'again' and again is not None: continue
+        u = on(a); obs.append((real(u), u, w))
+    obs.sort(); total = real(end); known = sorted(b - a for _, a, b in t); near = [(b - a) / by[w] for w, a, b in t if .3 < (b - a) / by[w] < 1.6]; scale = min(float(np.median(near)) if near else .7, total / by.sum() * 1.15); C = np.concatenate([[0], np.cumsum(by)]) * scale
+    # the longest row of known beginnings that agree with one another and with how long words last
+    N = [(0., begin, 0)] + [o for o in obs if o[2] > 0 and o[0] > .05] + [(total, end, n)]; S = [0.] + [-1e9] * (len(N) - 1); B = [0] * len(N)
+    for j in range(1, len(N)):
+        for i in range(j):
+            d, e = N[j][0] - N[i][0], C[N[j][2]] - C[N[i][2]]
+            if N[j][2] <= N[i][2] or d <= .04 or S[i] < -1e8: continue
+            r = abs(np.log(d / e)); v = S[i] + 1 - 1.1 * r - (3 if r > 1.05 else 0)
+            if v > S[j]: S[j], B[j] = v, i
+    if S[-1] < -1e8: return t, 0, maybe, 'no way through'
+    row, j = [], len(N) - 1
+    while j: row.append(N[j]); j = B[j]
+    row = [N[0]] + row[::-1]; at = np.zeros(n + 1); left = 1 - (len(row) - 2) / max(1, len(N) - 2)
+    for (x, _, v), (y, _, w) in zip(row, row[1:]):
+        for k in range(v, w + 1): at[k] = x + (y - x) * (C[k] - C[v]) / (C[w] - C[v])
+    # he stops and goes back only between words: the nearest beginning comes to the pause
+    for x in [real(p) for _, p, _, _ in cuts] + [real(b + .01) for (a, b), (c, _) in zip(edge, edge[1:]) if c - b > .35 and not any(a_ <= b < p for a_, p, _, _ in cuts)]:
+        k = int(np.argmin(np.abs(at[1:n] - x))) + 1 if n > 1 else 0
+        if n > 1 and abs(at[k] - x) < .7 and at[k - 1] < x - .05 and at[k + 1] > x + .05: at[k] = x
+    grid = np.arange(begin, end + .01, .01); G = np.array([real(x) if not any(a <= x < p for a, p, _, _ in cuts) and any(a - .005 <= x <= b for a, b in edge) else np.nan for x in grid]); ok = ~np.isnan(G); G, grid = np.maximum.accumulate(G[ok]), grid[ok]
+    say = []
+    for w in range(n):
+        x = float(grid[min(np.searchsorted(G, at[w] + 1e-6 if w else 0, 'left' if not w else 'right'), len(grid) - 1)]); l = [x]
+        for a, p, q, path in cuts[::-1]: l += [a if y <= p + .03 else carry(path, y, 1) for y in l if p - .03 <= y < q - .1]
+        say += [(y, w) for y in l]
+    say.sort(); out = []
+    for i, (y, w) in enumerate(say):
+        z = say[i + 1][0] if i + 1 < len(say) else end; stop = next((b for (a, b), (c, _) in zip(edge, edge[1:]) if y + .1 < b < z and c - b > .2 and c > z - .25), z); out.append([w, y, max(stop, y + .08)])
+    back = [i for i in range(1, len(out)) if out[i][0] != out[i - 1][0] + 1]
+    if {w for w, *_ in out} != set(range(n)) or any(out[i][0] > out[i - 1][0] + 1 for i in back) or len(back) != len(cuts) or any(min(abs(out[i][1] - p) for _, p, _, _ in cuts) > .06 for i in back): return t, 0, maybe, 'out of order'
+    return out, len(cuts), maybe, f'{left:.2f}' if left > .34 else ''
+
+def dim(t, runs, by):
+    """A word that lasts longer than it can, over a pause: he may be saying something again there that could not be timed. Its light goes out at the pause, and no wrong word is lit"""
+    k = 0
+    for w in t:
         stop = next((b / SEC for (a, b), (c, _) in zip(runs, runs[1:]) if w[1] + .25 < b / SEC < w[2] - .8 and c - b >= 11), 0)
-        if stop and w[2] - w[1] > 2.4: w[2] = stop + .1; dim += 1
-    return t, done, had, dim, odd
+        if stop and w[2] - w[1] > max(2.4, 2 * by[w[0]]): w[2] = stop + .1; k += 1
+    return k
 
 if __name__ == '__main__':
-    src, base, out, part, parts, *only = sys.argv[1:]; T = json.load(gzip.open(src)); todo = [(s, a) for s, S in enumerate(T, 1) for a in range(1, len(S) + 1)]; todo = [tuple(map(int, k.split(':'))) for k in only] or todo[int(part)::int(parts)]; res = {}
+    src, other, base, out, part, parts, *only = sys.argv[1:]; T, O = (json.load(gzip.open(x)) for x in (src, other)); todo = [tuple(map(int, k.split(':'))) for k in only] or [(s, a) for s, S in enumerate(T, 1) for a in range(1, len(S) + 1)][int(part)::int(parts)]; res, off = {}, []
     for s, a in todo:
-        l = T[s - 1][a - 1]; t = [[l[i], l[i + 1] / 100, (l[i + 1] + l[i + 2]) / 100] for i in range(0, len(l), 3)]
+        l = T[s - 1][a - 1]; t = [[l[i], l[i + 1] / 100, (l[i + 1] + l[i + 2]) / 100] for i in range(0, len(l), 3)]; by = usual(O[s - 1][a - 1], max(w[0] for w in t) + 1); marked = sum(1 for u, w in zip(t, t[1:]) if w[0] <= u[0])
         try: x = sound(f'{base}{s:03d}{a:03d}.mp3')
         except Exception as e: res[f'{s}:{a}'] = {'error': str(e)[:80]}; continue
-        F, runs, found = verse(x, t); n, done, had, dim, odd = mend(t, runs, found, len(x) / RATE)
-        near = [[round(f['at'] / SEC, 2), round(f['fit'], 3), round(f['from'] / SEC, 2), round(f['to'] / SEC, 2), round(f['till'] / SEC, 2), f.get('is', ''), f.get('words', ''), f.get('off', '')] for f in found if f['fit'] < .85]
-        if done or had or dim or odd or near or only: res[f'{s}:{a}'] = {**({'t': [y for w in n for y in (w[0], round(w[1] * 100), round((w[2] - w[1]) * 100))]} if done or dim else {}), 'new': done, 'had': had, 'dim': dim, 'odd': odd, 'near': near, 'pauses': len(runs) - 1, 'sec': round(len(x) / RATE, 1), 'marked': sum(1 for u, w in zip(t, t[1:]) if w[0] <= u[0])}
-    json.dump(res, open(out, 'w'), separators=(',', ':')); print(len(todo), 'verses', len(res), 'with something', sum(r.get('new', 0) for r in res.values()), 'new', sum(r.get('had', 0) for r in res.values()), 'had', sum('error' in r for r in res.values()), 'errors')
+        F, runs, found = verse(x, t); new, n, maybe, why = mend(t, runs, found, by); test = []
+        if marked and n:                                           # what the times already have, found again without looking at one side of it
+            for h in ('first', 'again'):
+                m, k, *_ = mend(t, runs, found, by, h)
+                if k == n and [w[0] for w in m] == [w[0] for w in t]: test += [round(abs(u[1] - w[1]), 2) for u, w in zip(m, t)]; 
+        new = [list(w) for w in (new if n or not marked else t)]; d = dim(new, runs, by); near = [[round(f['at'] / SEC, 2), round(f['fit'], 3), round(f['from'] / SEC, 2), round(f['to'] / SEC, 2), round(f['till'] / SEC, 2), f['is']] for f in found if f['is']]
+        if n or d or near or why or marked or only: res[f'{s}:{a}'] = {**({'t': [y for w in new for y in (w[0], round(w[1] * 100), round((w[2] - w[1]) * 100))]} if n or d else {}), 'n': n, 'marked': marked, 'maybe': maybe, 'dim': d, 'why': why, 'near': near, 'pauses': len(runs) - 1, 'sec': round(len(x) / RATE, 1), 'test': test}
+    json.dump(res, open(out, 'w'), separators=(',', ':')); print(len(todo), 'verses;', sum(r.get('n', 0) > 0 for r in res.values()), 'with repeats timed;', sum(bool(r.get('dim')) for r in res.values()), 'dimmed;', sum('error' in r for r in res.values()), 'errors')
