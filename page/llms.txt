@@ -7,7 +7,7 @@
 Server address: https://juthoor.hamzalabs.dev/mcp (Streamable HTTP, no sign-in)
 
 - `look_up`: q (a word or a root), and optionally reading, book, chars
-- `check_words`: words (a list, up to 2000 in one call, a whole lesson for example). Which of them are not spelled right: `mistake` or `not known`, each with the nearest right words. Words only, no meanings
+- `check_words`: words (a list, up to 2000 in one call, a whole lesson for example). Which of them are not spelled right: `mistake` or `not known`, each with the nearest right words. Words that are right only in spoken Arabic are named in `spoken`; a mistake marked `spoken: true` is how some spoken lists write it. Words only, no meanings
 - `list_books`: the dictionaries and their ids
 
 ## HTTP

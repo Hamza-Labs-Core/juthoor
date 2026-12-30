@@ -51,7 +51,7 @@ export class Checker {
       const m = x.match(TO), stems = m && x.length - m[1].length >= 3 ? [x, x.slice(0, -m[1].length)] : [x];
       if (sh) tries.push([x, ['EG', 'LEV', 'MA', 'LY'], 'v']);
       for (const y of stems) { if (y !== x) tries.push([y, ['EG', 'LEV', 'GULF', 'SA'], 'v']);
-        for (const [p, at] of SPEECH_PRE) if (y.startsWith(p) && y.length > 3) { const r = y.slice(1); if (/^[يتن]/.test(r)) tries.push([r, at, 'i']); else if (/^[اأ]/.test(r)) tries.push(['أ' + r.slice(1), at, 'i']); else if (p === 'ب') tries.push(['أ' + r, at, 'i']); } }
+        for (const [p, at] of SPEECH_PRE) if (y.startsWith(p) && y.length > 3) { const r = y.slice(1); if (/^[يتن]/.test(r)) tries.push([r, at, 'i']); else if (/^[اأ]/.test(r)) tries.push(['أ' + r.slice(1), at, 'i']); else if (/[بهح]/.test(p)) tries.push(['أ' + r, at, 'i']); } }
     }
     for (const [x, places, t] of tries) {           // only onto a verb the lexicon knows well, in the present after b- and the like
       const l = (await this.m.raw(x)).filter(a => a.exact && a.pos === 'verb' && a.lp > -13.5 && (t !== 'i' || a.ft[0] === 'i') && !/CONJ|PART|PREP|CONNEC/.test(a.pre)).sort((a, b) => b.lp - a.lp);
@@ -118,9 +118,10 @@ export class Checker {
   // A word that the lists here lack is asked for in the table of printed spellings (worker/words.js), so that the page, /api/check and the MCP tool say the same: it is right, or a mistake, or not known.
   // judge(word) -> { answer, nearest }. It is one large file, so the page asks the Worker. When it can't be asked, nothing is called a mistake
   async check(input, o) {
-    const out = await this.lists(input, o); const { made, seen } = out; delete out.made; delete out.seen; if (!this.judge || !(made || /^(mistake|unknown)$/.test(out.verdict))) return out; const j = await this.judge(out.word).catch(() => null);
+    const out = await this.lists(input, o), said = out.grade === 'spoken', { made, seen } = out; delete out.made; delete out.seen; if (!this.judge || !(said || made || /^(mistake|unknown)$/.test(out.verdict))) return out; const j = await this.judge(out.word).catch(() => null);
+    if (said) { if (j?.answer === 'mistake' && j.nearest[0]) { out.verdict = out.grade = 'spelling'; out.write = j.nearest.slice(0, 1); } return out; }      // a list of spoken words has مريظ too: the table knows that it is مريض misspelled. out.spoken still names the places
     if (made && j?.answer !== 'mistake') return out;      // a word that only other books have is one, unless a far more usual spelling lies next to it (تائفة, طائفة)
-    if (j?.answer === 'right') { out.verdict = 'word'; out.grade = 'printed'; delete out.near; delete out.write; }
+    if (j?.answer === 'right') { out.verdict = 'word'; out.grade = j.spoken ? 'spoken' : 'printed'; if (j.spoken) out.spoken ||= { places: [] }; delete out.near; delete out.write; }
     else if (j?.answer === 'mistake') { out.verdict = 'mistake'; const had = new Map((out.near || []).map(x => [x.word, x])); out.near = [...j.nearest.map(w => had.get(w) || { word: w, likely: 0.5 }), ...[...had.values()].filter(x => !j.nearest.includes(x.word))].slice(0, 5); out.write = j.nearest.slice(0, 1); if (!out.write.length) delete out.write; }
     else if (!seen) { out.verdict = 'unknown'; delete out.write; if (j?.nearest.length && !out.near?.length && o?.suggest !== 0) out.near = j.nearest.map(w => ({ word: w, likely: 0.5 })); }
     return out;
