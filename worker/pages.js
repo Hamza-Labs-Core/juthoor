@@ -17,14 +17,15 @@ const count = (n, one, two, few, many) => n === 1 ? one : n === 2 ? two : n < 11
 
 async function meanings(env, key) {
   const f = man.m; let a = 0, b = f.length - 1; while (a < b) { const m = (a + b + 1) >> 1; if (f[m] <= key) a = m; else b = m - 1; }
-  return (await (await asset(env, `data/said/m-${pad(a)}.json`)).json())[key]?.m || [];
+  return ((await (await asset(env, `data/said/m-${pad(a)}.json`)).json())[key]?.m || []).filter(Array.isArray);            // a 0 holds the place of a meaning that was taken out, so that the numbers of the others stay
 }
 const family = async (env, key) => entriesOf(await (await asset(env, `data/s/h-${String(roots.get(key)[1]).padStart(3, '0')}.json`)).text(), key).find(r => r[1] === 'words')?.[2].map(w => w[0]) || [];
 
 export async function page(request, env, ctx) {
   const at = new URL(request.url), w = clean(wordAt(at.pathname)), cache = caches.default, id = new Request(`${at.origin}${at.pathname}?of=${env.VERSION?.id || ''}`), had = await cache.match(id); if (had) return had;
   const html = await (await asset(env, '')).text(), root = /^\S( \S)+$/.test(w); let about = null, move = '';
-  if (w && w.length <= MAX_LENGTH && /[\u0621-\u064a]/.test(w)) about = root ? await ofRoot(env, w) : await ofWord(env, w);
+  // Whatever goes wrong while the words are written into the page, a reader still gets the page, which finds the word by itself. That answer is not kept
+  if (w && w.length <= MAX_LENGTH && /[\u0621-\u064a]/.test(w)) try { about = root ? await ofRoot(env, w) : await ofWord(env, w); } catch (e) { console.error('page:', w, e.stack || e.message); return new Response(fill(html, '', null), { headers: { 'content-type': 'text/html; charset=utf-8', 'x-content-type-options': 'nosniff', 'cache-control': 'no-store, no-transform' } }); }
   if (about?.self && root && encodeURI(pathOf(about.self)) !== encodeURI(decodeURI(at.pathname))) move = url(about.self);
   if (move) return new Response(null, { status: 301, headers: { location: move } });
   const r = new Response(fill(html, w, about), { status: about ? 200 : 404, headers: { 'content-type': 'text/html; charset=utf-8', 'x-content-type-options': 'nosniff', 'cache-control': (about ? 'public, max-age=600, s-maxage=86400' : 'no-store') + ', no-transform' } });
