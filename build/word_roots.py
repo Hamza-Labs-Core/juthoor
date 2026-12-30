@@ -4,7 +4,7 @@ OUT.db          words(id, word, said, nth), roots(id, root), word_roots(word, ro
                 how: states (a book says that the word comes from this root), places (a book says that it is listed there), explains, has (it stands there), list (no book: the modern word list)
 OUT_FAMILY_DIR  here.json, the roots whose words stand under others, or that have none: what the books say of it; f-XX.json, the words of each root, as pipelines/words/export.py writes them; a ninth column when two different words are spelled the same: 99 and which of them this is
 OUT_W_DIR       NNN.json, { letters: [[word, "root root", books in base 16, more], ...] } for finding a word. more: { from: entries of another root that explain it, at: when books put it under more than one root, the books of each in base 16, two: the books' words for each root }"""
-import collections, glob, json, os, re, sqlite3, sys
+import collections, glob, json, lzma, os, re, sqlite3, sys
 FAM, DB, TEXT, SETTLED, TWO, OUT, OFAM, OW = sys.argv[1:9]
 J = lambda p: json.load(open(p, encoding='utf-8')); D = lambda v: json.dumps(v, ensure_ascii=False, separators=(',', ':')); SHARDS = 256
 V = '\u064b-\u0650'
@@ -116,6 +116,31 @@ for f_ in ('words', 'wiktionary'):
         elif k in there_: continue
         elif rs_ and l[0] in 'wn' and rs_[0] in file_of: fam.setdefault(rs_[0], []).append([w, l[1:] or 'n', '', '', 0, 1, 0]); there_[k].add(rs_[0]); extra[k] = {'l': l[0], 'src': src__}; count_['words brought in, ' + l[0]] += 1
         else: bare_.append((k, w, l, src__)); there_[k].add(''); count_['words with no root brought in, ' + l[0]] += 1
+# Words that no dictionary here has and that old books use (texts/all-words/rule.tsv.xz): made by the rules of Arabic from a word of the list, or seen in the books. A made word stands under the root of the word it is made from.
+# more: { l: 'r' or 'u', of: [the word it is made from, how] }. Those that the books hardly have, or not at all, stay off the trees: build/rule.py
+if os.path.exists(f'{ALL}/rule.tsv.xz'):
+    for line in lzma.open(f'{ALL}/rule.tsv.xz', 'rt', encoding='utf-8'):
+        w, l, r, *made = line.rstrip('\n').split('\t')
+        if l[0] not in 'ru' or made and made[0] != '0': continue
+        k = said(w); r = GONE[r][0] if r in GONE and r not in file_of else r
+        if k in there_ or not r and l[0] == 'r': continue
+        if made:
+            mine_ = there_.get(said(made[1]), set()) - {''}
+            if mine_ and r not in mine_: r = max(sorted(mine_), key=lambda x: max((bits(y[6]) if len(y) > 6 else 0) for y in fam[x] if said(y[0]) == said(made[1])))
+        if r in FRUIT['tool'] or r in FRUIT['empty']: continue
+        extra[k] = {'l': l[0], **({'of': made[1:]} if made else {})}; there_[k].add(r)
+        if r in file_of: fam.setdefault(r, []).append([w, l[1:] or 'n', '', '', 0, 1, 0] + (['pl'] if made and made[2][0] == 'l' else [])); count_['words brought in, ' + l[0]] += 1
+        else: bare_.append((k, w, l, [])); count_['words with no root brought in, ' + l[0]] += 1
+# والثُّبَة is الثُّبَة with و before it, as a book went on to it, and no word of its own
+AND = re.compile(f'^و[{V}]?ال(?:ْ|(?=[ء-ي][{V}]?ّ))(.+)$'); AND_ = re.compile(f'^و[{V}]?ال([^ْ].+)$')
+def alone(w, r):
+    m = AND.match(w) or (AND_.match(w) if not r.startswith('ول') and said((AND_.match(w) or ['', ''])[1]) in there_ else None); return re.sub(f'^(.[{V}]?)ّ', '\\1', m[1]) if m and len(letters(m[1])) > 2 else ''
+for r, rows in fam.items():
+    for w in [w for w in rows if w[1] != 'v' and w[0][0] == 'و' and alone(w[0], r)]:
+        x = alone(w[0], r); old = next((y for y in rows if y is not w and said(y[0]) == said(x)), None); count_['words with و and ال before them, set right'] += 1; adopted.add((r, said(x)))
+        if old: old += [0] * (7 - len(old)); old[6] |= w[6] if len(w) > 6 else 0; rows.remove(w)
+        else: w[0] = x; there_[said(x)].add(r)
+bare_ = [b for b in bare_ if not (alone(b[1], '') and said(alone(b[1], '')) in there_)]
 lists = collections.defaultdict(lambda: collections.defaultdict(list))       # word -> root -> its rows
 for r, rows in fam.items():
     for w in rows: lists[said(w[0])][r].append(w)

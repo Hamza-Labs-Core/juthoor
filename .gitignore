@@ -30,3 +30,5 @@ node_modules/
 .DS_Store
 .wrangler/
 /page/data/st/
+/page/data/r/
+/page/data/f/

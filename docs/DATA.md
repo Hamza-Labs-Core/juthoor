@@ -66,6 +66,9 @@ The source files name an entry by its heading, and a heading is not always a roo
 - A word that only a list or another old book has comes after every word that one of the 14 books explains.
 - A spoken word stays in its own part, and leads to its word in the books where a dictionary of spoken Arabic says so.
 - Labels were gathered by rule. In small samples read by hand about 1 label in 15 and 1 brought-back word in 12 were wrong. Under each there is a link to report it.
+- Words that no dictionary here has are in `texts/all-words/rule.tsv.xz`: made by the rules of Arabic from a word of the list (r), used in other books (u), borrowed (f), names (m). Those that books use hang on the trees. The rest are written to `data/r/` by `build/rule.py`, are asked for only when nothing else knows the word, hang on no tree, and say what they are made from and how far they were found. One that was not found says so, and is never called right or wrong.
+- `texts/all-words/spellings.tsv.xz` (by `build/spellings.mjs`) has the written forms that the analysis cannot take apart, each with its word, two words run together, and likely slips: `data/f/`. It has no counts and no text of a book.
+- In samples read by eye about 1 in 20 of the made words that are said to be used was wrong, 1 in 12 of the names, and 1 in 25 of the slips.
 - To take a label or a word out for good, add it to `NOT` in `build/all_words.py`.
 
 ## Words and roots

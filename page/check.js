@@ -160,6 +160,11 @@ export class Checker {
       if (suggest) { const near = this.top ? this.nearCommon(w, suggest) : await this.near(w, suggest); out.near = near.map(likely);
         if (odd || (near[0] && near[0].score < 0.98 && near[0].k >= 0.35 && !b)) out.verdict = 'mistake'; }
     }
+    // A word that no dictionary here has, but other books or writings do (page/lib/placed.js), and a form of one, is a word. One that is only possible by rule stays unknown, and says so
+    if (its && (out.verdict === 'unknown' || out.verdict === 'mistake')) { const l = its.more?.l, far = its.more?.far || 0, x = its.diac && dediac(its.diac).replace(/ٱ/g, 'ا') === w;
+      if (its.hint) { out.verdict = 'mistake'; if (its.hint.kind === 'two') out.split = its.hint.words; else out.write = its.hint.words; }
+      else if (x && far > 3) out.possible = its.more.of?.[0] || true;
+      else if (x && (its.of || 'rufm'.includes(l || '-'))) { out.verdict = 'word'; out.grade = l === 'm' ? 'name' : 'form'; out.root = its.root || null; delete out.write; delete out.near; out.readings = readingsOf([its]); if (its.of) out.from = its.lex; } }
     // the root is the one that the word stands under in the list of words and roots, or each of them when the books give it two
     if (this.first && (out.verdict === 'word' || out.verdict === 'spelling')) { const a = its; if (a?.roots) { out.root = a.root; if (a.roots.length > 1) out.roots = a.roots.map(k => k.replace(/ء/g, 'أ')); const x = dediac(a.diac).replace(/ٱ/g, 'ا'); if (out.write && MARKS.test(w0) && x !== w && !out.write.includes(x)) { out.write = [x]; out.readings = readingsOf([a]); } } }
     if (MARKS.test(w0) && exact.length) {           // the vowels given fit no reading of these letters

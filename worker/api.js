@@ -2,7 +2,7 @@
 // It runs the page's own lookup on the page's own files.
 import { Morph } from '../page/morph.js';
 import { MAX_LENGTH, clean, keysOf, textFile, noteFile, entriesOf, volumeOf } from '../page/lookup.js';
-import { look } from '../page/lib/placed.js'; import { standing, sources } from '../page/lib/standing.js';
+import { look, opens } from '../page/lib/placed.js'; import { standing, sources } from '../page/lib/standing.js';
 import { setup } from './check.js';
 import { BadRequest } from './refuse.js';
 import core from '../page/data/morph/core.json' with { type: 'json' };
@@ -23,7 +23,7 @@ const json = env => async f => (await asset(env, f)).json();
 export const asset = async (env, path) => { const r = await env.ASSETS.fetch(`https://assets.local/${path}`); if (!r.ok) throw Error(`${path}: ${r.status}`); return r; };
 // Set up while the Worker starts, which has a second of its own, so that a request spends its 10 ms on the lookup alone.
 const morph = new Morph(async () => core, roots, fixes.fix); await morph.init();
-let ASSETS; await setup(morph, async n => lists[n] ?? (await asset(ASSETS, 'data/check/' + n)).text(), lists['top.txt'], async w => (await look(morph, roots, w, json(ASSETS))).list[0]);
+let ASSETS; await setup(morph, async n => lists[n] ?? (await asset(ASSETS, 'data/check/' + n)).text(), lists['top.txt'], async w => opens(morph, roots, w, json(ASSETS)));
 export function lexicon(env) {
   ASSETS = env; morph.load = async n => (await asset(env, 'data/morph/' + n)).json();
   while (morph.b.size > 60) morph.b.delete(morph.b.keys().next().value);   // keeps memory well under the 128 MB limit
@@ -37,10 +37,10 @@ export const listBooks = () => ({ books: shown.map(b => ({ ...bookOf(b), entries
 const said = (a, k) => { const l = a.more?.two?.[k] || []; return { said_by: l.filter(c => c[8] >= 0).map(([b, v, page, , , , , , how, who, text]) => ({ book: books[b].id, ...(volumeOf(books[b], v) && { volume: v }), page, says: how ? 'it comes from this root' : 'it is listed under this root', ...(who && { according_to: who }), text })) }; };
 // where the root comes from: the books that put the word under it (and under another root, where they differ), or no book at all
 const ids = h => { const n = parseInt(h, 16) || 0; return books.filter((_, i) => n >> i & 1).map(b => b.id); };
-const sourced = a => { const at = a.more?.at, l = at ? ids(at[a.key] || '0') : (a.in || []).map(i => books[i].id), other = Object.entries(at || {}).filter(([k]) => !(a.roots || [a.key]).includes(k)); return a.root && !a.asRoot && a.x !== 'guess' ? { root_from: l.length ? { source: 'books', books: l } : { source: a.out ? 'modern word list' : 'word pattern' }, ...(other.length && { other_roots: other.map(([k, h]) => ({ root: k.replace(/ء/g, 'أ'), books: ids(h) })) }) } : {}; };
+const sourced = a => { const at = a.more?.at, l = at ? ids(at[a.key] || '0') : (a.in || []).map(i => books[i].id), other = Object.entries(at || {}).filter(([k]) => !(a.roots || [a.key]).includes(k)); return a.root && !a.asRoot && a.x !== 'guess' ? { root_from: l.length ? { source: 'books', books: l } : { source: a.more?.of ? `the word it is made from, ${a.more.of[0]}` : 'ufm'.includes(a.more?.l || '-') ? 'word pattern' : a.out ? 'modern word list' : 'word pattern' }, ...(other.length && { other_roots: other.map(([k, h]) => ({ root: k.replace(/ء/g, 'أ'), books: ids(h) })) }) } : {}; };
 function reading(a) {
   if (a.asRoot) return { root: a.root };
-  const note = { guess: 'A guess: this form is not in the word lexicon, so the root comes from removing added letters.', deriv: `Formed from the verb ${a.from}; the form itself is not in the lexicon.` }[a.x] || (a.out ? 'Not a word of these books. It comes from a modern word list.' : '');
+  const note = { guess: 'A guess: this form is not in the word lexicon, so the root comes from removing added letters.', deriv: `Formed from the verb ${a.from}; the form itself is not in the lexicon.` }[a.x] || (a.more?.of ? `No dictionary here has this word. It is made by the rules of Arabic from ${a.more.of[0]}.` : 'uf'.includes(a.more?.l || '-') ? 'No dictionary here has this word. It is used in other books.' : a.x === 'rule' ? 'A name. No dictionary here has it.' : a.out ? 'Not a word of these books. It comes from a modern word list.' : '');
   return {
     word: a.diac, root: a.root || null, ...(a.roots?.length > 1 && { roots: a.roots.map(k => ({ root: k.replace(/ء/g, 'أ'), ...said(a, k) })) }), ...(a.also && { also_filed_under: a.also }), ...sourced(a), ...(a.lex && { base_word: a.lex }), ...(a.wazn && { pattern: a.wazn }), ...(a.form && { verb_form: a.form }), ...(a.gloss && { english: a.gloss.split(';').join(', ') }),
     ...(a.x !== 'guess' && { type: a.segs.find(s => s.k === 'stem').en || a.type?.[1], features: a.feats.en, pieces: a.segs.map(s => ({ text: s.t, role: s.en })) }), ...(a.out && { in_these_books: false }), ...(note && { note }),
@@ -48,7 +48,7 @@ function reading(a) {
 }
 
 // Where a word stands, and who says so. "correct": these books have it and no source here finds fault. Where sources differ, each is given, and none is chosen
-const STANDS = { ok: 'correct', wrong: 'called wrong', differ: 'called wrong by one source, accepted by others', weak: 'weak', better: 'the better of two forms', borrowed: 'borrowed', later: 'coined later', left: 'no longer used', people: "common people's speech", doubt: 'doubted', modern: 'modern: not found in the old books, which does not make it wrong', name: 'a name', place: 'a place', old: 'from other old books' };
+const STANDS = { ok: 'correct', wrong: 'called wrong', differ: 'called wrong by one source, accepted by others', weak: 'weak', better: 'the better of two forms', borrowed: 'borrowed', later: 'coined later', left: 'no longer used', people: "common people's speech", doubt: 'doubted', modern: 'modern: not found in the old books, which does not make it wrong', name: 'a name', place: 'a place', old: 'from other old books', rule: 'made by rule and used in books, in no dictionary here', few: 'made by rule and rare in books, in no dictionary here', new: 'made by rule and seen in modern text, in no dictionary here', may: 'possible by rule, not found', used: 'used in old books, in no dictionary here', loan: 'a borrowed word used in books, in no dictionary here' };
 const SAYS = { wrong: 'wrong', spelling: 'a common misspelling', use: 'often used in the wrong place', better: 'better than the other form', weak: 'weak', rare: 'rare', people: "common people's speech", left: 'no longer used', doubt: 'doubted', borrowed: 'borrowed', 'borrowed?': 'perhaps borrowed', later: 'coined later', 'later?': 'perhaps coined later', own: 'Arabic, not borrowed', rootless: 'has no root in Arabic', unknown: 'its origin is not known', accepted: 'correct' };
 async function stands(a, env) {
   const s = await standing(a, json(env)); if (!s) return {}; const more = s.says.length || s.src.length ? await sources(json(env)) : {}, name = b => (typeof b === 'number' ? books[b].title : more[b]?.title || b);
@@ -65,12 +65,12 @@ export async function lookup(env, { q, reading: at = 0, book, chars = DEFAULT_CH
   const want = book ? String(book).split(',').map(s => s.trim()) : null, unknown = want?.filter(id => !shown.some(b => b.id === id));
   if (unknown?.length) throw new BadRequest(`Unknown book: ${unknown.join(', ')}. The ids are ${shown.map(b => b.id).join(', ')}.`);
 
-  const { list, sure } = await look(lexicon(env), roots, q, json(env), at);
+  const { list, sure, hint } = await look(lexicon(env), roots, q, json(env), at);
   if (list.length && at >= list.length) throw new BadRequest(`This word has ${list.length} readings, so reading goes from 0 to ${list.length - 1}.`);
   const a = list[at], entries = [];
   for (const key of a ? keysOf(a) : []) {
     const place = roots.get(key); if (!place) continue;
-    const read = async file => entriesOf(await (await asset(env, file(place[1]))).text(), key), [texts, notes] = await Promise.all([read(textFile), NOTES ? read(noteFile) : []]), seen = {};
+    const read = async file => entriesOf(await (await asset(env, file(place[1]))).text(), key), [texts, notes] = await Promise.all([read(textFile), NOTES ? read(noteFile).catch(() => []) : []]), seen = {};
     for (const [, b, heading, v, page, inferred, paragraphs] of texts) {
       const bk = books[b], nth = seen[b] = (seen[b] ?? -1) + 1; if (want && !want.includes(bk.id)) continue;
       const all = paragraphs.join('\n'), vol = volumeOf(bk, v), text = cut(all, chars), end = all.length > chars ? text.length - 2 : text.length;
@@ -78,7 +78,7 @@ export async function lookup(env, { q, reading: at = 0, book, chars = DEFAULT_CH
       entries.push({ book: bookOf(bk), heading, ...(vol && { volume: vol }), page, ...(inferred && { root_inferred: true }), text, ...(all.length > chars && { truncated: true, full_length: all.length }), ...(editors?.length && { editor_notes: editors }) });
     }
   }
-  return { query: q, reading: a ? at : null, ...(!sure && list.length && { exact: false, note: 'No list or analysis here has this word with these vowel marks. The readings are the nearest words.' }), readings: await Promise.all(list.map(async (x, i) => ({ ...reading(x), ...(i === at && !x.asRoot && x.x !== 'guess' && await stands(x, env)) }))), entries, credits };
+  return { query: q, reading: a ? at : null, ...(hint && (hint.kind === 'two' ? { two_words: hint.words } : { perhaps_meant: hint.words })), ...(!sure && list.length && { exact: false, note: 'No list or analysis here has this word with these vowel marks. The readings are the nearest words.' }), readings: await Promise.all(list.map(async (x, i) => ({ ...reading(x), ...(i === at && !x.asRoot && x.x !== 'guess' && await stands(x, env)) }))), entries, credits };
 }
 function cut(s, n) {                                // at a space, never between a letter and its vowel mark
   if (s.length <= n) return s; const t = s.slice(0, n), sp = t.lastIndexOf(' ');

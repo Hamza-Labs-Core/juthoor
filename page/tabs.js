@@ -79,10 +79,11 @@ export async function meanings() {
 
 /* what the sources say of the word itself: called wrong, weak, borrowed, or the better of two. Each with its book and place; where they differ, all of them. A mistake here is easy to report */
 export async function judged(report) {
-  const S = X.model.stand, st = S?.says || []; if (!S || !(st.length || S.src.length || S.is === 'differ')) return null; const more = await Stand.sources(X.get), name = b => (typeof b === 'number' ? X.books[b].title : more[b]?.title || b), box = el('section', 'judged'); box.id = 'judged'; box.append(el('h4', '', 'ما قيل في الكلمة نفسها'));
+  const S = X.model.stand, st = S?.says || []; if (!S || !(st.length || S.src.length || S.made || S.is === 'differ')) return null; const more = await Stand.sources(X.get), name = b => (typeof b === 'number' ? X.books[b].title : more[b]?.title || b), box = el('section', 'judged'); box.id = 'judged'; box.append(el('h4', '', 'ما قيل في الكلمة نفسها'));
   const line = s => { const q = Stand.sentence(s, name), li = el('li'), via = (s.via || '').split(' / ').filter(v => v.length > 3).join('، '); q.says.forEach((t, i) => li.append(i === 1 ? (/[\u0621-\u064a] [\u0621-\u064a]/.test(t) ? t : X.link(t)) : t)); if (q.one) li.append(el('i', '', `، ${q.one}`)); li.append('.', el('small', '', `${q.by}${via ? `، عن ${via}` : ''}`)); return li; };
   const rank = { accepted: 0, wrong: 1, spelling: 1, weak: 2, better: 3 }, l = [...st].sort((a, b) => (a.one || 0) - (b.one || 0) || (rank[a.is] ?? 4) - (rank[b.is] ?? 4)); if (l.length) box.append(some(l, line, 3, 'judged'));
   if (X.model.a.in?.length && l.some(s => s.is === 'wrong' || s.is === 'spelling' || s.is === 'weak')) box.append(note(`وهي في ${X.model.a.in.map(b => X.books[b].title).slice(0, 4).join('، ')}${X.model.a.in.length > 4 ? ` و${ar(X.model.a.in.length - 4)} غيرها` : ''}. نقلت كلام الكتب كما هو، ولم أرجح بينها.`));
+  if (S.made) { const p = note(''); if (S.made.of) p.append(`${S.made.how} `, X.link(S.made.of), '. '); p.append(S.made.says); box.append(p); }
   if (S.src.length) { const p = note('الكلمة من '); S.src.forEach((s, i) => { const [b, ...at] = s.split(':'), m = more[b] || {}, n = at.length ? `، ${at.length > 1 ? `ج${ar(at[0])} ` : ''}ص${ar(at.at(-1))}` : ''; p.append(i ? '، و' : '', m.link ? out(m.link, MODERN[b] || m.title) : name(b), n); }); p.append(S.is === 'modern' || S.is === 'name' ? '. لم أجدها في المعاجم القديمة، وليس معنى ذلك أنها خطأ.' : '.'); box.append(p); }
   box.append(report('أهذا الحكم في غير موضعه؟ أبلغ عنه')); return box;
 }

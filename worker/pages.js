@@ -2,7 +2,7 @@
 // for search engines, shared links and readers without scripts. Moving from word to word inside the page never comes here.
 import { rootKey, dediac } from '../page/morph.js';
 import { clean, entriesOf, keysOf, MAX_LENGTH } from '../page/lookup.js';
-import { look } from '../page/lib/placed.js';
+import { look } from '../page/lib/placed.js'; import { madeOf } from '../page/lib/standing.js';
 import { articleOf, says } from '../page/lib/small.js';
 import { matches, which } from '../page/lib/which.js';
 import { pathOf, wordAt, titleOf, slug } from '../page/lib/names.js';
@@ -47,11 +47,11 @@ async function ofWord(env, w) {
   }
   const keys = keysOf(a).filter(k => roots.has(k)), [lists, words] = await Promise.all([Promise.all(keys.map(k => meanings(env, k))), family(env, key)]), all = lists.flat(), me = plain(a.lex), said = t => Math.max(matches(a.lex, t), which(a.diac || a.lex, t)), at = r => plain(r[0]) === me ? said(r[0].trim().split(' ')[0]) : 0;      // the harakat inside a word make it another word: رَبّ is not رُبّ
   const mine = [2, 1].flatMap(n => all.filter(r => at(r) === n)), near = all.filter(r => !mine.includes(r) && plain(r[0]) !== me && r[1].split(/[^\u0621-\u0652\u0670\u0671]+/).some(x => plain(x) === me && said(x)));
-  return { of: w, self, key, both: keys.length > 1 ? keys.map(k => wsp(slug(k))).join('، ') : '', a, rows: [...mine, ...near, ...(mine.length + near.length ? [] : all)], words, listed: words.some(x => dediac(x) === lex) };
+  return { of: w, self, key, both: keys.length > 1 ? keys.map(k => wsp(slug(k))).join('، ') : '', a, rows: [...mine, ...near, ...(mine.length + near.length ? [] : all)], words, made: madeOf(a), listed: words.some(x => dediac(x) === lex) && !madeOf(a) };      // a word that no dictionary here has is not offered to search engines
 }
 function fill(html, w, x) {
   const top = (x?.rows || []).filter(r => !(r[5] >= 0)), title = titleOf(w), root = x?.key ? wsp(slug(x.key)) : '', hex = b => [...b].map(c => books[parseInt(c, 16)]?.title).filter(Boolean);
-  const facts = !x ? 'لا كلمة في هذا العنوان. اكتب كلمة أو جذرا في خانة البحث.' : root ? `${x.both ? `جذورها في المعاجم: ${x.both}. الجذر ${root}` : `الجذر ${root}`}${x.words.length ? `، وله ${count(x.words.length, 'كلمة واحدة', 'كلمتان', 'كلمات', 'كلمة')}` : ''}. ` : '', first = top[0] ? tidy(top[0][1]) : '', text = cut((first ? `${first} ` : '') + facts, 165);
+  const made = x?.made ? `${x.made.of ? `${x.made.how} ${x.made.of}. ` : ''}${x.made.says} ` : '', facts = made + (!x ? 'لا كلمة في هذا العنوان. اكتب كلمة أو جذرا في خانة البحث.' : root ? `${x.both ? `جذورها في المعاجم: ${x.both}. الجذر ${root}` : `الجذر ${root}`}${x.words.length ? `، وله ${count(x.words.length, 'كلمة واحدة', 'كلمتان', 'كلمات', 'كلمة')}` : ''}. ` : ''), first = made ? '' : top[0] ? tidy(top[0][1]) : '', text = cut((first ? `${first} ` : '') + facts, 165);
   const self = x?.self ? url(x.self) : SITE + '/', index = x?.listed && first, name = w ? (/^\S( \S)+$/.test(w) ? slug(w) : w) : 'جذور';
   const link = (q, t = q) => `<a href="${esc(encodeURI(pathOf(q)))}">${esc(t)}</a>`, i = x?.key ? order.indexOf(x.key) : -1, by = i < 0 ? [] : [...order.slice(Math.max(0, i - 4), i), ...order.slice(i + 1, i + 5)];
   const read = `<article id="read"><h1>${esc(/^\S( \S)+$/.test(w) ? `معنى الجذر ${slug(w)}` : w ? `معنى ${w}` : 'جذور')}</h1><p>${esc(facts)}${root && !/^\S( \S)+$/.test(w) ? link(root, `كل ما في الجذر ${root}`) : ''}</p>${top.length ? `<h2>في المعاجم</h2><ol>${top.slice(0, 14).map(r => `<li><p>${esc(cut(tidy(r[1]), 700))}</p><cite>${esc(hex(r[2]).join('، '))}</cite></li>`).join('')}</ol>` : ''}${x?.words.length ? `<h2>كلمات الجذر ${esc(root)}</h2><p>${[...new Set(x.words)].map(k => link(dediac(k), k)).join('، ')}</p>` : ''}${by.length ? `<h2>جذور تجاوره</h2><p>${by.map(k => link(wsp(k), wsp(slug(k)))).join('، ')}</p>` : ''}<p>${link('', 'جذور: معجم عربي على الجذور')}</p></article>`;

@@ -1,7 +1,7 @@
 // Everything the designs know: a search becomes one model. No drawing here.
 import { sounds } from './names.js';
 import { waznOf } from './wazn.js';
-import { look, touched, TWIN } from './placed.js';
+import { look, opens, touched, TWIN } from './placed.js';
 import { same } from './exact.js';
 import { Morph, dediac, rootKey } from '../morph.js';
 import { articleOf } from './small.js';
@@ -22,7 +22,7 @@ export async function open() { const p = await get('data/s/page.json'); books = 
 // the bare readings of a spelling, and the readings as the page shows them, for the page's own questions: what is the past of this verb?
 export const known = async w => { await ready(); return M.known(w); }, analyze = async w => { await ready(); return (await M.analyze(w)).list; };
 // the reading that a word opens with, for the word check
-export const first = async w => { await ready(); return (await look(M, R, w, get)).list[0]; };
+export const first = async w => { await ready(); return opens(M, R, w, get); };
 // what a word that was touched in a text opens: the word itself, without the letters that are joined to it
 export const itself = async w => { try { await ready(); return await touched(M, R, w, get); } catch { return { q: w, at: 0 }; } };
 export const ready = () => full ??= Promise.all([get('data/s/roots.txt'), get('data/root_fixes.json'), get('data/s/old.json').catch(() => ({}))]).then(([t, fx, was]) => { R = new Map(); R.old = was.old || {}; R.names = new Set(was.names); order = []; t.split('\n').forEach((l, n) => l.split(' ').forEach(k => { R.set(k, [k, n]); order.push(k); })); M = new Morph(n => get('data/morph/' + n), R, fx.fix); return M.init(); }).catch(e => { full = null; throw e; });
@@ -65,7 +65,8 @@ async function printed(one, list) {
   return word(keys[0] || '', { x: 'near', to: list[0].diac });
 }
 export async function search(q, at = 0) {
-  q = clean(q); await ready(); let { one, list, sure } = await look(M, R, q, get, at); if (at >= TWIN.v) at = 0; const first = list[0]; if (!first || first.x === 'guess' || first.x === 'obj' || first.x === 'obj2') { const f = await attested(one).catch(() => null); if (f && first?.x !== 'guess' && first?.key === f.key) ; else if (f) list = [f, ...list.filter(x => x.x !== 'guess' && x.key !== f.key)]; }
+  q = clean(q); await ready(); let { one, list, sure } = await look(M, R, q, get, at); if (at >= TWIN.v) at = 0; const first = list[0]; if (first?.x === 'rule' && first.more.of && first.more.far) { const f = await attested(one).catch(() => null); if (f && f.key === first.key) list = [{ ...first, in: f.in, more: { ...first.more, far: 1 } }, ...list.slice(1)]; }      // it stands in the books' text, in an article of its own root
+  if (!first || first.x === 'guess' || first.x === 'obj' || first.x === 'obj2') { const f = await attested(one).catch(() => null); if (f && first?.x !== 'guess' && first?.key === f.key) ; else if (f) list = [f, ...list.filter(x => x.x !== 'guess' && x.key !== f.key)]; }
   if (!sure && at < 99 && !['guess', 'obj', 'obj2'].includes(first?.x) && list[0] && !list[0].asRoot) list = [await printed(one, list), ...list];
   const a = list[at], m = { q, one, list, at, a, key: a?.key || '', entries: [], family: [], trees: [], near: [], guess: a?.x === 'guess' || a?.x === 'near' };
   if (!a) return m;
