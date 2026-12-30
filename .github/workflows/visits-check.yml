@@ -18,3 +18,5 @@ jobs:
         with:
           node-version: 22
       - run: node build/visits_check.mjs
+        env:
+          LOOK: 1
