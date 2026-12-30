@@ -243,7 +243,7 @@ async function sections() {
 const TOWN = { PS: 'فلسطين', SY: 'سوريا', LEV: 'بلاد الشام', EG: 'مصر', AE: 'الإمارات', GULF: 'الخليج', SA: 'السعودية', IQ: 'العراق', YE: 'اليمن', OM: 'عمان', BH: 'البحرين', TN: 'تونس', MA: 'المغرب', LY: 'ليبيا', DZ: 'الجزائر', SD: 'السودان', TD: 'تشاد', BEDAWI: 'البادية' };
 function verdict(c) {
   if (!c) return ''; if (c.vowels === 'differ') return 'هذا الضبط لا يوافق قراءة أعرفها'; if (c.verdict === 'spelling' || (c.grade === 'spoken' && c.write && model.a && !model.guess)) return 'إملاؤها الكامل: '; if (c.verdict === 'mistake') return 'لم أجدها، ولعلها خطأ في الكتابة'; if (c.verdict === 'unknown') return 'لم أجدها'; if (c.verdict !== 'word') return '';
-  if (c.quran) return 'من كلمات القرآن'; if (c.grade === 'spoken') return 'عامية، ' + c.spoken.places.slice(0, 3).map(p => TOWN[p] || p).join('، '); return { books: c.books?.books === 14 ? 'في المعاجم كلها' : `في ${ar(c.books?.books || 0)} من ١٤ معجما`, name: 'اسم علم', borrowed: 'كلمة حديثة أو معربة', form: 'صيغة معروفة' }[c.grade] || '';
+  if (c.quran) return 'من كلمات القرآن'; if (c.grade === 'spoken') return 'عامية، ' + c.spoken.places.slice(0, 3).map(p => TOWN[p] || p).join('، '); return { books: c.books?.books === 14 ? 'في المعاجم كلها' : `في ${ar(c.books?.books || 0)} من ١٤ معجما`, name: 'اسم علم', borrowed: 'كلمة حديثة أو معربة', printed: 'مستعملة في كتب كثيرة', form: 'صيغة معروفة' }[c.grade] || '';
 }
 const plain_ = w => bare(w).replace(/[أإآٱ]/g, 'ا').replace(/ى$/, 'ا').replace(/ة$/, 'ه');
 async function heard() {

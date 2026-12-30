@@ -113,9 +113,19 @@ export class Checker {
     return out.slice(0, max);
   }
 
-  // The answer. grade: books | form | spoken | name | borrowed | spelling | unknown
+  // The answer. grade: books | form | spoken | name | borrowed | printed | spelling | unknown
   // verdict: 'word' it is one, 'spelling' a known word spelled loosely, 'mistake' probably a mistake, 'unknown' no way to tell
-  async check(input, { suggest = 5 } = {}) {
+  // A word that the lists here lack is asked for in the table of printed spellings (worker/words.js), so that the page, /api/check and the MCP tool say the same: it is right, or a mistake, or not known.
+  // judge(word) -> { answer, nearest }. It is one large file, so the page asks the Worker. When it can't be asked, nothing is called a mistake
+  async check(input, o) {
+    const out = await this.lists(input, o); const { made, seen } = out; delete out.made; delete out.seen; if (!this.judge || !(made || /^(mistake|unknown)$/.test(out.verdict))) return out; const j = await this.judge(out.word).catch(() => null);
+    if (made && j?.answer !== 'mistake') return out;      // a word that only other books have is one, unless a far more usual spelling lies next to it (تائفة, طائفة)
+    if (j?.answer === 'right') { out.verdict = 'word'; out.grade = 'printed'; delete out.near; delete out.write; }
+    else if (j?.answer === 'mistake') { out.verdict = 'mistake'; const had = new Map((out.near || []).map(x => [x.word, x])); out.near = [...j.nearest.map(w => had.get(w) || { word: w, likely: 0.5 }), ...[...had.values()].filter(x => !j.nearest.includes(x.word))].slice(0, 5); out.write = j.nearest.slice(0, 1); if (!out.write.length) delete out.write; }
+    else if (!seen) { out.verdict = 'unknown'; delete out.write; if (j?.nearest.length && !out.near?.length && o?.suggest !== 0) out.near = j.nearest.map(w => ({ word: w, likely: 0.5 })); }
+    return out;
+  }
+  async lists(input, { suggest = 5 } = {}) {
     await this.init();
     const w0 = clean(input), w = dediac(w0).replace(/ٱ/g, 'ا'); if (!w) return { word: input, verdict: 'none' };
     if (w.length === 1) return { word: w, verdict: 'word', grade: 'letter' };
@@ -164,9 +174,9 @@ export class Checker {
     }
     // A word that no dictionary here has, but other books or writings do (page/lib/placed.js), and a form of one, is a word. One that is only possible by rule stays unknown, and says so
     if (its && (out.verdict === 'unknown' || out.verdict === 'mistake')) { const l = its.more?.l, far = its.more?.far || 0, x = its.diac && dediac(its.diac).replace(/ٱ/g, 'ا') === w;
-      if (its.hint) { out.verdict = 'mistake'; if (its.hint.kind === 'two') out.split = its.hint.words; else out.write = its.hint.words; }
+      if (its.hint) { out.verdict = 'mistake'; out.seen = 1; if (its.hint.kind === 'two') out.split = its.hint.words; else out.write = its.hint.words; }
       else if (x && far > 3) out.possible = its.more.of?.[0] || true;
-      else if (x && (its.of || 'rufm'.includes(l || '-'))) { out.verdict = 'word'; out.grade = l === 'm' ? 'name' : 'form'; out.root = its.root || null; delete out.write; delete out.near; out.readings = readingsOf([its]); if (its.of) out.from = its.lex; } }
+      else if (x && (its.of || 'rufm'.includes(l || '-'))) { out.verdict = 'word'; out.grade = l === 'm' ? 'name' : 'form'; out.root = its.root || null; delete out.write; delete out.near; out.readings = readingsOf([its]); if (l === 'r' || l === 'u') out.made = 1; if (its.of) out.from = its.lex; } }
     // the root is the one that the word stands under in the list of words and roots, or each of them when the books give it two
     if (this.first && (out.verdict === 'word' || out.verdict === 'spelling')) { const a = its; if (a?.roots) { out.root = a.root; if (a.roots.length > 1) out.roots = a.roots.map(k => k.replace(/ء/g, 'أ')); const x = dediac(a.diac).replace(/ٱ/g, 'ا'); if (out.write && MARKS.test(w0) && x !== w && !out.write.includes(x)) { out.write = [x]; out.readings = readingsOf([a]); } } }
     if (MARKS.test(w0) && exact.length) {           // the vowels given fit no reading of these letters

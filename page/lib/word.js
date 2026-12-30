@@ -4,7 +4,7 @@ let checker, sound; const dir = 'data/check/', memo = new Map();
 const checks = async () => { await ready(); const { Checker } = await import('../check.js');
   // the same search for near words, but asking for all the small files it needs at once and not one after another
   class Fast extends Checker { async near(w, max = 5, wide = true) { const warm = async all => { const c = new Map(); this.edits(w, c, all); await Promise.all([...c.keys()].map(x => this.weight(x))); }; await warm(false); const first = await super.near(w, max, false); if (!wide || !this.far || first[0]?.score < .95) return first; await warm(true); return super.near(w, max, true); } }
-  if (!checker) { checker = new Fast(lexicon(), n => get(dir + n).then(x => typeof x === 'string' ? x : JSON.stringify(x))); checker.first = first; } return checker; };
+  if (!checker) { checker = new Fast(lexicon(), n => get(dir + n).then(x => typeof x === 'string' ? x : JSON.stringify(x))); checker.first = first; checker.judge = async w => { const r = await fetch('/api/check?spelling=' + encodeURIComponent(w), { signal: AbortSignal.timeout?.(4000) }); if (!r.ok) throw r; return r.json(); }; } return checker; };
 export const sounds = async () => sound ??= await import('../sound.js');
 // suggest 0: only whether it is known, which needs two small files. The nearest words are asked for apart, because they need more.
 // far: also words two slips away, which can bring up to 2 MB, so only when a reader asks

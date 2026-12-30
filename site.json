@@ -10,5 +10,5 @@
   "recitation": {"on": true, "source": "quran.com", "reciter": "minshawi", "version": 1},
   "text": {"about": "texts/shamela.json"},
   "data": {"release": "data-1", "file": "juthoor-data-1.tar.xz", "sha256": "9109a200fb8126aa7d2d8fa7ca8d541dabefeaa7c331057768a24cf6945d7839",
-    "added": {"file": "juthoor-added-1.tar.xz", "sha256": "585b4a0b054020c2b4a696421f8c49f61de5a46096a24c6427b4895060f9223d"}}
+    "added": {"file": "juthoor-added-1.tar.xz", "sha256": "585b4a0b054020c2b4a696421f8c49f61de5a46096a24c6427b4895060f9223d"}, "spellings": { "file": "juthoor-words-bin-2.tar.xz", "sha256": "f5705635f5f3805cdf7064b025453731ead146fecfc849fecc92ff3b2f16c769" }}
 }

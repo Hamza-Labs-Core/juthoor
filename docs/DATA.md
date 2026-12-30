@@ -72,6 +72,8 @@ The source files name an entry by its heading, and a heading is not always a roo
 - `texts/all-words/spellings.tsv.xz` (by `build/spellings.mjs`) has the written forms that the analysis cannot take apart, each with its word, two words run together, and likely slips: `data/f/`. It has no counts and no text of a book.
 - In samples read by eye about 1 in 20 of the made words that are said to be used was wrong, 1 in 12 of the names, and 1 in 25 of the slips.
 - To take a label or a word out for good, add it to `NOT` in `build/all_words.py`.
+## The table of printed spellings
+`words.bin` (11 MB) comes from the draft release too, in a file of its own (`spellings` in `site.json`). For each spelling that dictionaries, lists or more than 7,300 counted books have, it holds a hash, how common it is and what is known of it: no words and no text. `worker/words.js` reads it once for as long as the Worker lives. The MCP tool `check_words` (up to 2,000 words a call), `/api/check` and the page ask it, so they give one answer: where the site's own lists lack a word, the table says right, mistake or not known. The page asks the Worker for that (`/api/check?spelling=`), and when it can't, it calls nothing a mistake.
 
 ## Words and roots
 

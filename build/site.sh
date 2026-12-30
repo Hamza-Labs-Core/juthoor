@@ -13,6 +13,7 @@ python3 build/roots.py "$tmp/own/relations" "$tmp/own/text" "$from/family" "$tmp
 python3 build/site_text.py "$tmp/rooted/text" "$tmp/text"            # the settings: hidden books, notes, contact
 FAMILY="$tmp/rooted/family" TEXT="$tmp/text" sh pipelines/words/run.sh "$from" "$tmp/words" > "$tmp/words.log" 2>&1 & words=$!                       # the words that the books explain, root by root
 python3 build/check_split.py "$from/check" page/data/check "$tmp/mended/stuck.txt"
+cp "$from/words.bin" page/data/words.bin                     # the table of spellings for the MCP tool check_words (worker/words.js). It holds no words, only their hashes
 python3 build/poets.py "$tmp/rooted/relations" "$tmp/text" "$tmp/named" "$hidden"      # the poet of each line, from the words around it, the notes, and the other places where it is quoted
 python3 pipelines/relations/whole.py "$tmp/named" "$tmp/rooted/text" "$tmp/whole" "$hidden"      # each meaning as one whole passage of its book
 node --max-old-space-size=5000 build/said.mjs "$tmp/whole" "$from/spoken" page/data/said "$hidden"

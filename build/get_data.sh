@@ -14,3 +14,5 @@ mkdir -p .data
 take "$id" "$file" "$sum"
 # the entries that the first cut of the books had lost, in a file of their own. The site can be made without them
 file=$(get added.file); id=$(find "$file"); if [ -n "$id" ]; then take "$id" "$file" "$(get added.sha256)"; else echo "$file is not in the release yet: the site is made without it"; fi
+# the table of printed spellings that the word check asks (worker/words.js)
+file=$(get spellings.file); id=$(find "$file"); [ -n "$id" ] || { echo "No $file in the release"; exit 3; }; take "$id" "$file" "$(get spellings.sha256)"
