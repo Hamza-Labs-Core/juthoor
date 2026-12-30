@@ -20,8 +20,8 @@ export const MAKERS = {
     for (let i = 0; d && d.status === 'PENDING' && i < 9; i++) { await rest(400 + i * 300); r = await call('/v1/jobs?jobId=' + encodeURIComponent(id), { headers }); if (!r.ok) return r; d = (await r.json()).data; d = d?.data?.status ? d.data : d; }
     const link = d?.status === 'COMPLETED' && (d.mediaUrl || d.jobResponse?.ttsMediaFile); return /^https?:/.test(link || '') ? call(link, {}) : { ok: false, status: 0 };       // the link is signed: it gets no key
   } },
-  // Silma. model silma-tts-v2-msa for formal Arabic, silma-tts-v2-ksa for Saudi; voice is a name. The sound comes in the answer, a plain wave of 24,000 samples a second. take: the same seed gives the same sound, so a word that is asked for again gets another
-  silma: { secret: 'SILMA_API_KEY', at: 'https://api.silma.ai', make: (v, text, key, call, take = 0) => call('/tts/v2/generate', json({ apiKey: key }, { model_id: v.model, voice_id: v.voice, text, response_format: 'wav', seed: 1 + take })) },
+  // Silma. model silma-tts-v2-msa for formal Arabic, silma-tts-v2-ksa for Saudi; voice is a name. The sound comes in the answer, a plain wave of 24,000 samples a second. take: the same seed gives the same sound, so a word that is asked for again gets another. With a comma after it a word is seldom cut: one of eight, against three or four of eight without it (trial 4, d3402b9)
+  silma: { secret: 'SILMA_API_KEY', ends: ['،', '.', '،'], at: 'https://api.silma.ai', make: (v, text, key, call, take = 0) => call('/tts/v2/generate', json({ apiKey: key }, { model_id: v.model, voice_id: v.voice, text, response_format: 'wav', seed: 1 + take })) },
   munsit: { secret: 'MUNSIT_API_KEY', at: 'https://api.munsit.com', make: (v, text, key, call) => call(`/api/v1/text-to-speech/${v.model}`, json({ 'x-api-key': key }, { voice_id: v.voice, text, stability: 1, dialect: 'fusha', sample_rate: 24000 })) },
   own: null,                                      // sounds made on one's own computer and brought in with build/voice_ahead.mjs --from. Nobody is ever asked
 };

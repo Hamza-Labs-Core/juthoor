@@ -39,7 +39,7 @@ On 30 December 2026 Juthoor's owner asked for Silma in place of Hamsa and picked
 - **All the words once:** the 120,684 words and 10,024 syllables of the first list are 928,000 characters, one month at $50. The 332,571 real words of the newer list would be about 2.4 million. Count about a tenth more for words said wrong and asked for again.
 - **What it cuts:** Silma sometimes ends a file before the word is over. In the first trial the م of الضَّيْثَم was swallowed in nine voices of ten, and كُتِب stopped in Abdulaziz's last vowel. The files came so from Silma: only quiet was taken off here. `cut` in `heard.js` finds such a sound, and the word is asked for again like one with a wrong haraka.
 - **Countries:** Silma has only a Saudi model, `silma-tts-v2-ksa`. For it, write `"ksa": {"maker": "silma", "model": "silma-tts-v2-ksa", "voice": "NAME"}` in `lands.voices`. The others stay with Hamsa (`lands.maker`).
-- The same seed gives the same sound, so a word asked for again is asked for with another seed.
+- The same seed gives the same sound, so a word asked for again is asked for with another seed. Each word is given with a comma after it, one letter more a word. With it far fewer words are cut.
 
 ## Loudness
 
