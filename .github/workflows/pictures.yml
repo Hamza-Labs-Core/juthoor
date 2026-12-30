@@ -1,0 +1,32 @@
+name: Pictures
+# Pictures of a change from a real browser, to be looked at before it goes online. It runs only on the branch "pictures", publishes nothing, and has no key of the site
+on:
+  push:
+    branches: [pictures]
+permissions:
+  contents: read
+jobs:
+  pictures:
+    if: github.ref == 'refs/heads/pictures'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: write # to read the draft release with the data, as in site.yml. Only that step is given the token
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 20
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: 22
+      - name: Get the data
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: build/get_data.sh
+      - run: build/site.sh
+      - name: The page before the last change
+        run: mkdir -p /tmp/before && git archive 6a256e6 page | tar -x -C /tmp/before && rm -rf /tmp/before/page/data && ln -s "$PWD/page/data" /tmp/before/page/data
+      - run: node build/pictures.mjs
+        env:
+          BEFORE: /tmp/before/page
