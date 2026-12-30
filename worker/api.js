@@ -40,7 +40,7 @@ function reading(a) {
   const note = { guess: 'A guess: this form is not in the word lexicon, so the root comes from removing added letters.', deriv: `Formed from the verb ${a.from}; the form itself is not in the lexicon.` }[a.x];
   return {
     word: a.diac, root: a.root || null, ...(a.roots?.length > 1 && { roots: a.roots.map(k => ({ root: k.replace(/ء/g, 'أ'), ...said(a, k) })) }), ...(a.also && { also_filed_under: a.also }), ...(a.lex && { base_word: a.lex }), ...(a.wazn && { pattern: a.wazn }), ...(a.form && { verb_form: a.form }), ...(a.gloss && { english: a.gloss.split(';').join(', ') }),
-    ...(a.x !== 'guess' && { type: a.segs.find(s => s.k === 'stem').en, features: a.feats.en, pieces: a.segs.map(s => ({ text: s.t, role: s.en })) }), ...(note && { note }),
+    ...(a.x !== 'guess' && { type: a.segs.find(s => s.k === 'stem').en || a.type?.[1], features: a.feats.en, pieces: a.segs.map(s => ({ text: s.t, role: s.en })) }), ...(note && { note }),
   };
 }
 

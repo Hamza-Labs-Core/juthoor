@@ -87,7 +87,7 @@ for (_, F), ks in kin.items():
 part = {}                                                                     # which of the words that are spelled the same is the verb
 words = []                                                                    # (said, nth, how many share the spelling, roots, from, rows of each root, claims)
 for k, by in lists.items():
-    if k in two:
+    if k in two and not (trees != 'all' and k in settled and letters(k) not in trees):      # until every word may show its trees, a word that is settled too stays as it is
         rs = two[k]; by = {r: l for r, l in by.items() if r not in drop.get(k, ())}; other = []
         for spec in apart.get(k, ()):                                         # خال the uncle has two roots by the books, and خال he thought is another word
             its = {}
@@ -142,7 +142,9 @@ for i, (k, nth, same, rs, frm, by, claims) in enumerate(words):
     if fixed.get(k) == rs[0]: more['whole'] = 1                                          # whoever writes these letters means this word: سعديك, and not سَعْدِيّ with a pronoun
     c1 = letters(name); off = claims and trees != 'all' and c1 not in trees
     if off: more.pop('two', None)
-    row = [name, rs[0] if off else ' '.join(rs), f'{all_:x}', *([more] if more else [])]; found[shard(c1)][c1].append((nth, -(max(w[4] or 0 for w in mine) * 20 + bits(all_)), row))
+    # what the books use it as, one letter after the books: a verb, a noun, the plural of one, an adjective, or a verb and a noun
+    kinds = {'v' if w[1] == 'v' else 's' if w[1] == 'a' else 'l' if len(w) > 7 and re.search('pl(?!ace)', w[7] or '') else 'n' for w in mine}; kind = 'w' if 'v' in kinds and len(kinds) > 1 else kinds.pop() if len(kinds) == 1 else 'n'
+    row = [name, rs[0] if off else ' '.join(rs), f'{all_:x}{kind}', *([more] if more else [])]; found[shard(c1)][c1].append((nth, -(max(w[4] or 0 for w in mine) * 20 + bits(all_)), row))
     # the word on the tree of each of its roots: a verb and a noun that are said alike are two fruits
     for r in rs:
         for verb in (True, False):

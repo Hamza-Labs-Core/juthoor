@@ -1,6 +1,7 @@
 // Everything the designs know: a search becomes one model. No drawing here.
 import { sounds } from './names.js';
-import { look } from './placed.js';
+import { waznOf } from './wazn.js';
+import { look, TWIN } from './placed.js';
 import { same } from './exact.js';
 import { Morph, dediac, rootKey } from '../morph.js';
 import { articleOf } from './small.js';
@@ -37,8 +38,14 @@ export function lettersOf(a) {
   best?.got.forEach((k, i) => { if (k >= 0) out[k].r = i; });
   return out;
 }
-// A word that only the books have gives way to one that is said the same: it would stand on the tree twice and open the same page
-const once = l => { const known = w => w.en || w.form || w.common, seen = new Set(l.filter(known).map(w => sounds(w.word))); return l.filter(w => { if (known(w)) return true; const s = sounds(w.word); return !seen.has(s) && seen.add(s); }); };
+// A word that only the books have gives way to one that is said the same: it would stand on the tree twice and open the same page.
+// A verb and a noun that are said the same are two words, غَدَقَ and الغَدَق, and each opens its own page: when four books or more have the one that the analysis lacks, or more books than have the other
+const many = b => { let n = 0; for (; b; b &= b - 1) n++; return n; }, side = w => (w.kind === 'v' ? 'v' : 'n');
+const once = l => {
+  const known = w => w.en || w.form || w.common, seen = new Map(); for (const w of l) if (known(w)) { const s = sounds(w.word); (seen.get(s) || seen.set(s, []).get(s)).push(w); }
+  const out = l.filter(w => { if (known(w)) return true; const s = sounds(w.word), had = seen.get(s) || seen.set(s, []).get(s), n = many(w.books); if (had.some(o => side(o) === side(w)) || (had.length && n < 4 && n <= Math.max(...had.map(o => many(o.books))))) return false; had.push(w); return true; });
+  for (const w of out) if (!w.nth && MARK.test(w.word) && seen.get(sounds(w.word))?.some(o => side(o) !== side(w))) w.nth = TWIN[side(w)]; return out;
+};
 const words = l => once(l.map(([word, kind, form, en, common, sure = 0, books = 0, note = '', nth = 0]) => ({ word, kind, form, en, common, sure, books, note: note || '', nth })));      // sure 3: a book explains it; books: a bit for each of them; note: pl, place, person;
 // A word the list does not know but the books have: the root of the article it stands in, the books that have it, and its marks as a book prints them
 const flatten = s => bare(s).replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي');
@@ -51,11 +58,11 @@ async function attested(w) {
 // A word with its harakat that neither the analysis nor the list has. It may stand so in a book, in the entries of the roots of the nearest words: then it is a word of that root. Else it is not found, and the near ones are offered
 async function printed(one, list) {
   const { meanings } = await import('./said.js'), l = list.filter(a => a.key && a.x !== 'guess'), keys = [...new Set(l.flatMap(a => a.roots || [a.key]))].slice(0, 3), word = (key, more) => ({ root: key.replace(/ء/g, 'أ'), key, diac: one, lex: one.normalize('NFC').replace(/[\u064b-\u0650]+$/, ''), gloss: '', pos: '', pat: '', wazn: '', form: '', segs: [{ k: 'stem', t: one, ar: '' }], feats: { ar: [], en: [] }, alts: [], marks: true, in: [], ...more });
-  for (const k of keys) { const has = new Set(); for (const r of (await meanings(k).catch(() => null))?.m || []) if (r && (r[0] + ' ' + r[1]).match(/[\u0621-\u063a\u0641-\u0652\u0670\u0671]+/g)?.some(w => w.length > 2 && same(one, w) > 1)) for (const b of r[2]) has.add(parseInt(b, 16)); if (has.size) return word(k, { x: 'book', exact: 1, in: [...has].sort((a, b) => a - b) }); }
+  for (const k of keys) { const has = new Set(); for (const r of (await meanings(k).catch(() => null))?.m || []) if (r && (r[0] + ' ' + r[1]).match(/[\u0621-\u063a\u0641-\u0652\u0670\u0671]+/g)?.some(w => w.length > 2 && same(one, w) > 1)) for (const b of r[2]) has.add(parseInt(b, 16)); if (has.size) return word(k, { x: 'book', exact: 1, in: [...has].sort((a, b) => a - b), wazn: waznOf(one, k) }); }
   return word(keys[0] || '', { x: 'near', to: list[0].diac });
 }
 export async function search(q, at = 0) {
-  q = clean(q); await ready(); let { one, list, sure } = await look(M, R, q, get, at); if (at >= 99) at = 0; const first = list[0]; if (!first || first.x === 'guess' || first.x === 'obj' || first.x === 'obj2') { const f = await attested(one).catch(() => null); if (f && first?.x !== 'guess' && first?.key === f.key) ; else if (f) list = [f, ...list.filter(x => x.x !== 'guess' && x.key !== f.key)]; }
+  q = clean(q); await ready(); let { one, list, sure } = await look(M, R, q, get, at); if (at >= TWIN.v) at = 0; const first = list[0]; if (!first || first.x === 'guess' || first.x === 'obj' || first.x === 'obj2') { const f = await attested(one).catch(() => null); if (f && first?.x !== 'guess' && first?.key === f.key) ; else if (f) list = [f, ...list.filter(x => x.x !== 'guess' && x.key !== f.key)]; }
   if (!sure && at < 99 && !['guess', 'obj', 'obj2'].includes(first?.x) && list[0] && !list[0].asRoot) list = [await printed(one, list), ...list];
   const a = list[at], m = { q, one, list, at, a, key: a?.key || '', entries: [], family: [], trees: [], near: [], guess: a?.x === 'guess' || a?.x === 'near' };
   if (!a) return m;
