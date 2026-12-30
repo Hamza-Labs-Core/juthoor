@@ -248,8 +248,7 @@ export async function credits() { const i = await Said.spokenInfo(), ul = el('ul
 
 /* why a word has more than one root: under each root what the books say, in their own words, those that give the origin before those that only list the word there */
 export function roots() {
-  const m = X.model, two = m.a.more?.two || {}, d = el('div'); d.append(note('اختلفت المعاجم في أصل هذه الكلمة، فهي هنا كلمة واحدة على شجرتين. وهذا كلامها نفسه.'));
-  if (m.trees.length > 2) d.firstChild.textContent = 'اختلفت المعاجم في أصل هذه الكلمة، فهي هنا كلمة واحدة على ثلاث شجرات. وهذا كلامها نفسه.';
+  const m = X.model, two = m.a.more?.two || {}, d = el('div'); d.append(note('اختلفت المعاجم في أصل هذه الكلمة، فهي هنا كلمة واحدة بين أشجارها. وهذا كلامها نفسه.'));
   for (const t of m.trees) {
     const l = (two[t.key] || []).slice().sort((a, b) => b[8] - a[8] || a[0] - b[0]), h = el('h3'), ul = el('ul', 'finds'); h.append(X.link(wsp(t.root), 'to')); d.append(h);
     if (!l.length) { d.append(note('ترد في مادته، ولا كتاب ينص على الأصل.')); continue; }
