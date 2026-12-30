@@ -13,11 +13,11 @@ jobs:
       fail-fast: false
       max-parallel: 8
       matrix:
-        part: [0, 1, 2, 3]
+        part: [0, 1, 2, 3, 4, 5, 6, 7]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - run: python3 -m pip install -q --break-system-packages numpy numba && (which ffmpeg || (sudo apt-get update -q && sudo apt-get install -y -q ffmpeg)) > /dev/null
-      - run: python3 pipelines/recitation/repeats.py texts/recitation/minshawi.json.gz texts/recitation/husary.json.gz https://verses.quran.foundation/Minshawi/Murattal/mp3/ out.json 0 1 $(awk 'NR % 4 == ${{ matrix.part }}' pipelines/recitation/trial.txt)
+      - run: python3 pipelines/recitation/repeats.py texts/recitation/minshawi.json.gz texts/recitation/husary.json.gz https://verses.quran.foundation/Minshawi/Murattal/mp3/ out.json ${{ matrix.part }} 8
       - run: python3 -c "import json;[print(k, json.dumps(v, ensure_ascii=False, separators=(',', ':'))) for k, v in json.load(open('out.json')).items()]"

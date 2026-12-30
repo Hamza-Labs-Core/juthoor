@@ -86,7 +86,8 @@ def fits(f, t, by, k):
     a, b, p, q = (f[x] / SEC for x in ('from', 'to', 'at', 'till')); L = b - a; one = [w for w in t if w[1] <= a + .3] or t[:1]; two = [w for w in t if w[1] >= q - .3]; x, y = one[-1], two[0] if two else None
     more = ((y[1] if y else t[-1][2]) - x[1] - k * by[x[0]:(y[0] if y else len(by))].sum()) / (p - a); f['more'] = round(float(more), 2)
     top = (.7 if L >= 3 else .66 if L >= 1.8 else .6 if L >= 1.1 else .5) + (0 if not .55 < more < 1.6 else .13 if L >= 1.8 else .1)
-    return 0 if more < .35 else 2 if f['fit'] < top else 1 if f['fit'] < top + .06 else 0
+    if more < .35 and not (L >= 3 and f['fit'] < .68): return 0
+    return 2 if f['fit'] < top else 1 if f['fit'] < top + .06 else 0
 
 def carry(path, at, side):
     """A moment on one side of a repeat, on the other side."""
