@@ -13,15 +13,17 @@ const own = (s, a) => ({ url: `${R.at}${three(s)}${three(a)}.mp3`, times: get(ne
 const LONG = 5500;
 export const now = (times, ms) => { let i = -1; for (let k = 0; k < times.length && times[k][2] <= ms; k++) i = k; if (i < 0) return null; const next = times[i + 1]?.[2] ?? Infinity; const [, , from, to] = times[i]; return ms < (to - from > LONG ? from + LONG : to + Math.min(900, next - to)) ? times[i] : null; };
 // p: the verse on the page, whose p.words are its words one by one, without the basmala that stands above it
+// one verse can stand twice on the page, on the stand and in its tab: both buttons say that it is being recited, and either stops it
+let said = ''; const show = (c, on) => { for (const b of document.querySelectorAll('.play.verse')) if (b.dataset.v === said) b.classList.toggle(c, on); };
 export function button(s, a, p) {
-  const b = make('play aloud', `استمع إلى الآية بصوت ${R.name}`, PLAY), W = p.words || []; let lit = [], clock = 0, late = 0;
+  const b = make('play verse', `استمع إلى الآية بصوت ${R.name}`, PLAY), W = p.words || []; let lit = [], clock = 0, late = 0; const key = b.dataset.v = `${s}:${a}`; if (said === key) b.classList.add('on');
   const light = x => { if (x === lit.from) return; for (const w of lit) w.classList.remove('now'); lit = x ? W.slice(x[0], x[1]) : []; lit.from = x; for (const w of lit) w.classList.add('now'); };
   b.onclick = async e => {
-    e.stopPropagation(); mute(b); if (held(b)) return quiet(); au ??= new Audio(); let times = [], begun = false;
-    const me = take(b, () => { clearInterval(clock); clearTimeout(late); au.onplaying = au.onended = au.onerror = null; au.pause(); light(null); b.classList.remove('soon'); }), lost = () => { if (!me.mine()) return; me.end(); mute(b, 'تعذر تشغيل التلاوة الآن.'); };
+    e.stopPropagation(); mute(b); if (held(b) || said === key) return quiet(); au ??= new Audio(); let times = [], begun = false;
+    const me = take(b, () => { clearInterval(clock); clearTimeout(late); au.onplaying = au.onended = au.onerror = null; au.pause(); light(null); b.classList.remove('soon'); show('on', false); show('soon', false); said = ''; }), lost = () => { if (!me.mine()) return; me.end(); mute(b, 'تعذر تشغيل التلاوة الآن.'); };
     // the word lights are an addition: when the times don't fit the words, or don't come, the verse is recited without them
     const fit = l => { if (Array.isArray(l) && l.length && Math.max(...l.map(x => x[1])) === W.length) times = l; }, start = url => { au.onerror = lost; au.onended = () => me.end(); au.onplaying = () => { begun = true; clearTimeout(late); b.classList.remove('soon'); }; au.src = url; au.play()?.catch?.(x => { if (x?.name !== 'AbortError') lost(); }); };
-    b.classList.add('soon'); late = setTimeout(() => { if (!begun) lost(); }, LATE); clock = setInterval(() => { if (!b.isConnected) me.end(); else if (begun) light(now(times, au.currentTime * 1000)); }, 50);        // when the reader leaves the verse, it stops
+    said = key; show('on', true); b.classList.add('soon'); late = setTimeout(() => { if (!begun) lost(); }, LATE); clock = setInterval(() => { if (!b.isConnected) me.end(); else if (begun) light(now(times, au.currentTime * 1000)); }, 50);        // when the reader leaves the verse, it stops
     const alone = () => { const v = own(s, a); start(v.url); v.times.then(l => { if (me.mine()) fit(l); }, () => {}); }; if (!R.api) return alone();
     au.src = HUSH; au.play()?.catch?.(() => {});                    // a phone lets a page play later only what a touch has started
     try { const v = await get(`/api/recite?v=${s}:${a}`); if (!me.mine()) return; fit(v.times); start(v.url); } catch { if (me.mine()) alone(); }
