@@ -54,7 +54,7 @@ export async function lookup(env, { q, reading: at = 0, book, chars = DEFAULT_CH
   const want = book ? String(book).split(',').map(s => s.trim()) : null, unknown = want?.filter(id => !shown.some(b => b.id === id));
   if (unknown?.length) throw new BadRequest(`Unknown book: ${unknown.join(', ')}. The ids are ${shown.map(b => b.id).join(', ')}.`);
 
-  const { list } = await look(lexicon(env), roots, q, json(env), at);
+  const { list, sure } = await look(lexicon(env), roots, q, json(env), at);
   if (list.length && at >= list.length) throw new BadRequest(`This word has ${list.length} readings, so reading goes from 0 to ${list.length - 1}.`);
   const a = list[at], entries = [];
   for (const key of a ? keysOf(a) : []) {
@@ -67,7 +67,7 @@ export async function lookup(env, { q, reading: at = 0, book, chars = DEFAULT_CH
       entries.push({ book: bookOf(bk), heading, ...(vol && { volume: vol }), page, ...(inferred && { root_inferred: true }), text, ...(all.length > chars && { truncated: true, full_length: all.length }), ...(editors?.length && { editor_notes: editors }) });
     }
   }
-  return { query: q, reading: a ? at : null, readings: list.map(reading), entries, credits };
+  return { query: q, reading: a ? at : null, ...(!sure && list.length && { exact: false, note: 'No list or analysis here has this word with these vowel marks. The readings are the nearest words.' }), readings: list.map(reading), entries, credits };
 }
 function cut(s, n) {                                // at a space, never between a letter and its vowel mark
   if (s.length <= n) return s; const t = s.slice(0, n), sp = t.lastIndexOf(' ');

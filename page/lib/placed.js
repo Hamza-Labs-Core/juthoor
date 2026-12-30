@@ -3,7 +3,8 @@
 import { fits, aim } from './kin.js';
 import { sounds } from './names.js';
 import { readings } from '../lookup.js';
-import { which } from './which.js';
+import { which, open as opened } from './which.js';
+import { dress, HARAKA, modern, same as exact } from './exact.js';
 import { isTool, rootless } from './small.js';
 export const SHARDS = 256, MARKS = /[\u064b-\u065f\u0670]/g;
 export const letters = w => w.replace(MARKS, '').replace(/[أإآٱ]/g, 'ا').replace(/ى$/, 'ا').replace(/ى/g, 'ي').replace(/^ا[ءئويت]ت(?=..)/, 'ات');
@@ -47,10 +48,31 @@ export async function place(one, list, load, at = 0, again = null) {
   // an inflected form that the Quran has, and has in one way only: غدقا is غَدَقًا, and not "they two were soaked" (build/first.mjs)
   const said = !marked && !tool && !whole && list[0] && !own ? (await load(fileOf(one)))['?']?.[letters(one)] : ''; if (said) { const same = y => !none(y) && which(y.diac, said) === 2 && which(said, y.diac) === 2, tan = y => /\u064b/.test(y.diac) === /\u064b/.test(said); let i = list.findIndex(y => same(y) && tan(y)); if (i < 0) i = list.findIndex(same);
     if (i > 0) list = [list[i], ...list.filter((_, k) => k !== i)]; else if (i < 0) { const base = said.replace(/\u064bا$/, ''), r = base !== said && (await rows(base)).find(r => which(r[0], base) === 2 && which(base, r[0]) === 2); if (r) { const x = under(null, r); x.diac = said; x.segs = [...x.segs, { k: 'suf', t: '\u064bا', ar: 'تنوين النصب' }]; list = [x, ...list]; } } }
-  if (at > 0 && at >= hit.length && list[at] && !list[at].roots && !none(list[at]) && list[at].x !== 'book') { const x = list[at], l = like(x.lex, await rows(x.lex)), r = l.find(r => part(x, r) && r[1].split(' ').includes(x.key)) || l.find(r => r[1].split(' ').includes(x.key)) || l[0]; if (r) list = list.map((y, i) => i === at ? under(x, r) : y); }
   return list;
 }
-// What a search means, from the letters to the roots: the one way in for the page, the Worker's pages, the API and the word check. M: the analysis; R: the roots; load: a file by its address
+// A word that was written with its harakat is that word and no other with its letters: the reading that has them all comes first, and where the analysis has none, the word as the books or the Quran print it. exact: whether it was found
+const close = (one, y) => exact(one, y.diac) || (sounds(y.diac) === sounds(one) ? 2 : 0);      // and اتْتَخَذ is اتَّخَذَ
+async function itself(one, list, load, raw) {
+  if (!HARAKA.test(one)) return list; const told = list[0]?.asRoot ? null : (await load(fileOf(one)))['!']?.[one.normalize('NFC')], fit = list.map(y => none(y) ? 0 : close(one, y)), first = i => [exact(one, list[i].diac) === 3 ? list[i] : dress(list[i], one), ...list.filter((_, k) => k !== i)];
+  // the Quran's own word, where its harakat alone would not tell: its root and the word it is a form of (build/first.mjs)
+  if (told) { const [root, lex, kind] = told; if (!root) { const y = raw.find(y => isTool(y.pos) && !y.key && exact(one, y.diac)) || raw.find(y => isTool(y.pos) && exact(one, y.diac) > 1) || raw.find(y => isTool(y.pos) && exact(one, y.diac)) || [...list, ...raw].find(y => !none(y) && letters(y.diac) === letters(one)); return y ? [dress(y, one), ...list.filter(x => x !== y && x.diac !== y.diac)] : list; } const own = y => (y.roots || [y.key]).includes(root) && (!kind || (y.pos ? (y.pos === 'verb') === (kind === 'v') : true)), i = [list.findIndex((y, k) => fit[k] > 1 && own(y) && which(y.lex, lex) === 2), list.findIndex(y => !none(y) && own(y) && which(y.lex, lex) === 2 && letters(y.diac) === letters(one)), list.findIndex((y, k) => fit[k] > 1 && own(y))].find(i => i >= 0); if (i !== undefined) return first(i); const r = ((await load(fileOf(lex)))[letters(lex)] || []).filter(r => r[1].split(' ').includes(root) && which(r[0], lex) === 2).sort((a, b) => (b[3]?.pos === kind) - (a[3]?.pos === kind))[0], x = under(null, r || [lex, root, '0', null]); if (kind === 'v') x.pos = 'verb'; return [form(x, one), ...list.filter(y => !none(y))]; }
+  // a past verb has none of the endings of a noun: رَبِّ is the noun, before a rare form of the verb
+  let i = fit.findIndex(n => n > 1); if (i >= 0 && list[i].pos === 'verb' && /[\u064b-\u064d\u0650]\u0651?ا?$/.test(one.normalize('NFC').replace(/([\u064b-\u0650])\u0651/, '$1'))) { const k = list.findIndex((y, k) => fit[k] > 1 && y.pos !== 'verb' && !isTool(y.pos)); if (k >= 0) i = k; } if (i < 0) i = fit.indexOf(1); if (i >= 0) return first(i);
+  for (const w of opened(one).sort((a, b) => b.length - a.length)) { if (letters(w).length < 2) continue; const r = ((await load(fileOf(w)))[letters(w)] || []).find(r => HARAKA.test(r[0]) && exact(w, r[0]) > 1); if (r) return [form(under(null, r), one), ...list.filter(y => !none(y))]; }
+  return list;
+}
+// the word as it was written, with what is joined to it apart: and, so, one letter of بكلس and ال before it, a pronoun or an ending after it. What is neither is taken for the word's own
+const AFTER = { ا: 'تنوين النصب', ون: 'علامة الجمع', ين: 'علامة الجمع أو المثنى', ان: 'علامة المثنى', ات: 'علامة الجمع' };
+function form(x, one) {
+  const l = [...one.matchAll(/([^\u064b-\u0652\u0670])([\u064b-\u0652\u0670]*)/g)].map(m => m[0]), n = l.length, stem = x.lex.replace(MARKS, '').length, at = letters(one).indexOf(letters(x.lex)), cut = (a, b) => l.slice(a, b).join(''), bare = s => s.replace(MARKS, ''), b = at < 0 ? '' : bare(cut(0, at)), e = at < 0 ? '' : bare(cut(at + stem)), whole = at < 0 || !/^[وفأ]?[بلكس]?(?:ا?ل)?$/.test(b) || (e && !AFTER[e] && !/^(ه|ها|هم|هن|هما|ك|كم|كن|كما|نا|ي|ني)$/.test(e));
+  if (whole) return { ...x, diac: one, segs: [{ k: 'stem', t: one, ar: '' }] }; const segs = [], al = /ا?ل$/.exec(b.length > 1 || b === 'ل' && /^ل\u0652/.test(l[at - 1]) ? b : ''), z = at - (al ? al[0].length : 0);
+  for (const c of l.slice(0, z)) segs.push({ k: 'pre', t: c, ar: /^[وف]/.test(c) ? 'حرف عطف' : /^أ/.test(c) ? 'همزة الاستفهام' : /^س/.test(c) ? 'حرف استقبال' : 'حرف جر' }); if (al) segs.push({ k: 'pre', t: cut(z, at), ar: 'أداة تعريف' });
+  segs.push({ k: 'stem', t: cut(at, at + stem), ar: '' }); if (e) segs.push({ k: 'suf', t: cut(at + stem), ar: AFTER[e] || 'ضمير متصل' }); return { ...x, diac: one, segs };
+}
+// What a search means, from the letters to the roots: the one way in for the page, the Worker's pages, the API and the word check. M: the analysis; R: the roots; load: a file by its address; at: which reading the reader opened
+// sure: false where the word came with its harakat and no source here has it so. The readings are then only near ones
 export async function look(M, R, q, load, at = 0) {
-  const read = async w => { const { one, list } = await readings(M, R, w); return { one, list: aim(one, list) }; }, { one, list } = await read(q); return { one, list: await place(one, list, load, at, async w => (await read(w)).list) };
+  const read = async w => { const { one, list } = await readings(M, R, w); return { one, list: aim(one, list) }; }, { one, list: raw } = await read(modern(q)); let list = await place(one, raw, load, at, async w => (await read(w)).list), sure = true;
+  if (at < 99) { list = await itself(one, list, load, raw); const x = list[at]; sure = !HARAKA.test(one) || !!list[0] && !list[0].asRoot && !none(list[0]) && close(one, list[0]) > 0; if (at > 0 && x && !x.roots && !none(x) && x.x !== 'book') { const l = like(x.lex, (await load(fileOf(x.lex)))[letters(x.lex)] || []), r = l.find(r => part(x, r) && r[1].split(' ').includes(x.key)) || l.find(r => r[1].split(' ').includes(x.key)) || l[0]; if (r) list = list.map((y, i) => i === at ? under(x, r) : y); } }
+  return { one, list, sure };
 }

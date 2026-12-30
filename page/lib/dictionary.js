@@ -1,6 +1,7 @@
 // Everything the designs know: a search becomes one model. No drawing here.
 import { sounds } from './names.js';
 import { look } from './placed.js';
+import { same } from './exact.js';
 import { Morph, dediac, rootKey } from '../morph.js';
 import { articleOf } from './small.js';
 import { clean, keysOf, textFile, noteFile, volumeOf } from '../lookup.js';
@@ -47,9 +48,16 @@ async function attested(w) {
   const segs = [], b = bare(pre), al = /[اأ]?ل$/.exec(b), said = al ? own : own.replace(/^(.[\u064b-\u0650]?)\u0651/, '$1'); if (b) { const j = al ? b.slice(0, al.index) : b; for (const x of j) segs.push({ k: 'pre', t: x, ar: 'وف'.includes(x) ? 'حرف عطف' : 'حرف جر' }); if (al) segs.push({ k: 'pre', t: al[0], ar: 'أداة تعريف' }); } segs.push({ k: 'stem', t: said, ar: '' });
   return { root: key.replace(/ء/g, 'أ'), key, x: 'book', exact: 1, in: books.map((x, i) => bits >> i & 1 ? i : -1).filter(i => i >= 0), diac: segs.map(s => s.t).join(''), lex: own.replace(/^(.[\u064b-\u0650]?)\u0651/, '$1'), gloss: '', pos: '', pat: '', wazn: '', form: '', segs, feats: { ar: [], en: [] }, alts: [], marks: (own.match(/[\u064b-\u0652]/g) || []).length >= (bare(own).length - 1) * .6 };
 }
+// A word with its harakat that neither the analysis nor the list has. It may stand so in a book, in the entries of the roots of the nearest words: then it is a word of that root. Else it is not found, and the near ones are offered
+async function printed(one, list) {
+  const { meanings } = await import('./said.js'), l = list.filter(a => a.key && a.x !== 'guess'), keys = [...new Set(l.flatMap(a => a.roots || [a.key]))].slice(0, 3), word = (key, more) => ({ root: key.replace(/ء/g, 'أ'), key, diac: one, lex: one.normalize('NFC').replace(/[\u064b-\u0650]+$/, ''), gloss: '', pos: '', pat: '', wazn: '', form: '', segs: [{ k: 'stem', t: one, ar: '' }], feats: { ar: [], en: [] }, alts: [], marks: true, in: [], ...more });
+  for (const k of keys) { const has = new Set(); for (const r of (await meanings(k).catch(() => null))?.m || []) if (r && (r[0] + ' ' + r[1]).match(/[\u0621-\u063a\u0641-\u0652\u0670\u0671]+/g)?.some(w => w.length > 2 && same(one, w) > 1)) for (const b of r[2]) has.add(parseInt(b, 16)); if (has.size) return word(k, { x: 'book', exact: 1, in: [...has].sort((a, b) => a - b) }); }
+  return word(keys[0] || '', { x: 'near', to: list[0].diac });
+}
 export async function search(q, at = 0) {
-  q = clean(q); await ready(); let { one, list } = await look(M, R, q, get, at); if (at >= 99) at = 0; const first = list[0]; if (!first || first.x === 'guess' || first.x === 'obj' || first.x === 'obj2') { const f = await attested(one).catch(() => null); if (f && first?.x !== 'guess' && first?.key === f.key) ; else if (f) list = [f, ...list.filter(x => x.x !== 'guess' && x.key !== f.key)]; }
-  const a = list[at], m = { q, one, list, at, a, key: a?.key || '', entries: [], family: [], trees: [], near: [], guess: a?.x === 'guess' };
+  q = clean(q); await ready(); let { one, list, sure } = await look(M, R, q, get, at); if (at >= 99) at = 0; const first = list[0]; if (!first || first.x === 'guess' || first.x === 'obj' || first.x === 'obj2') { const f = await attested(one).catch(() => null); if (f && first?.x !== 'guess' && first?.key === f.key) ; else if (f) list = [f, ...list.filter(x => x.x !== 'guess' && x.key !== f.key)]; }
+  if (!sure && at < 99 && !['guess', 'obj', 'obj2'].includes(first?.x) && list[0] && !list[0].asRoot) list = [await printed(one, list), ...list];
+  const a = list[at], m = { q, one, list, at, a, key: a?.key || '', entries: [], family: [], trees: [], near: [], guess: a?.x === 'guess' || a?.x === 'near' };
   if (!a) return m;
   m.word = a.asRoot ? a.root : a.diac; m.root = [...(a.root || '')]; m.letters = a.asRoot ? [...a.root].map((t, r) => ({ t, r, part: 'stem' })) : a.x === 'guess' ? [...a.diac].map(t => ({ t, r: m.root.indexOf(t), part: 'stem' })) : lettersOf(a);
   if (!m.key && a.lex && !a.asRoot) { const k = await articleOf(a, get); if (k && R.get(k)) { m.key = k; m.small = true; } }   // no root, and yet the books explain it: under this article

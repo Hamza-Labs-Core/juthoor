@@ -16,7 +16,7 @@ const NTH = ['الأول', 'الثاني', 'الثالث', 'الرابع', 'ال
 export const nameOf = c => NAMES[c[0]] || c;
 function explain(role, t) { const [head, who = ''] = role.split(': '), x = SAY.find(([k]) => head.trim() === k); if (!x) return ''; return typeof x[1] === 'string' ? x[1] : typeof x[1] === 'function' ? x[1](who) : x[1][t[0]] || Object.values(x[1])[0]; }
 export function partsOf(a) {
-  if (!a || a.asRoot || a.x === 'guess') return [];
+  if (!a || a.asRoot || a.x === 'guess' || a.x === 'near') return [];
   const letters = lettersOf(a), out = [], root = [...(a.root || '')]; let i = 0;
   const add = (n, o) => { out.push({ id: out.length, t: letters.slice(i, i + n).map(l => l.t).join(''), from: i, n, ...o }); i += n; }, count = s => [...s.replace(/[\u064b-\u065f\u0670]/g, '')].length;
   for (const s of a.segs) {
