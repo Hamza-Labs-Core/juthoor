@@ -79,6 +79,8 @@ jobs:
           node tests/tap.mjs 40
           node tests/source.mjs
           node tests/standing.mjs
+          node tests/leave.mjs
+          node tests/leave.mjs 390
           node tests/rule.mjs
           node tests/wide.mjs
           node tests/loud.mjs

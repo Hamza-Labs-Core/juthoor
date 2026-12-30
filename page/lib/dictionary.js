@@ -1,7 +1,7 @@
 // Everything the designs know: a search becomes one model. No drawing here.
 import { sounds } from './names.js';
 import { waznOf } from './wazn.js';
-import { look, opens, touched, TWIN } from './placed.js';
+import { look, opens, touched, fileOf, TWIN } from './placed.js'; import { fileFor } from './standing.js';
 import { same } from './exact.js';
 import { Morph, dediac, rootKey } from '../morph.js';
 import { articleOf } from './small.js';
@@ -65,11 +65,12 @@ async function printed(one, list) {
   return word(keys[0] || '', { x: 'near', to: list[0].diac });
 }
 export async function search(q, at = 0) {
-  q = clean(q); await ready(); let { one, list, sure } = await look(M, R, q, get, at); if (at >= TWIN.v) at = 0; const first = list[0]; if (first?.x === 'rule' && first.more.of && first.more.far) { const f = await attested(one).catch(() => null); if (f && f.key === first.key) list = [{ ...first, in: f.in, more: { ...first.more, far: 1 } }, ...list.slice(1)]; }      // it stands in the books' text, in an article of its own root
+  q = clean(q); if (q) get(fileOf(q)).catch(() => {}); await ready(); let { one, list, sure } = await look(M, R, q, get, at); if (at >= TWIN.v) at = 0; const first = list[0]; if (first?.x === 'rule' && first.more.of && first.more.far) { const f = await attested(one).catch(() => null); if (f && f.key === first.key) list = [{ ...first, in: f.in, more: { ...first.more, far: 1 } }, ...list.slice(1)]; }      // it stands in the books' text, in an article of its own root
   if (!first || first.x === 'guess' || first.x === 'obj' || first.x === 'obj2') { const f = await attested(one).catch(() => null); if (f && first?.x !== 'guess' && first?.key === f.key) ; else if (f) list = [f, ...list.filter(x => x.x !== 'guess' && x.key !== f.key)]; }
   if (!sure && at < 99 && !['guess', 'obj', 'obj2'].includes(first?.x) && list[0] && !list[0].asRoot) list = [await printed(one, list), ...list];
   const a = list[at], m = { q, one, list, at, a, key: a?.key || '', entries: [], family: [], trees: [], near: [], guess: a?.x === 'guess' || a?.x === 'near' };
   if (!a) return m;
+  if (!m.guess && !a.asRoot) get(fileFor(a)).catch(() => {}); for (const k of new Set([...(a.key ? keysOf(a) : []), ...Object.keys(a.more?.from || {})])) { const at = R.get(k); if (at) get(headFile(at[1])).catch(() => {}); }      // what comes next is asked for at once
   m.word = a.asRoot ? a.root : a.diac; m.root = [...(a.root || '')]; m.letters = a.asRoot ? [...a.root].map((t, r) => ({ t, r, part: 'stem' })) : a.x === 'guess' ? [...a.diac].map(t => ({ t, r: m.root.indexOf(t), part: 'stem' })) : lettersOf(a);
   if (!m.key && a.lex && !a.asRoot) { const k = await articleOf(a, get); if (k && R.get(k)) { m.key = k; m.small = true; } }   // no root, and yet the books explain it: under this article
   if (!m.key && a.name) { m.key = a.name; m.small = true; }                       // a foreign word or a name: its article, and no tree

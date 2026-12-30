@@ -11,6 +11,7 @@ const FAR = ['صيغت على قياس العربية، وهي مستعملة ف
 const SEEN = { u: 'تستعملها كتب قديمة، ولم أجد لها مدخلا في معجم.', f: 'كلمة دخيلة تستعملها كتب، ولم أجد لها مدخلا في معجم.', m: 'وجدتها اسما، ولا مدخل لها في المعاجم.' };
 export const madeOf = a => { const m = a?.more; if (!m || !(m.of || SEEN[m.l])) return null; const h = m.of?.[1] || ''; return { how: m.of ? MADE[h.replace('*', '')] : '', of: m.of?.[0] || '', heard: h.endsWith('*'), far: m.of ? m.far || 0 : -1, says: m.of ? FAR[m.far || 0] : SEEN[m.l] }; };
 const FIRST = [['differ', 'accepted'], ['wrong', 'wrong'], ['wrong', 'spelling'], ['weak', 'weak'], ['people', 'people'], ['left', 'left'], ['better', 'better'], ['borrowed', 'borrowed'], ['later', 'later'], ['doubt', 'doubt'], ['borrowed', 'borrowed?'], ['later', 'later?']];
+export const fileFor = a => shard(letters(a.listed || a.lex || ''));
 export async function standing(a, get) {
   if (a.x === 'rule' || a.more?.of || a.more?.l === 'u') { const l = a.more.l, is = l === 'r' ? ['rule', 'few', 'new', 'new', 'may', 'may'][a.more.far || 0] : { u: 'used', f: 'loan', m: 'name' }[l]; return { is, short: SHORT[is], says: [], src: [], made: madeOf(a) }; }
   const w = a.listed || a.lex || '', c = letters(w), l = a.more?.l, file = await get(shard(c)).catch(() => ({})), all = (file[c] || []).filter(r => sounds(r[0]) === sounds(w) && (!r[1] || !a.key || (a.roots || [a.key]).includes(r[1]))), says = all.flatMap(r => r[2]).map(([is, by, v, p, who, via, other, lang, one]) => ({ is, by, v, p, who, via, other, lang, one }));

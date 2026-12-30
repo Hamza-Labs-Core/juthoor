@@ -12,8 +12,8 @@ export const address = q => PATHS ? encodeURI(pathOf(q)) : q ? hashOf(q) : '#';
 const here = () => location.hash.length > 1 ? wordIn(location.hash) : PATHS ? wordAt(location.pathname) : '';
 export const now = () => S.list[S.i], trail = S;
 export function keep(o) { if (!now() || busy) return; Object.assign(now(), o); store(); }           // the same step, changed a little
-export async function step(o, how) {                                                                  // a new step
-  if (now()) now().y = scrollY; S.list.length = S.i + 1; S.list.push(blank(o)); S.i++; try { history.pushState({ id, i: S.i }, '', address(o.q)); } catch {} store(); await turn(how || 'new');
+export async function step(o, how, y = scrollY) {                                                                  // a new step
+  if (now()) now().y = y; S.list.length = S.i + 1; S.list.push(blank(o)); S.i++; try { history.pushState({ id, i: S.i }, '', address(o.q)); } catch {} store(); await turn(how || 'new');
 }
 export function go(d) { const i = S.i + d; if (i < 0 || i >= S.list.length) return; if (history.state?.id === id) return history.go(d); move(i); }
 async function move(i) { if (now() && !busy) now().y = scrollY; S.i = i; store(); await turn('back'); }
