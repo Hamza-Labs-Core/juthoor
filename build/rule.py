@@ -9,7 +9,7 @@ plain = lambda w: re.sub('[\u064b-\u065f\u0670]', '', w); sure = lambda w: re.su
 have = {}
 for f in glob.glob(f'{OUT}/w/*.json'):
     for c, l in json.load(open(f, encoding='utf-8')).items():
-        if c != '!': have[c] = [(sure(r[0]), r[1].split(' ')[0]) for r in l]
+        if c not in ('!', '+'): have[c] = [(sure(r[0]), r[1].split(' ')[0]) for r in l]
 root_of = {}
 for l in have.values():
     for w, r in l: root_of.setdefault(w, r)

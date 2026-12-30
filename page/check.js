@@ -119,12 +119,14 @@ export class Checker {
     await this.init();
     const w0 = clean(input), w = dediac(w0).replace(/ٱ/g, 'ا'); if (!w) return { word: input, verdict: 'none' };
     if (w.length === 1) return { word: w, verdict: 'word', grade: 'letter' };
-    const A = (await this.m.analyze(w0)).list, real = A.filter(a => a.x !== 'guess'), exact = real.filter(a => a.exact), its = this.first ? await this.first(w0).catch(() => null) : null, listed = its?.in?.length && its.listed && dediac(its.diac).replace(/ٱ/g, 'ا') === w ? its : null, b = await this.inBooks(w), sp = await this.spoken(w);
+    const A = (await this.m.analyze(w0)).list, real = A.filter(a => a.x !== 'guess'), exact = real.filter(a => a.exact), its_ = this.first ? await this.first(w0).catch(() => null) : null, its = its_?.[0], listed = its?.in?.length && its.listed && dediac(its.diac).replace(/ٱ/g, 'ا') === w ? its : null, b = await this.inBooks(w), sp = await this.spoken(w);
     const out = { word: w, verdict: 'unknown', grade: 'unknown' };
     if (b || listed) out.books = { times: b?.n || 0, books: Math.max(b?.books || 0, listed?.in.length || 0) };
     if (sp) out.spoken = { places: sp.places };
     const best = exact[0], common = exact.filter(a => a.pos !== 'noun_prop');
-    const readingsOf = l => { const seen = new Set(), o = []; for (const a of l) { const d = a.diac; if (!seen.has(d)) { seen.add(d); o.push({ word: d, root: a.root || null, type: a.pos, english: a.gloss?.split(';')[0] || '', ...sound(d) }); } } return o.slice(0, 4); };
+    // the readings in the order of the page, so that أنت is "you" here too; what only the word analysis has comes after them
+    const inOrder = l => { const at = new Map(); (its_ || []).forEach((a, i) => { if (a.diac && !a.asRoot && a.x !== 'guess' && a.x !== 'near' && dediac(a.diac).replace(/ٱ/g, 'ا') === w && !at.has(a.diac)) at.set(a.diac, i); }); const mine = [...at].map(([, i]) => its_[i]).filter(a => a.gloss || a === its || a.listed); return mine.length ? [...mine, ...l.filter(a => !at.has(a.diac))] : l; };
+    const readingsOf = l => { const seen = new Set(), o = []; for (const a of l) { const d = a.diac, u = sound(d); if (!seen.has(d) && (a.gloss || !o.some(x => x.latin === u.latin))) { seen.add(d); o.push({ word: d, root: a.root || null, type: a.pos, english: a.gloss?.split(';')[0] || '', ...u }); } } return o.slice(0, 4); };
     const alt = async () => { const o = new Map(); for (const a of real) if (!a.exact) { const x = dediac(a.diac); if (x !== w && !o.has(x)) o.set(x, a); } const l = []; for (const [x, a] of o) l.push({ word: x, k: await this.weight(x), diac: a.diac }); return l.sort((p, q) => q.k - p.k || (p.word < q.word ? -1 : 1)); };
 
     const usual = this.common.get(w);               // the few everyday words people keep writing the same wrong way
@@ -132,7 +134,7 @@ export class Checker {
 
     const odd = /[ةى][\u0621-\u064a]/.test(w) || /^ء/.test(w);   // ة or ى inside a word, or a word starting with a bare hamza
     if (exact.length && !(odd && !(b && b.books > 2))) {
-      out.verdict = 'word'; out.root = best.root || null; out.readings = readingsOf(listed ? [listed, ...exact] : exact);
+      out.verdict = 'word'; out.root = (its_ ? its : best)?.root || null; out.readings = readingsOf(inOrder(listed ? [listed, ...exact] : exact));
       out.grade = listed || (b && b.books > 1) ? 'books' : !common.length ? 'name' : common.every(a => !a.root) && common.every(a => /^(noun|adj)/.test(a.pos)) ? 'borrowed' : 'form';
     } else if (listed && !odd) { out.verdict = 'word'; out.grade = 'books'; out.root = listed.root || null; out.readings = readingsOf([listed]); }                      // the list made from the books has a word that the analysis lacks
     else if (this.quran.has(w)) { out.verdict = 'word'; out.grade = 'books'; out.quran = true; if (real[0]) out.readings = readingsOf(real); }

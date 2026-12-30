@@ -74,6 +74,7 @@ jobs:
           node tests/page_dom.mjs 390
           node tests/address.mjs
           node tests/placed.mjs
+          node tests/usual.mjs
           node tests/which.mjs
           node tests/word_first.mjs
           node tests/tap.mjs 40

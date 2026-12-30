@@ -1,0 +1,5 @@
+// Brings the reading that people mean by a spelling without harakat (texts/usual.tsv.xz, made by build/usual_count.mjs) into data/w, where page/lib/placed.js asks for it: under '+', spelling: its form, with * for a verb. usage: node build/usual.mjs PAGE     a second or two
+import fs from 'node:fs'; import path from 'node:path'; import { execFileSync } from 'node:child_process'; import { fileOf } from '../page/lib/placed.js';
+const root = path.join(import.meta.dirname, '..'), page = path.resolve(process.argv[2] || path.join(root, 'page')), by = new Map(); let n = 0;
+for (const l of execFileSync('xz', ['-dc', path.join(root, 'texts/usual.tsv.xz')], { maxBuffer: 1e8 }).toString().split('\n')) { const [w, form] = l.split('\t'); if (!form) continue; const f = fileOf(w); (by.get(f) ?? by.set(f, {}).get(f))[w] = form; n++; }
+for (const [f, l] of by) { const at = path.join(page, f), x = JSON.parse(fs.readFileSync(at, 'utf8')); x['+'] = l; fs.writeFileSync(at, JSON.stringify(x)); } console.log(n, 'spellings with the reading that people mean');

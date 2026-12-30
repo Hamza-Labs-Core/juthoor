@@ -6,7 +6,7 @@ Names and licences of everything here that others made. The page shows the credi
 
 | What | From | Licence |
 |---|---|---|
-| Word lexicon, `page/data/morph/` | [Camel Morph](https://github.com/CAMeL-Lab/camel_morph) MSA v1.0, New York University Abu Dhabi | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Word lexicon, `page/data/morph/` | [Camel Morph](https://github.com/CAMeL-Lab/camel_morph) MSA v1.0, New York University Abu Dhabi | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changed here: the English meanings of a word stand in the order of their use (`build/english_order.py`, with the help of [wordfreq](https://github.com/rspeer/wordfreq)), and الشباب is a word of its own |
 | Lookup method in `page/morph.js` | follows [camel_tools](https://github.com/CAMeL-Lab/camel_tools) | MIT |
 | Fonts, `page/fonts/` | Noto Naskh Arabic, Rakkas, Readex Pro | SIL Open Font License 1.1, texts beside the fonts |
 | When each word of a verse is recited, `texts/recitation/` | [Quran Word Timings](https://github.com/muslimappuz/quran-word-timings) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changed: three recitations only, packed smaller, and moved to the word breaks of the Uthmani text |

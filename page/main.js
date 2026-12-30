@@ -137,14 +137,14 @@ function stand() {
   if (!p) { p = el('p'); p.id = 'stand'; $('alts').before(p); lines_?.observe(p); } p.hidden = false; const name = b => (typeof b === 'number' ? titled(b) : model.names[b]?.title || b), q = Stand.sentence(s, name), who = Array.isArray(s.by) ? '' : `${s.who ? `قال ${s.who} ` : ''}في ${name(s.by)}: `; p.replaceChildren(who); q.says.forEach((t, i) => p.append(i === 1 && !/ /.test(t) ? link(t) : t)); p.append('.');
   if (S.is === 'differ') { const ok = S.says.find(s => s.is === 'accepted'), l = ok ? ok.by.map(name) : (model.a.in || []).map(titled); if (l.length) p.append(` وهي في ${l.slice(0, 2).join('، ')}${l.length > 2 ? `، و${ar(l.length - 2)} غيرها` : ''}.`); } return true;
 }
-// A borrowed or spoken word: its fusha word on top, as the sources give it, with who says so one tap away. It is not said again where a source already corrects the word
+// A borrowed or spoken word: its fusha word on top, as the sources give it, with who says so one tap away. It is not said again where a source already corrects the word. Of a word that the books have, like يجب, it is said under its meanings only. ليش is a word of the books only as ل and a rare form, so there it stays on top
 const toJudged = async () => { await same({ tab: 'm', spot: '' }); $('judged')?.scrollIntoView({ block: 'center', behavior: still() ? 'auto' : 'smooth' }); };
 function fushaLine() {
-  let p = $('fusha'); const F = home ? null : model.fusha, l = F && Stand.fushaSays(F)[0]; if (!l) { if (p) p.hidden = true; return false; } if (!p) { p = el('p'); p.id = 'fusha'; $('alts').before(p); lines_?.observe(p); } p.hidden = false; const [lead, words] = l, n = words.length - 4;
+  let p = $('fusha'); const F = home || (model.fusha?.talk && model.a?.in?.length && !model.a.segs?.some(s => s.k === 'pre' && !/مضارع|تعريف/.test(s.ar))) ? null : model.fusha, l = F && Stand.fushaSays(F)[0]; if (!l) { if (p) p.hidden = true; return false; } if (!p) { p = el('p'); p.id = 'fusha'; $('alts').before(p); lines_?.observe(p); } p.hidden = false; const [lead, words] = l, n = words.length - 4;
   p.replaceChildren(el('span', '', lead)); words.slice(0, 4).forEach((x, i) => p.append(i ? '، ' : '', x.opens ? link(x.t) : el('b', '', x.t))); if (n > 0) p.append(` و${ar(n)} غيرها`); p.append(' ', btn(words.length ? 'من قال ذلك؟' : 'من يستعملها؟', 'who', toJudged), ' ', reportLink('أبلغ عن خطأ')); if (!words.length && !F.uses.length) p.querySelector('.who').remove(); return true;
 }
 // On a phone the trees begin under everything that is said of the word, however many lines it takes, and come down when a line is added
-let under_ = null; const lines_ = globalThis.ResizeObserver && new ResizeObserver(() => under());
+let under_ = null; const lines_ = globalThis.ResizeObserver && new ResizeObserver(() => { under(); snugly(); });
 function under() {
   if (!under_) return; const say = $('say'), top = say.getBoundingClientRect().top, last = Math.max(...[...say.children].filter(n => !n.hidden && n.offsetHeight).map(n => n.getBoundingClientRect().bottom - top), 0), d = Math.max(0, Math.ceil(last + 12 - under_.sign + under_.up)) - under_.up; if (d === under_.d) return; under_.d = d;
   for (const i of ['tree', 'leaves', 'sky']) $(i).style.transform = d ? `translateY(${d}px)` : ''; $('scene').style.height = under_.H + d + 'px';
@@ -360,7 +360,9 @@ $('theme').onclick = () => { html.dataset.theme = dark() ? 'light' : 'dark'; try
 let lit = html.dataset.theme; new MutationObserver(() => { if (html.dataset.theme && html.dataset.theme !== lit) { lit = html.dataset.theme; if (model) redraw(); } }).observe(html, { attributes: true, attributeFilter: ['data-theme'] });
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e => { let own; try { own = localStorage.getItem('theme'); } catch {} if (!own) { html.dataset.theme = e.matches ? 'dark' : 'light'; } });
 // on a wide screen everything about the word stays above the ground: if it takes more lines than there is sky, the word itself gets smaller
-if (typeof ResizeObserver !== 'undefined') { const ro = new ResizeObserver(() => { if (!html.classList.contains('wide') || home) return; const over = $('say').scrollHeight - $('say').clientHeight, w = $('word'), z = parseFloat(w.style.fontSize); if (over > 1 && z > 46) w.style.fontSize = Math.max(46, z - over / 1.5 - 2).toFixed(1) + 'px'; room(); }); for (const i of ['tell', 'heard', 'alts']) ro.observe($(i)); }
+// A line that comes late, under the word or over the row of its readings, moves what is below it: the word grows smaller where it must, and the example over the ground takes the room that is left
+function snugly() { if (!html.classList.contains('wide') || home) return; const over = $('say').scrollHeight - $('say').clientHeight, w = $('word'), z = parseFloat(w.style.fontSize); if (over > 1 && z > 46) w.style.fontSize = Math.max(46, z - over / 1.5 - 2).toFixed(1) + 'px'; room(); }
+if (typeof ResizeObserver !== 'undefined') { const ro = new ResizeObserver(snugly); for (const i of ['tell', 'heard', 'alts']) ro.observe($(i)); }
 // Beside the tree stand the word and an example. Both go as the ground rises, and come back with it. The stand is set in the grass, so it goes only when it nears the top bar
 const fade = (n, o) => { if (!n) return; n.style.opacity = o < 1 ? o.toFixed(2) : ''; n.style.visibility = o ? '' : 'hidden'; };
 // the stand takes the space that the word leaves free above the grass, across its whole column
