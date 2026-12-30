@@ -21,6 +21,12 @@ A word is asked for. If its sound is kept, it plays. If not, Hamsa makes it once
 
 The key is the secret `HAMSA_API_KEY` in GitHub. The workflow hands it to Cloudflare at each publish. It needs two scopes at Hamsa, both on TTS: Create, and View to look the voice up. Create on Realtime is needed only for Salem and Tamim.
 
+## Loudness
+
+Hamsa's sounds come quiet, about -21 to -24 LUFS, and one word more than another. The database keeps each as it came, and beside it a copy at one loudness, -14 LUFS with no peak over -1 dB (`page/lib/loud.js`). The copy is made on the first play, from the kept sound, so Hamsa is not asked again. `/api/voice?w=WORD&level` says how loud a kept word came and how loud it plays. To change the loudness, change `TARGET`: each copy is then made again.
+
+A speaker's own recording is brought to the same loudness in the reader's browser (`page/even.js`), and plays as it is when the browser can't. The recitation of the Quran is played as Quran Foundation sends it, and is never touched.
+
 ## A country's own words, in that country's voice
 
 **Off.** `voice.lands.on` in `site.json` is `false`. When it is on, the spoken words under عامية and النطق are read by a voice of their country, and Idrees keeps the formal words. The order is: a speaker's own recording where there is one, named beside it; the country's voice; the reader's device, as before.

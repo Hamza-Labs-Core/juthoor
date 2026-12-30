@@ -2,12 +2,16 @@
 // The sounds and the count of what was spent are in one database (a Durable Object). See docs/VOICE.md.
 import { wordText, partText, atRest, nameOf, digest, landText, LANDS } from '../page/voice-text.js';
 import { MAKERS, sound as check } from './voice-makers.js';
+import { louder, TARGET } from '../page/lib/loud.js';
 const MIN = 60e3, no = (why, status, extra) => Response.json({ why }, { status, headers: { 'cache-control': 'no-store', ...extra } }), month = () => new Date().toISOString().slice(0, 7), length = t => [...t].length;
+
+const LEVEL = `1 ${TARGET}`;                       // how the sounds are made louder. Another number, and each is worked out again from the sound as it came
 
 export class Voices {
   constructor(state, env) {
     this.env = env; this.sql = state.storage.sql; this.making = new Map(); this.fails = 0; this.rest = 0;
     this.sql.exec('CREATE TABLE IF NOT EXISTS sounds (name TEXT PRIMARY KEY, text TEXT, voice TEXT, type TEXT, audio BLOB, at INTEGER)');
+    this.sql.exec('CREATE TABLE IF NOT EXISTS raised (name TEXT PRIMARY KEY, level TEXT, audio BLOB, was REAL, now REAL)');       // the same sounds at one loudness. The first table keeps each as the company made it
     this.sql.exec('CREATE TABLE IF NOT EXISTS spent (month TEXT, what TEXT, asked INTEGER, failed INTEGER, seconds INTEGER, characters INTEGER, PRIMARY KEY (month, what))');
     this.sql.exec('CREATE TABLE IF NOT EXISTS trouble (name TEXT PRIMARY KEY, times INTEGER, until INTEGER)');
   }
@@ -15,17 +19,22 @@ export class Voices {
   async fetch(request) {
     const url = new URL(request.url), name = url.searchParams.get('name');
     if (url.pathname === '/get') return this.sound(name) || no('new', 404);
+    if (url.pathname === '/level') { if (!this.sound(name)) return no('new', 404); const r = this.one('SELECT was, now FROM raised WHERE name = ?', name); return Response.json({ loudness: r ? { as_made: +r.was.toFixed(1), as_played: +r.now.toFixed(1) } : null }, { headers: { 'cache-control': 'no-store' } }); }
     if (url.pathname === '/put') { const x = check(new Uint8Array(await request.arrayBuffer())); if (!x) return no('bad', 400); if (this.full(+url.searchParams.get('megabytes'))) return no('full', 503); this.keep(name, url.searchParams.get('text'), url.searchParams.get('voice'), x.type, x.audio); return Response.json({ ok: true }); }
-    if (url.pathname === '/clear') { const n = this.one('SELECT count(*) n FROM sounds').n; this.sql.exec('DELETE FROM sounds'); this.sql.exec('DELETE FROM trouble'); return Response.json({ dropped: n }); }
-    if (url.pathname === '/drop') { this.sql.exec('DELETE FROM trouble WHERE name = ?', name); return Response.json({ dropped: this.sql.exec('DELETE FROM sounds WHERE name = ?', name).rowsWritten > 0 }); }
+    if (url.pathname === '/clear') { const n = this.one('SELECT count(*) n FROM sounds').n; this.sql.exec('DELETE FROM sounds'); this.sql.exec('DELETE FROM raised'); this.sql.exec('DELETE FROM trouble'); return Response.json({ dropped: n }); }
+    if (url.pathname === '/drop') { this.sql.exec('DELETE FROM trouble WHERE name = ?', name); this.sql.exec('DELETE FROM raised WHERE name = ?', name); return Response.json({ dropped: this.sql.exec('DELETE FROM sounds WHERE name = ?', name).rowsWritten > 0 }); }
     if (url.pathname === '/state') return Response.json({ sounds: [...this.sql.exec('SELECT voice, count(*) sounds, sum(length(audio)) bytes FROM sounds GROUP BY voice')], spent: [...this.sql.exec('SELECT * FROM spent ORDER BY month DESC, what LIMIT 24')], trouble: [...this.sql.exec('SELECT * FROM trouble ORDER BY until DESC LIMIT 50')], megabytes: Math.round(this.sql.databaseSize / 1e5) / 10 });
     const job = await request.json(), kept = this.sound(job.name); if (kept) return kept;
     // two readers who ask for the same new word at once wait for the same one. No await stands between this line and set, so there is no gap to slip through
     let p = this.making.get(job.name); if (!p) { p = this.make(job).finally(() => this.making.delete(job.name)); this.making.set(job.name, p); }
     const why = await p; return why ? no(why, 503) : this.sound(job.name);
   }
-  sound(name) { const r = this.one('SELECT type, audio FROM sounds WHERE name = ?', name); return r && new Response(r.audio, { headers: { 'content-type': r.type } }); }
-  keep(name, text, voice, type, audio) { this.sql.exec('INSERT OR REPLACE INTO sounds VALUES (?, ?, ?, ?, ?, ?)', name, text, voice, type, audio, Date.now()); this.sql.exec('DELETE FROM trouble WHERE name = ?', name); }
+  sound(name) {
+    const say = (audio, type) => new Response(audio, { headers: { 'content-type': type } }), up = this.one('SELECT audio FROM raised WHERE name = ? AND level = ?', name, LEVEL); if (up) return say(up.audio, 'audio/wav');
+    const r = this.one('SELECT type, audio FROM sounds WHERE name = ?', name); if (!r) return; let x = null; try { x = louder(r.audio, r.type); } catch (e) { console.error('voice: louder', e.name); } if (!x) return say(r.audio, r.type);
+    this.sql.exec('INSERT OR REPLACE INTO raised VALUES (?, ?, ?, ?, ?)', name, LEVEL, x.audio, x.was, x.now); return say(x.audio, 'audio/wav');
+  }
+  keep(name, text, voice, type, audio) { this.sql.exec('INSERT OR REPLACE INTO sounds VALUES (?, ?, ?, ?, ?, ?)', name, text, voice, type, audio, Date.now()); this.sql.exec('DELETE FROM raised WHERE name = ?', name); this.sql.exec('DELETE FROM trouble WHERE name = ?', name); }
   full(megabytes) { return this.sql.databaseSize > megabytes * 1e6; }
   // answers '' when the sound is made and kept, or why not. what: 'word' for a word of the lists, 'form' for another form of a known word, 'land' for a country's own word, 'ahead' for the words made ahead
   async make({ name, text, what, v }) {
@@ -53,6 +62,7 @@ export class Voices {
   }
 }
 
+const nearby = (origin, name) => `${origin}/api/voice/kept/${encodeURIComponent(LEVEL)}/${name}`;
 const voiceId = v => [v.maker, v.model, v.voice, v.version, ...(v.land ? [v.land] : [])].join('/'), store = env => env.VOICES.get(env.VOICES.idFromName('all')), ask = (env, path, q, init) => store(env).fetch(`https://voices${path}?${new URLSearchParams(q)}`, init);
 // Is it a word of the lists? 256 small files of fingerprints, so a question reads about 3 KB
 async function listed(env, text, shelf = 'k') {
@@ -79,7 +89,8 @@ export async function voice(request, env, caller, { site, forms, wait }) {
   if (!(await env.LISTENER.limit({ key: caller })).success) return no('wait', 429, { 'retry-after': '60' });
   const q = url.searchParams, land = q.get('c'), syllable = land === null && q.has('s'); if (land !== null) { v = landed(v, land); if (!v) return no('left', 404); }
   const text = land !== null ? landText(land, q.get('w')) : syllable ? partText(q.get('s')) : wordText(q.get('w')); if (!text) return no('unknown', 404); const say = given(v, text); if (!say) return no('left', 404);
-  const name = await nameOf(v, say), near = new Request(`${url.origin}/api/voice/kept/${name}`), range = request.headers.get('range'), play = async r => piece(await r.arrayBuffer(), r.headers.get('content-type'), range);
+  const name = await nameOf(v, say); if (q.has('level')) return ask(env, '/level', { name });       // how loud it was made and how loud it plays, for a word that is kept
+  const near = new Request(nearby(url.origin, name)), range = request.headers.get('range'), play = async r => piece(await r.arrayBuffer(), r.headers.get('content-type'), range);
   const cache = globalThis.caches?.default, hit = await cache?.match(near); if (hit) return play(hit);
   let r = await ask(env, '/get', { name });
   if (!r.ok) {
@@ -102,7 +113,7 @@ export async function keeper(request, env, { site }) {
   if (request.method === 'POST') { let o; try { o = await request.json(); } catch {} if (!Array.isArray(o?.make) || o.make.length > 10) return no('make: at most ten', 400);
     return Response.json({ made: await Promise.all(o.make.map(async ([k, t]) => { const x = await find(k, t); if (!x) return 'unknown'; const r = await store(env).fetch('https://voices/make', { method: 'POST', body: JSON.stringify({ ...x, what: x.v.land ? 'land' : 'ahead' }) }); if (r.ok) { await r.body?.cancel(); return 'ok'; } return (await r.json()).why; })) }); }
   const x = await find(q.get('c') ?? (q.has('s') ? 's' : 'w'), q.get('s') ?? q.get('w')); if (!x) return no('unknown', 404);
-  if (request.method === 'DELETE') { await globalThis.caches?.default.delete(new Request(`${new URL(request.url).origin}/api/voice/kept/${x.name}`)); return ask(env, '/drop', { name: x.name }); }
+  if (request.method === 'DELETE') { await globalThis.caches?.default.delete(new Request(nearby(new URL(request.url).origin, x.name))); return ask(env, '/drop', { name: x.name }); }
   if (request.method === 'PUT') { const b = await request.arrayBuffer(); return b.byteLength > 5e5 ? no('bad', 413) : ask(env, '/put', { name: x.name, text: x.text, voice: voiceId(x.v), megabytes: v.megabytes }, { method: 'POST', body: b }); }
   return no('method_not_allowed', 405);
 }

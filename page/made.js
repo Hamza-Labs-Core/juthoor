@@ -1,10 +1,11 @@
 // Plays the site's own voice: one sound file for a word or a syllable, kept by the site (worker/voice.js). When there is none, the caller goes on with the device's voice.
 // The first word of a kind that the site has no voice for costs one short question; after that it is not asked again.
-import { wordText, partText, landText, landsOf } from './voice-text.js';
+import { wordText, partText, landText, landsOf } from './voice-text.js'; import { evened, HUSH } from './even.js';
+const LOUD = 2;                                    // the address changed when the sounds were made louder, so that a browser doesn't play the quiet one it kept
 const LATE = 4500, no = new Map(), KEEP = { off: Infinity, unknown: Infinity, left: Infinity }; let off = true, lands = new Set(), au = null, clock = 0, turn = 0;
 export const stop = () => { turn++; clearTimeout(clock); if (au) { au.onended = au.onerror = au.onplaying = null; au.pause(); } };
 // c: a country, for a word of its own in its own voice
-const address = (t, k, c) => { if (c) { const text = landText(c, t); return text && `/api/voice?c=${c}&w=${encodeURIComponent(text)}`; } const text = k === 's' ? partText(t) : wordText(t); return text && `/api/voice?${k}=${encodeURIComponent(k === 's' ? t : text)}`; };
+const address = (t, k, c) => { if (c) { const text = landText(c, t); return text && `/api/voice?c=${c}&w=${encodeURIComponent(text)}&v=${LOUD}`; } const text = k === 's' ? partText(t) : wordText(t); return text && `/api/voice?${k}=${encodeURIComponent(k === 's' ? t : text)}&v=${LOUD}`; };
 const barred = u => (no.get(u) || 0) > Date.now();
 // the site says in its first file whether it has a voice of its own (voice.on in site.json). While it has none nothing is asked, and the device speaks at once
 // l: the countries whose words have a voice of their own
@@ -17,11 +18,11 @@ async function learn(u) { try { const r = await fetch(u); if (r.ok) return; cons
 // from: a speaker's own recording, which is heard first. only: when it fails there is no voice of ours for the word
 export function play(list, k, { each, over, fail, rest = 170, land = '', from = '', only = false }) {
   stop(); const me = turn; au ??= new Audio();                                            // one player for the whole visit: a phone lets it play again once a tap has started it
-  const next = (i, u = address(list[i], k, land)) => {
+  const next = async (i, u = address(list[i], k, land)) => {
     if (me !== turn) return; if (i >= list.length) return over?.(); let done = false;
     const lost = () => { if (done || me !== turn) return; done = true; if (u === from && !only && can(list, k, land)) return next(i); stop(); fail?.(i); if (u !== from) learn(u); };
-    au.onplaying = () => { clearTimeout(clock); if (me === turn) each?.(i); }; au.onerror = lost; au.onended = () => { if (done || me !== turn) return; done = true; i + 1 < list.length ? setTimeout(() => next(i + 1), rest) : next(i + 1); };
-    clearTimeout(clock); clock = setTimeout(lost, LATE); au.src = u; au.play()?.catch?.(e => { if (e?.name !== 'AbortError') lost(); });
+    const heard = () => { au.onplaying = () => { clearTimeout(clock); if (me === turn) each?.(i); }; au.onerror = lost; au.onended = () => { if (done || me !== turn) return; done = true; i + 1 < list.length ? setTimeout(() => next(i + 1), rest) : next(i + 1); }; }; heard();
+    clearTimeout(clock); clock = setTimeout(lost, LATE); let at = u; if (u === from && evened.can) { au.onplaying = au.onended = null; au.src = HUSH; au.play()?.catch?.(() => {}); at = await evened(u); if (me !== turn || done) return; heard(); } au.src = at; au.play()?.catch?.(e => { if (e?.name !== 'AbortError') lost(); });
   };
   from ? next(0, from) : next(0);
 }

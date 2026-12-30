@@ -1,5 +1,5 @@
 // Reads a word aloud: with the site's own voice where it has one (made.js), else with the Arabic voice of the reader's own device.
-import { atRest, alone } from './voice-text.js'; import * as made from './made.js'; export { atRest };
+import { atRest, alone } from './voice-text.js'; import * as made from './made.js'; import { evened, HUSH } from './even.js'; export { atRest };
 const S = globalThis.speechSynthesis; let voices = [], now = null; const load = () => { voices = S?.getVoices?.() || []; }; load(); S?.addEventListener?.('voiceschanged', load);
 // ar-SA on a computer, ar_SA in Chrome on Android, ara-SAU-f00 in Firefox on Android
 const LAND = { sau: 'sa', egy: 'eg', are: 'ae', lbn: 'lb', irq: 'iq', yem: 'ye', lby: 'ly', mar: 'ma', sdn: 'sd', tun: 'tn', dza: 'dz', omn: 'om' }, tongue = v => { const [l, r = ''] = (v.lang || '').toLowerCase().replace(/_/g, '-').split('-'); return (l === 'ara' ? 'ar' : l) + (r ? '-' + (LAND[r] || r) : ''); };
@@ -66,6 +66,6 @@ const file = f => encodeURIComponent(f.replace(/ /g, '_')), wiki = ([, f, , , di
 export function recording(rec, place) {
   const [, f, who, licence] = rec;
   const out = document.createElement('span'), b = make('voice', `تسجيل بصوت ${who}، ${place}`, `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM6 11v1a6 6 0 0 0 12 0v-1M12 18v3"/></svg><span></span>`), c = document.createElement('a'); let au; b.lastChild.textContent = `تسجيل، ${place}`; c.href = 'https://commons.wikimedia.org/wiki/File:' + file(f); c.target = '_blank'; c.rel = 'noopener'; c.textContent = `${who}، ${licence}`; c.dir = 'auto';
-  b.onclick = e => { e.stopPropagation(); mute(b); if (now === b) return quiet(); quiet(); const me = turn, fail = () => { if (me !== turn) return; quiet(); mute(b, 'تعذر تشغيل التسجيل هنا'); }; now = b; b.classList.add('on'); au = new Audio(wiki(rec)); b.over = () => au.pause(); au.onended = () => { if (me === turn) quiet(); }; au.onerror = fail; au.play()?.catch?.(fail); };
+  b.onclick = e => { e.stopPropagation(); mute(b); if (now === b) return quiet(); quiet(); const me = turn, fail = () => { if (me !== turn) return; quiet(); mute(b, 'تعذر تشغيل التسجيل هنا'); }; now = b; b.classList.add('on'); au = new Audio(); const go = u => { if (me !== turn) return; au.onended = () => { if (me === turn) quiet(); }; au.onerror = fail; au.src = u; au.play()?.catch?.(fail); }; b.over = () => au.pause(); if (!evened.can) return go(wiki(rec)); au.src = HUSH; au.play()?.catch?.(() => {}); evened(wiki(rec)).then(go); };
   out.className = 'by'; out.append(b, c); return out;
 }
