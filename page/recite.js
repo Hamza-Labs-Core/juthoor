@@ -1,6 +1,6 @@
 // Plays a verse in a reciter's voice, and lights each word as he says it. The sound comes straight from Quran Foundation's servers and is never kept here. A computer's voice never reads a verse: with no sound, the page says so.
 // Off unless "recitation" is on in site.json. See docs/RECITATION.md.
-import { take, held, quiet, mute, make, PLAY } from './voice.js'; import { count, lay } from './lib/breaks.js';
+import { take, held, quiet, mute, make, PLAY } from './voice.js';
 export const PART = 40;                                          // verses in one file of times
 const LATE = 12000, DAY = 864e5, HUSH = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQQAAACAgICA', base = new URL('./data/recite/', import.meta.url), three = n => String(n).padStart(3, '0'), kept = new Map(); let R = null, au = null;
 // r: { name, at, api } where at is the folder of his recordings. api: each verse is first asked of the site (worker/recite.js), and when no answer comes the folder and the open times stand in
@@ -21,12 +21,12 @@ export function button(s, a, p) {
   b.onclick = async e => {
     e.stopPropagation(); mute(b); if (held(b) || said === key) return quiet(); au ??= new Audio(); let times = [], begun = false;
     const me = take(b, () => { clearInterval(clock); clearTimeout(late); au.onplaying = au.onended = au.onerror = null; au.pause(); light(null); b.classList.remove('soon'); show('on', false); show('soon', false); said = ''; }), lost = () => { if (!me.mine()) return; me.end(); mute(b, 'تعذر تشغيل التلاوة الآن.'); };
-    // the word lights are an addition: when their words are counted in another way the times are laid over ours by the letters, and when that fails, or no times come, the verse is recited without them
+    // the word lights are an addition: Quran.com's times are used when its words are ours. When it counts them in another way (إل ياسين is one word there and two here), or sends no times, the open times stand in, which are counted by the words on the page. The text never changes
     const fit = l => { if (Array.isArray(l) && l.length && Math.max(...l.map(x => x[1])) === W.length) times = l; return times.length > 0; }, start = url => { au.onerror = lost; au.onended = () => me.end(); au.onplaying = () => { begun = true; clearTimeout(late); b.classList.remove('soon'); }; au.src = url; au.play()?.catch?.(x => { if (x?.name !== 'AbortError') lost(); }); };
     said = key; show('on', true); b.classList.add('soon'); late = setTimeout(() => { if (!begun) lost(); }, LATE); clock = setInterval(() => { if (!b.isConnected) me.end(); else if (begun) light(now(times, au.currentTime * 1000)); }, 50);        // when the reader leaves the verse, it stops
     const alone = () => { const v = own(s, a); start(v.url); v.times.then(l => { if (me.mine()) fit(l); }, () => {}); }; if (!R.api) return alone();
     au.src = HUSH; au.play()?.catch?.(() => {});                    // a phone lets a page play later only what a touch has started
-    try { const v = await get(`/api/recite?v=${s}:${a}`); if (!me.mine()) return; const ok = fit(v.times); start(v.url); if (!ok && v.times?.length) get(`/api/recite?v=${s}:${a}&words=1`).then(x => { if (me.mine()) times = lay(v.times, x.letters, W.map(w => count(w.textContent ?? w))) || []; }, () => {}); } catch { if (me.mine()) alone(); }
+    try { const v = await get(`/api/recite?v=${s}:${a}`); if (!me.mine()) return; const ok = fit(v.times); start(v.url); if (!ok) own(s, a).times.then(l => { if (me.mine()) fit(l); }, () => {}); } catch { if (me.mine()) alone(); }
   };
   return b;
 }
