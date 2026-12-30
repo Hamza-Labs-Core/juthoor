@@ -19,6 +19,7 @@ python3 pipelines/words/strays.py "$tmp/words/site/family"
 python3 build/word_roots.py "$tmp/words/site/family" "$tmp/words/juthoor-words.db" "$tmp/text" texts/settled.tsv texts/two-roots.json "$tmp/word-roots.db" "$tmp/family" page/data/w      # one list of words, each with its roots and the books behind them: the trees, the search and the check all read it
 python3 build/shards.py "$tmp/text" "$tmp/family" page/data/s; cp "$tmp/family/moved.json" page/data/s/moved.json
 node build/first.mjs page                                    # a spelling that is a verb and a noun: which one it opens with
+node build/came.mjs page                                     # how a word that never changes came about, in the books' words: texts/came.json
 node build/small.mjs page                                    # loan words and names that have an article but no root
 node build/forest.mjs page/data
 node --max-old-space-size=5000 build/found.mjs page

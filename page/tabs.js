@@ -172,6 +172,8 @@ export async function spoken() {
 export async function changes() {
   const S = await import('./lib/sarf.js'), a = X.model.a, d = el('div'), R = [...(a.root || '')].join(' '), verb = a.pos === 'verb', lex = (a.lex || '').replace(/ٱ/g, 'ا'); const way = await X.model.waying;
   const list = (w, first) => { const o = el('ol', 'way'), row = (t, say, c) => { const li = el('li', c); li.append(el('b', '', t), el('span', '', say)); o.append(li); }; row(w.from, first, 'from'); w.steps.forEach((s, i) => row(s.t, s.say, i === w.steps.length - 1 ? 'end' : '')); return o; };
+  // a word that never changes: each book that tells how it came about, in its own words, under the name of whose view it is
+  if (way.told) { d.append(el('h3', '', `كيف جاءت «${lex}»`)); if (way.chain) d.append(note(...(way.by ? [`على قول ${way.by}: `] : []), el('b', '', way.chain.join(' ← ')))); const u = el('ul', 'finds'); for (const [who, t, p] of way.told) { const li = el('li', 'mean'); if (who) li.append(el('h4', '', who)); li.append(el('p', '', t), from([p])); u.append(li); } d.append(u, note(way.told.some(x => x[0].includes(':')) ? 'هذا كلام الكتب بنصه، والعنوان فوق كل قول تلخيص له.' : 'هذا كلام الكتب بنصه.')); return d; }
   const whose = `هكذا هي على وزنها قبل أي تغيير، وأحرف الجذر ${R} كلها في مواضعها.`;
   if (!way.steps?.length) { d.append(note(`تغير في هذه الكلمة حرف من الجذر ${R}، ولم أصل إلى خطوات تنتهي بها حرفا وحركة، فلا أشرحه هنا.`)); return d; }
   // a form of a verb is told from its verb on: نَجَا first, and then تَنْجُو and تَنْجُ

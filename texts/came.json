@@ -1,0 +1,34 @@
+{"about": "How a word that never changes came to look as it does, where a book tells it. Each account: the book, the root whose entry holds it, and the first and last words of the passage without harakat; build/came.mjs takes the passage itself from the books' data, so no text of a book is kept here. who: whose view it is, by name, where the book names someone. chain: the forms that the book itself gives, with whose view that is under by.",
+"words": {
+"لَبَّيْك": {"root": "لبب", "by": "الخليل", "chain": ["لَبَّيْنِ لَكَ", "لَبَّيْكَ"], "told": [
+ {"who": "الخليل: هو مثنى", "book": "misbah", "from": "وعن الخليل انهم ثنوه", "to": "فحذفت النون للاضافة"},
+ {"who": "الأحمر: قلبت إحدى الباءات ياء", "book": "taj", "from": "وقال الاحمر كان اصله", "to": "تظنيت من الظن"},
+ {"who": "يونس: هو مفرد", "book": "misbah", "from": "وعن يونس انه غير مثني", "to": "اذا اتصل به الضمير"},
+ {"who": "سيبويه يرد قول يونس", "book": "misbah", "from": "وانكره سيبويه وقال", "to": "ليس مثل علي ولدي"}]},
+"سَعْدَيْك": {"root": "سعد", "told": [
+ {"book": "nihaya", "from": "اي ساعدت طاعتك", "to": "لا يظهر في الاستعمال"},
+ {"who": "سيبويه", "book": "tahdhib", "from": "وقال سيبويه كلام العرب", "to": "علي سعد"},
+ {"who": "الجرمي", "book": "taj", "from": "قال الجرمي ولم يسمع", "to": "سعديك مفردا"}]},
+"حَنَانَيْك": {"root": "حنن", "told": [
+ {"who": "سيبويه", "book": "muhkam", "from": "وقالوا حنانيك اي", "to": "في هذا الضرب"},
+ {"book": "maqayis", "from": "وحنانيك اي حنانا", "to": "ورحمة بعد رحمة"}]},
+"دَوَالَيْك": {"root": "دول", "told": [
+ {"book": "sihah", "from": "وقولهم دواليك اي", "to": "تداول بعد تداول"},
+ {"book": "asas", "from": "وتقول دواليك اي", "to": "كرة بعد كرة"},
+ {"who": "سيبويه", "book": "muhkam", "from": "وقالوا دواليك اي", "to": "وقع في هذه الحال"}]},
+"بَيْنَمَا": {"root": "بين", "chain": ["بَيْنَ + مَا", "بَيْنَمَا"], "told": [
+ {"book": "taj", "from": "وبينما اصله بين", "to": "والمعني واحد"},
+ {"book": "mufradat", "from": "ويزاد في بين", "to": "وبينا يفعل كذا"}]},
+"لَعَمْرِي": {"root": "عمر", "told": [
+ {"book": "misbah", "from": "وتدخل لام القسم", "to": "وحياتك وبقائك"},
+ {"who": "ابن جني", "book": "muhkam", "from": "والعرب تقول في القسم", "to": "عوضا من الخبر"}]},
+"حِينَئِذ": {"root": "حين", "chain": ["حِين + إِذ", "حِينَئِذ"], "told": [
+ {"book": "lisan", "from": "واذا باعدوا بين الوقتين", "to": "وكتبوها بالياء"},
+ {"book": "ayn", "from": "وحينئذ تبعيد لقولك", "to": "فكتبوا حينيذ"}]},
+"أَيْضًا": {"root": "ءيض", "told": [
+ {"who": "ابن السكيت", "book": "sihah", "from": "قولهم فعلت ذلك ايضا", "to": "ايضا اي عاد"},
+ {"book": "misbah", "from": "اض يئيض ايضا مثل", "to": "الي ما تقدم"}]},
+"تَتْرَى": {"root": "وتر", "chain": ["وَتْرَى", "تَتْرَى"], "told": [
+ {"book": "sihah", "from": "وتتري فيه لغتان", "to": "وهو الفرد"},
+ {"book": "muhkam", "from": "وجاءوا تتري وتتري اي", "to": "تقلب تاء"}]}
+}}
