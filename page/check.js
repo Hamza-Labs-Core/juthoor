@@ -160,7 +160,7 @@ export class Checker {
         if (odd || (near[0] && near[0].score < 0.98 && near[0].k >= 0.35 && !b)) out.verdict = 'mistake'; }
     }
     // the root is the one that the word stands under in the list of words and roots, or each of them when the books give it two
-    if (this.first && (out.verdict === 'word' || out.verdict === 'spelling')) { const a = await this.first(w0).catch(() => null); if (a?.roots) { out.root = a.root; if (a.roots.length > 1) out.roots = a.roots.map(k => k.replace(/ء/g, 'أ')); } }
+    if (this.first && (out.verdict === 'word' || out.verdict === 'spelling')) { const a = await this.first(w0).catch(() => null); if (a?.roots) { out.root = a.root; if (a.roots.length > 1) out.roots = a.roots.map(k => k.replace(/ء/g, 'أ')); const x = dediac(a.diac).replace(/ٱ/g, 'ا'); if (out.write && MARKS.test(w0) && x !== w && !out.write.includes(x)) { out.write = [x]; out.readings = readingsOf([a]); } } }
     if (MARKS.test(w0) && exact.length) {           // the vowels given fit no reading of these letters
       const fit = exact.some(a => fits(w0, a.diac)) || (b && b.diac && fits(w0, b.diac)) ;
       out.vowels = fit ? 'fit' : 'differ'; if (!fit) { const all = (await this.m.analyze(w)).list.filter(a => a.exact); out.write = [...new Set(all.map(a => a.diac))].slice(0, 4); out.readings = readingsOf(all); }
