@@ -51,7 +51,7 @@ const cite = (l, pos) => { l = l.replace(/ٱ/g, 'ا'); return pos === 'verb' && 
 // 1َ2ْ3 -> فَعْل ; a fourth radical repeats the lam. NTWS = not a templatic word.
 export function wazn(p) {
   if (!p || !/\d/.test(p)) return '';
-  return p.replace(/ٱ/g, 'ا').replace(/\+/g, '').replace(/1/g, 'ف').replace(/2/g, 'ع').replace(/3/g, 'ل').replace(/[45]/g, 'ل').replace(/([فعل]ّ?)ا/g, '$1َا');
+  return p.replace(/ٱ/g, 'ا').replace(/\+/g, '').replace(/1/g, 'ف').replace(/2/g, 'ع').replace(/3/g, 'ل').replace(/[45]/g, 'ل').replace(/([فعل]ّ?)ا/g, '$1َا').replace(/([وي])ا/g, '$1َا').replace(/-/g, '').replace(/([فعل]\u0651?)ات$/, '$1َات').replace(/عّل/g, 'عَّل').replace(/\u064e+/g, '\u064e').normalize('NFC');
 }
 // The list writes every plain verb as فَعَل. The verb's own middle vowel says which it is: غَدِقَ is فَعِل and كَرُمَ is فَعُل
 const ownVowel = (p, lex) => { const v = p === '1\u064e2\u064e3' && /^.\u064e.([\u064f\u0650])/.exec(lex.normalize('NFC'))?.[1]; return v ? `1\u064e2${v}3` : p; };

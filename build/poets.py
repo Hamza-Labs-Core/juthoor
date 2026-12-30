@@ -133,11 +133,36 @@ def close(a, b):
 def alike(a, b):
     g = lambda s: Counter(s[i:i + 2] for i in range(len(s) - 1)); x, y = g(a), g(b); n = sum((x & y).values()); return 2 * n / max(1, sum(x.values()) + sum(y.values()))
 
+# A name that lost its first letter to a ل that was read as the word "to", or a letter of the word before it that it kept
+CUT = {'قيط': 'لقيط', 'القيط': 'لقيط', 'بيد': 'لبيد', 'قمان': 'لقمان', 'العين': 'اللعين', 'بن': 'ابن'}
+TRAIL = re.compile(r' (?:بالوجهين جميعا|نفسه|نفسها|قالته|تناقضه|فأنشدني|يقوله .*)$')
+def whole(n):
+    n = TRAIL.sub('', re.sub('^ا بن ', 'ابن ', n)); w = n.split(' ')
+    if w[0] == 'ه' and w[2:3] == ['بن']: w = w[1:]                                   # قاله خالد بن علقمة
+    if w[0] in ('ه', 'إلى', 'الى'): return ''                                          # أنشده ابن دريد, not a name
+    if w[0] in CUT and (w[0] != 'العين' or w[1:] == ['المنقري']): w[0] = CUT[w[0]]
+    if w[1:2] == ['بن'] and w[2:3] == ['ابو']: w[2] = 'ابي'
+    return ' '.join(w)
+def spelled(names, text):
+    """the names that were kept in plain letters, ابو نوفل and الايادي, as the books themselves write each word of them, where at least seven in ten places write it so"""
+    plain = {w for n in names for w in n.split(' ') if w == nrm(w)}; seen = defaultdict(Counter)
+    for f in glob.glob(text + '/e-*.json'):
+        for w in re.findall(r'[ء-ي\u064b-\u065f\u0670]+', open(f, encoding='utf-8').read()):
+            b = DIA.sub('', w); k = b.translate(TR)
+            if k in plain: seen[k][b] += 1
+    best = {k: c.most_common(1)[0] for k, c in seen.items()}; right = {k: b for k, (b, c) in best.items() if b != k and not (b[-1] == 'ى' and k[-1] == 'ي') and c >= .7 * sum(seen[k].values()) and c > 1}
+    return {n: re.sub('(^| )(بن|ابن|بنت) أبو ', r'\1\2 أبي ', ' '.join(right.get(w, w) for w in n.split(' '))) for n in names}
 def main(rel, text, out, hidden=''):
     hide = {int(b) for b in re.findall(r'\d+', hidden or '')}; os.makedirs(out + '/x', exist_ok=True)
     for f in os.listdir(rel):
         if f != 'x' and not os.path.lexists(f'{out}/{f}'): os.symlink(os.path.abspath(f'{rel}/{f}'), f'{out}/{f}')
-    files = {f: json.load(open(f'{rel}/x/{f}', encoding='utf-8')) for f in sorted(os.listdir(f'{rel}/x'))}; lines = [(k.split('#')[0], x) for d in files.values() for k, l in d.items() for x in l if x['k'] == 'p']; names = Names(x for _, x in lines); want = {(r[0], k, r[3]) for k, x in lines for r in x['r']}
+    files = {f: json.load(open(f'{rel}/x/{f}', encoding='utf-8')) for f in sorted(os.listdir(f'{rel}/x'))}; lines = [(k.split('#')[0], x) for d in files.values() for k, l in d.items() for x in l if x['k'] == 'p']
+    raw = {b[0]: whole(b[0]) for _, x in lines for b in x.get('by') or []}; right = spelled({n for n in raw.values() if n}, text); mended = Counter()
+    for _, x in lines:
+        for b in x.get('by') or []: n = right.get(raw[b[0]], ''); mended[(b[0], n)] += n != b[0]; b[0] = n
+        if x.get('by'): x['by'] = [b for b in x['by'] if b[0]] or x.pop('by') and None
+        if 'by' in x and not x['by']: del x['by']
+    print('names of poets mended:', sum(mended.values()), 'lines,', sum(c > 0 for c in mended.values()), 'names'); names = Names(x for _, x in lines); want = {(r[0], k, r[3]) for k, x in lines for r in x['r']}
     E, seen = {}, Counter()
     for f in sorted(glob.glob(text + '/e-*.json')):
         for e in json.load(open(f, encoding='utf-8')):
