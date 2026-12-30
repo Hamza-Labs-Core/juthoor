@@ -28,6 +28,28 @@ for r, ws in off_.items():
     if r in fam: n_ = len(fam[r]); fam[r] = [w for w in fam[r] if w[1] == 'v' or w[3] or said(w[0]) not in ws]; count_['particles taken off a tree'] += n_ - len(fam[r])
 def telling(w, r):                               # the books that have this very word among the words of this root
     f = file_of[r]; x = re.compile('(?<![\u0621-\u064a])[وف]?' + letters(w) + '(?![\u0621-\u064a])'); return sum(1 << b for b in {books.index(e[1]) if isinstance(e[1], str) else e[1] for e in J(f'{TEXT}/e-{f:03d}.json') if e[0] == r and x.search(letters(' '.join(e[6])))})
+# A noun shows itself in print: ال before it, tanwin, or a damma or a kasra at its end. A word that never does and is spelled like a verb of its root is that verb, met where nothing told it: رَجَّع, أَكْرَب. So is one that has the build of a verb alone: تَرَقْرَق
+NOUN = re.compile(f'[\u064b-\u064d]\u0651?[اى]?$|\u0651?[\u064f\u0650]\u0651?$'); AL = re.compile('(?:^|[^\u0621-\u0652])[وفبك]?[\u064b-\u0650]?(?:ا[\u064b-\u0652]?ل|ل[\u0650]?ل)[\u0651\u0652]?$'); a_ = '\u064e'; H_ = '[\u0621-\u064a]'
+VERB = {'V': f'ت{a_}{H_}{a_}{H_}{a_}\u0651{H_}', 'VI': f'ت{a_}{H_}ا{H_}{a_}{H_}', 'VII': f'ان{H_}{a_}{H_}{a_}{H_}', 'VIII': f'ا{H_}ت{a_}{H_}{a_}{H_}', 'X': f'است{a_}{H_}{H_}{a_}{H_}', '': f'ت{a_}{H_}{a_}{H_}{H_}{a_}{H_}'}
+def signs(src, r, w, k):                          # the books that print it, and those that print it as only a noun can be
+    all_, sure = set(), set()
+    for b, p, t in src.execute('select p.book,p.printed,p.passage from words w join places p on p.word=w.id where w.root=? and w.word=? and w.kind=? and w.sure=3', (r, w, k)):
+        at = t.find(p); all_.add(b)
+        if NOUN.search(p) and not (re.fullmatch('[\u0621-\u064a][\u064b-\u0652]?ا[\u0621-\u064a]', w) and re.search('[\u064d\u0650]$', p)) or re.match('[وفبك]?[\u064b-\u0650]?(?:ا[\u064b-\u0652]?ل|ل\u0650?ل)', p) or at > 0 and AL.search(t[max(0, at - 8):at]): sure.add(b)
+    return len(all_), len(sure)
+src_ = sqlite3.connect(DB); told = {k for x in ('words', 'apart', 'drop') for k in J(TWO)[x]}      # those have been read by hand
+for r, rows in fam.items():
+    verb = {said(w[0]): w for w in rows if w[1] == 'v'}; out_ = []
+    for w in rows:
+        if w[1] == 'v' or w[3] or w[4] or len(w) < 7 or said(w[0]) in told: out_.append(w); continue
+        v = verb.get(said(w[0])); f = None if v else next((f for f, x in VERB.items() if re.fullmatch(x, said(w[0]))), None)
+        if v is None and f is None: out_.append(w); continue
+        n, sure = signs(src_, r, w[0], w[1])
+        if v is not None and w[0][-1] == 'ى' and not re.search('[\u064b-\u0652]', w[0]): continue      # الغادى is الغادي as some printings write it, and no غَادَى
+        if not n or sure > 1 or sure and (n < 4 or v is None): out_.append(w); continue
+        if v is not None: v += [0] * (7 - len(v)); v[6] |= w[6]; v[5] = max(v[5], w[5]); count_['nouns that are the verb beside them'] += 1
+        else: w[1], w[2] = 'v', f; out_.append(w); count_['nouns with the build of a verb'] += 1
+    fam[r] = out_
 for w, r in LESS['rooted']:
     old = next((x for x in fam.get(r, []) if said(x[0]) == said(w)), None); row = old or [w, 'n', '', '', 0, 3, 0]
     if not old: fam.setdefault(r, []).append(row); count_['words like لبيك that got their root'] += 1
@@ -43,7 +65,7 @@ for r, rows in fam.items():
         if MARKED.search(w[0]): full[letters(w[0])].add(said(w[0]))
     for w in rows:
         k = said(w[0]); to = full.get(letters(w[0]), ())
-        if MARKED.search(w[0]) or not to or r not in lists.get(k, {}): continue
+        if MARKED.search(w[0]) or not to or k in to and re.fullmatch('[\u0621-\u064a]ا[\u0621-\u064a]', w[0]) or r not in lists.get(k, {}): continue      # غاب is said as غَاب: it stands in the same list already
         lists[min(to, key=lambda t: -max(bits(x[6] if len(x) > 6 else 0) + 20 * (x[4] or 0) for x in lists[t][r]))][r].append(w); lists[k][r] = [x for x in lists[k][r] if x is not w]; count_['joined to the same word with its vowels'] += 1
         if not lists[k][r]: del lists[k][r]
         if not lists[k]: del lists[k]
