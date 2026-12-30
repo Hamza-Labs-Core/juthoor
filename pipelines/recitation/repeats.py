@@ -171,6 +171,6 @@ if __name__ == '__main__':
             for h in ('first', 'again'):
                 m, k, *_ = mend(t, runs, found, by, h)
                 if k == n and [w[0] for w in m] == [w[0] for w in t]: test += [round(abs(u[1] - w[1]), 2) for u, w in zip(m, t)]; 
-        new = [list(w) for w in (new if n or not marked else t)]; d = dim(new, runs, by); near = [[round(f['at'] / SEC, 2), round(f['fit'], 3), round(f['from'] / SEC, 2), round(f['to'] / SEC, 2), round(f['till'] / SEC, 2), f['is']] for f in found if f['is']]
+        new = [list(w) for w in (new if n or not marked else t)]; d = dim(new, runs, by); near = [[round(f['at'] / SEC, 2), round(f['fit'], 3), round(f['from'] / SEC, 2), round(f['to'] / SEC, 2), round(f['till'] / SEC, 2), f['is']] for f in found if f['is'] or only]
         if n or d or near or why or marked or only: res[f'{s}:{a}'] = {**({'t': [y for w in new for y in (w[0], round(w[1] * 100), round((w[2] - w[1]) * 100))]} if n or d else {}), 'n': n, 'marked': marked, 'maybe': maybe, 'dim': d, 'why': why, 'near': near, 'pauses': len(runs) - 1, 'sec': round(len(x) / RATE, 1), 'test': test}
     json.dump(res, open(out, 'w'), separators=(',', ':')); print(len(todo), 'verses;', sum(r.get('n', 0) > 0 for r in res.values()), 'with repeats timed;', sum(bool(r.get('dim')) for r in res.values()), 'dimmed;', sum('error' in r for r in res.values()), 'errors')
