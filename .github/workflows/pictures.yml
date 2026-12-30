@@ -26,5 +26,3 @@ jobs:
         run: build/get_data.sh
       - run: build/site.sh
       - run: node build/pictures.mjs
-        env:
-          VIEWS: gentle strong
