@@ -8,13 +8,13 @@ for (const f of W) { const x = read('w/' + f); delete x['!']; delete x['?']; for
 // what a tap on a printed word asks for
 export const tapped = w => (modern(w).match(/[\u0621-\u063a\u0641-\u0652\u0670]+/g) || []).sort((a, b) => b.length - a.length)[0] || '';
 const V = {}, gold = new Map(), said = fs.readdirSync(D + '/said'), Q = said.filter(f => /^q-\d/.test(f)).flatMap(f => Object.entries(J('said/' + f))); for (const f of said) if (/^v-\d+\.json$/.test(f)) V[+f.slice(2, 5)] = J('said/' + f).map(v => v.split(' ').map(tapped));
-for (const [k, l] of Q) for (const [lex, places] of l) for (const [s, a, ws] of places) for (const i of ws) { const w = V[s]?.[a - 1]?.[i - 1]; if (!w) continue; const g = gold.get(w) ?? gold.set(w, new Map()).get(w), x = `${k} ${modern(lex).replace(/\d+$/, '')}`; g.set(x, (g.get(x) || 0) + 1); }
+for (const [k, l] of Q) for (const [lex, places] of l) for (const [s, a, ws] of places) for (const i of ws) { const w = V[s]?.[a - 1]?.[i - 1]; if (!w) continue; const g = gold.get(w) ?? gold.set(w, new Map()).get(w), x = `${k} ${modern(lex).replace(/\d+$/, "").replace(/^(.)\u0651/, "$1")}`; g.set(x, (g.get(x) || 0) + 1); }
 const lists = new Map(Q.map(([k, l]) => [k, new Set(l.flatMap(x => (x[2] || []).map(tapped)))])), where = new Map(), alone = {};      // the spellings that stand in the verses of each root, and the verses of each spelling
 for (const [s, l] of Object.entries(V)) l.forEach((v, a) => v.forEach((w, i) => { const x = where.get(w) || where.set(w, []).get(w), o = x.at(-1); if (o && o[0] === +s && o[1] === a + 1) o[2].push(i + 1); else x.push([+s, a + 1, [i + 1]]); }));
 // The data names a root and a word for each place. The list of words decides the root of a word that it has, and else the place in the Quran does
 const kinds = r => (r[3]?.pos ? [r[3].pos] : r[2].endsWith('w') ? (r[3]?.first === 'n' ? ['n', 'v'] : ['v', 'n']) : [r[2].endsWith('v') ? 'v' : 'n']);
 function settle(k, lex, kind) {
-  const l = (read(at(lex))[letters(lex)] || []).filter(r => which(r[0], lex) === 2 && which(lex, r[0]) === 2 && (!kind || kinds(r).includes(kind))), mine = l.find(r => r[1].split(' ').includes(k)); if (mine) return [k, mine];
+  const l = (read(at(lex))[letters(lex)] || []).filter(r => ((which(r[0], lex) === 2 && which(lex, r[0]) === 2) || sounds(r[0]) === sounds(lex)) && (!kind || kinds(r).includes(kind))), mine = l.find(r => r[1].split(' ').includes(k)); if (mine) return [k, mine];
   const lost = (/[وي]$/.test(k) && /[^اىيوءةه]$/.test(letters(lex))) || (lex === 'يُمْنَى' && k === 'مني');      // وَاد of ودي has lost its last letter, and is not the وَاد of وءد. And the verb يُمْنَى is not the right hand
   return lost || kind === 'v' || !l[0] || kinds(l[0])[0] === 'v' ? [k, null] : [l[0][1].split(' ')[0], l[0]];
 }

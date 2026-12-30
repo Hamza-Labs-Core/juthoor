@@ -1,7 +1,7 @@
 // Where the reader has been. Every step keeps the word, what was open and how far down the page they were, so back and forward return to the same place.
 import { pathOf, wordAt } from './lib/names.js';
 const S = { list: [], i: -1 }, KEY = 'trail'; let show, busy = false, id = Math.random().toString(36).slice(2);
-const blank = o => ({ q: '', at: 0, verse: '', part: -1, tab: '', spot: '', sub: {}, seen: {}, open: [], notes: [], pair: null, all: false, y: 0, ...o });
+const blank = o => ({ q: '', at: 0, verse: '', from: '', part: -1, tab: '', spot: '', sub: {}, seen: {}, open: [], notes: [], pair: null, all: false, y: 0, ...o });
 const store = () => { try { sessionStorage.setItem(KEY, JSON.stringify({ ...S, id, list: S.list.slice(-60), i: S.i - Math.max(0, S.list.length - 60) })); } catch {} };
 // On the site a word's address is the word itself: /كلمة/كتاب, and /جذر/كتب for a root. A private copy of the page has one address only, so there the word stands
 // behind a # as plain letters and digits. That older form, and a typed #word, open the right word on the site too.

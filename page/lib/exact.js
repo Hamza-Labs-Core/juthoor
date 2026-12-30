@@ -23,12 +23,13 @@ export function modern(w) {
 const letters = s => { const t = plainHamza(s.normalize('NFC')).replace(/ٱ/g, 'ا').replace(/([\u064b-\u0650])\u0651/g, '\u0651$1').replace(/وا\u0652?$/, 'و').replace(/\u064e?\u0670/g, '\u064e').replace(/ى/g, (m, i, a) => (i === a.length - 1 && a[i - 1] !== '\u0650' ? 'ا' : 'ي')), l = [...t.matchAll(/([\u0621-\u063a\u0641-\u064a])([\u064b-\u0652]*)/g)].map(m => ({ c: m[1], d: m[2].includes('\u0651'), v: m[2].match(/[\u064b-\u0650\u0652]/)?.[0] || '' })); l.forEach((x, i) => { const y = l[i + 1]; if (y && y.c === 'ا' && !y.v && !x.v) x.v = '\u064e'; }); if (l[0]) l[0].d = false; return l; };
 const JOINED = /^(?:ه|ها|هم|هن|هما|ك|كم|كن|كما|نا|ي|ني|هو|همو|كمو)$/, LONG = { ا: '\u064e', و: '\u064f', ي: '\u0650' };
 // 3: the word as it was written. 2: the same, but for the harakah of its ending, at its end or before a pronoun: رَبُّنَا and رَبَّنَا. 1: the same as far as the harakat that are written say. 0: another word
-export function same(asked, read) {
+// own: the word that is read has nothing joined to it, so the ك of مَلِك is its own and no pronoun
+export function same(asked, read, own = false) {
   const a = letters(asked), b = letters(read), z = a.length - 1; if (z < 0 || b.length !== a.length) return 0; let r = 3;
   for (let i = 0; i <= z; i++) {
     const x = a[i], y = b[i], next = a[i + 1]; if (x.c !== y.c) return 0; if (!i && x.c === 'ا') continue; const after = a[i - 1]?.c === 'ل' && i < 4;
     if (x.d !== y.d) { if (i === z) r = Math.min(r, x.d ? 1 : 2); else if (!after || (x.d && y.v === '\u0652')) { if (x.v || x.d) return 0; r = 1; } }
-    if (x.v === y.v) continue; const end = i === z || (i === z - 1 && next.c === 'ا' && (x.v === '\u064b' || y.v === '\u064b')), joined = !end && JOINED.test(a.slice(i + 1).map(q => q.c).join(''));
+    if (x.v === y.v) continue; const end = i === z || (i === z - 1 && next.c === 'ا' && (x.v === '\u064b' || y.v === '\u064b')), joined = !own && !end && JOINED.test(a.slice(i + 1).map(q => q.c).join(''));
     if (end || joined) { r = Math.min(r, 2); continue; } const u = x.v || (LONG[next.c] && !next.v && !next.d ? LONG[next.c] : ''), v = y.v || (LONG[next.c] && !b[i + 1].v && !b[i + 1].d ? LONG[next.c] : '');
     if (u === v || (!u && v === '\u0652') || (!v && u === '\u0652')) continue; if (!u || !v) { r = Math.min(r, 1); continue; } return 0;
   }

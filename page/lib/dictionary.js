@@ -1,7 +1,7 @@
 // Everything the designs know: a search becomes one model. No drawing here.
 import { sounds } from './names.js';
 import { waznOf } from './wazn.js';
-import { look, TWIN } from './placed.js';
+import { look, touched, TWIN } from './placed.js';
 import { same } from './exact.js';
 import { Morph, dediac, rootKey } from '../morph.js';
 import { articleOf } from './small.js';
@@ -23,6 +23,8 @@ export async function open() { const p = await get('data/s/page.json'); books = 
 export const known = async w => { await ready(); return M.known(w); }, analyze = async w => { await ready(); return (await M.analyze(w)).list; };
 // the reading that a word opens with, for the word check
 export const first = async w => { await ready(); return (await look(M, R, w, get)).list[0]; };
+// what a word that was touched in a text opens: the word itself, without the letters that are joined to it
+export const itself = async w => { try { await ready(); return await touched(M, R, w, get); } catch { return { q: w, at: 0 }; } };
 export const ready = () => full ??= Promise.all([get('data/s/roots.txt'), get('data/root_fixes.json'), get('data/s/old.json').catch(() => ({}))]).then(([t, fx, was]) => { R = new Map(); R.old = was.old || {}; R.names = new Set(was.names); order = []; t.split('\n').forEach((l, n) => l.split(' ').forEach(k => { R.set(k, [k, n]); order.push(k); })); M = new Morph(n => get('data/morph/' + n), R, fx.fix); return M.init(); }).catch(e => { full = null; throw e; });
 const WEAK = 'ويء', SEAT = 'اوىيءئؤأإآ';
 // Which letters of the word are the root's own. Letters are given with their marks: [{t, r: 0..3 or -1, part: pre|stem|suf}]
