@@ -1,4 +1,5 @@
 // Arabic word analysis. Works in the browser and in Node.
+const ENDS = /[\u064b-\u0650\u0652]+$/;
 // The lexicon and its rules are Camel Morph MSA v1.0 (CC BY 4.0). The lookup below follows the
 // published camel_tools method (MIT). Two steps are added here and marked in the result:
 //   x: 'obj2'  a second object pronoun that the lexicon does not join (فأسقيناكموه)
@@ -305,5 +306,7 @@ function group(list) {
     const c = caseOf(a); const e = { d: a.diac, ar: c?.[0] || '', en: c?.[1] || '' };
     if (!r.alts.some(x => x.d === e.d)) r.alts.push(e);
   }
-  return [...g.values()].sort((a, b) => b.score - a.score);
+  // A plain word comes before the name that was made of it: أسد is the lion first, and then a man's name. The two change places, so the word keeps its rank among the others
+  const all = [...g.values()]; for (const n of all) if (n.pos === 'noun_prop' && n.key) { const c = all.filter(c => /^(noun|adj)$/.test(c.pos) && c.key === n.key && c.lex === n.lex && c.diac.replace(ENDS, '') === n.diac.replace(ENDS, '')).sort((a, b) => b.score - a.score)[0]; if (c && c.score < n.score) [c.score, n.score] = [n.score, c.score]; }
+  return all.sort((a, b) => b.score - a.score);
 }
