@@ -10,9 +10,9 @@ lost = []; for (const n of names) { const m = await D.search(wsp(n)); if (m.key 
 { const odd = [...at.keys()].filter(r => !names.has(r) && (!/^[ءبتثجحخدذرزسشصضطظعغفقكلمنهوي]{3,7}$/.test(r))); ok('every root is of root letters, and no letter was made up for an alif', !odd.length, odd.slice(0, 12).join(' ')); }
 const F = [['ر ي ه ق و ن', 'رهق'], ['ق ي م', 'قوم'], ['ت ر ث', 'ورث'], ['ج ن د ب', 'جدب']]; for (const [a, r] of F) { const m = await D.search(a); ok(`${a} is ${r}`, m.key === r, m.key); }
 const roots = async w => { const a = (await D.search(w)).a; return (a?.roots || [a?.key]).join(' '); };
-const all = JSON.parse(fs.readFileSync(new URL('../site.json', import.meta.url), 'utf8')).two_trees === 'all'; const T = JSON.parse(fs.readFileSync(new URL('../texts/two-roots.json', import.meta.url), 'utf8')).words, two = w => (T[w] || []).map(x => x[0]).sort().join(' ');
+const T = JSON.parse(fs.readFileSync(new URL('../texts/two-roots.json', import.meta.url), 'utf8')).words, two = w => (T[w] || []).map(x => x[0]).sort().join(' ');
 ok('مُتَّخَذ and استَخَذ have the two roots of اتَّخَذ', two('مُتَّخَذ') === 'ءخذ تخذ' && two('استَخَذ') === 'ءخذ تخذ' && two('اتَّخَذ') === 'ءخذ تخذ'); ok('مُؤتَخِذ has one', !Object.keys(T).some(w => /^مُؤتَ?خ/.test(w)));
-if (all) ok('and so they open', /ءخذ/.test(await roots('مُتَّخَذ')) && /تخذ/.test(await roots('مُتَّخَذ')), await roots('مُتَّخَذ'));
+ok('and so they open', /ءخذ/.test(await roots('مُتَّخَذ')) && /تخذ/.test(await roots('مُتَّخَذ')), await roots('مُتَّخَذ'));
 // entries that القاموس had and the site did not
 const books = ix.books.map(b => b.id); if (fs.existsSync(new URL('../.data/added.jsonl', import.meta.url))) for (const r of ['ذهب', 'كمل', 'كيل', 'ذنب', 'عشب', 'فيل', 'شجر', 'وهب']) ok(`القاموس explains ${r}`, at.get(r)?.[2] >> books.indexOf('qamus') & 1);
 // roots whose article in تهذيب اللغة stood inside another root's, on pages without breaks (قرح under محح) or after a joint heading (وحد under دوح)

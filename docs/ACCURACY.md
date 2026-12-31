@@ -55,7 +55,7 @@ For each of the 28,001 notes on the site's entries, the words around its place w
 | Words on the trees | 31,106 |
 | A tapped word opens as itself (a third of them tried) | 99.8% |
 | Words with no line of their own in the 14 books | 32%. The page says so. About half of those show the word they come from and its meanings, the rest an English sense and the root |
-| Fruits of the trees that open under another root than their tree's | none of 126,879 once `two_trees` is `"all"` (30,461 of 133,582 before the words had one list) |
+| Fruits of the trees that open under another root than their tree's | none of 126,879 (30,461 of 133,582 before the words had one list) |
 | Words that the books themselves give two roots or more | 3,356: 410 read twice in the books' own words, 1,509 read in the audit of the roots, 79 made from such words, and 1,358 of long roots that some books put under a shorter one. Another 37 have even evidence and stand under both |
 | Words of the books that the lexicon lacks, given the root of the article they stand in | 68,257. Guessed roots in running book text fell from 5.4% to 0.6% |
 | Meanings joined across books: 60 read | 0 wrong; of 50 more that were worded differently, 3 wrong |

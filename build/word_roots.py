@@ -1,11 +1,11 @@
 """One list of words, each with its root or roots and the books behind every link. The site's files are cut from it, so nothing else works out the root of a word that is here.
-usage: word_roots.py FAMILY_DIR juthoor-words.db TEXT_DIR texts/settled.tsv texts/two-roots.json OUT.db OUT_FAMILY_DIR OUT_W_DIR
+usage: word_roots.py FAMILY_DIR juthoor-words.db TEXT_DIR texts/two-roots.json OUT.db OUT_FAMILY_DIR OUT_W_DIR
 OUT.db          words(id, word, said, nth), roots(id, root), word_roots(word, root, book, volume, page, entry, paragraph, start, stop, how, who, quote). It quotes the books, so it stays private
                 how: states (a book says that the word comes from this root), places (a book says that it is listed there), explains, has (it stands there), list (no book: the modern word list)
 OUT_FAMILY_DIR  here.json, the roots whose words stand under others, or that have none: what the books say of it; f-XX.json, the words of each root, as pipelines/words/export.py writes them; a ninth column when two different words are spelled the same: 99 and which of them this is
 OUT_W_DIR       NNN.json, { letters: [[word, "root root", books in base 16, more], ...] } for finding a word. more: { from: entries of another root that explain it, at: when books put it under more than one root, the books of each in base 16, two: the books' words for each root, sister: a root that no book has this very word under, and the books that have other words of the same roots there }"""
 import collections, glob, json, lzma, os, re, sqlite3, sys
-FAM, DB, TEXT, SETTLED, TWO, OUT, OFAM, OW = sys.argv[1:9]
+FAM, DB, TEXT, TWO, OUT, OFAM, OW = sys.argv[1:8]
 J = lambda p: json.load(open(p, encoding='utf-8')); D = lambda v: json.dumps(v, ensure_ascii=False, separators=(',', ':')); SHARDS = 256
 V = '\u064b-\u0650'
 def said(w):                                     # one spelling for a word however it is written. The same rule stands in page/lib/names.js
@@ -41,7 +41,7 @@ def signs(src, r, w, k):                          # the books that print it, and
         at = t.find(p); all_.add(b)
         if NOUN.search(p) and not (re.fullmatch('[\u0621-\u064a][\u064b-\u0652]?ا[\u0621-\u064a]', w) and re.search('[\u064d\u0650]$', p)) or re.match('[وفبك]?[\u064b-\u0650]?(?:ا[\u064b-\u0652]?ل|ل\u0650?ل)', p) or at > 0 and AL.search(t[max(0, at - 8):at]): sure.add(b)
     return len(all_), len(sure)
-src_ = sqlite3.connect(DB); told = {k for x in ('words', 'apart', 'drop') for k in J(TWO)[x]}      # those have been read by hand
+src_ = sqlite3.connect(DB); told = set(J(TWO)['words'])      # the books speak of the roots of those
 for r, rows in fam.items():
     verb = {said(w[0]): w for w in rows if w[1] == 'v'}; out_ = []
     for w in rows:
@@ -158,19 +158,12 @@ for r, rows in fam.items():
         lists[min(sorted(to), key=lambda t: -max(bits(x[6] if len(x) > 6 else 0) + 20 * (x[4] or 0) for x in lists[t][r]))][r].append(w); lists[k][r] = [x for x in lists[k][r] if x is not w]; count_['joined to the same word with its vowels'] += 1
         if not lists[k][r]: del lists[k][r]
         if not lists[k]: del lists[k]
-settled = {}
-for l in open(SETTLED, encoding='utf-8'):
-    if l[0] == '#': continue
-    k, v = l.rstrip('\n').split('\t'); even = v.startswith('? '); v = v[2:] if even else v
-    settled[k] = ([] if v == '-' else [(p.split('<')[0], p.split('<')[1].split(',') if '<' in p else []) for p in v.split(' | ')], even)
-TWO_ = J(TWO); two, apart, drop = TWO_['words'], TWO_['apart'], TWO_['drop']; trees = J(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'site.json')).get('two_trees', 'all')
-if os.environ.get('TWO_TREES') == 'all': trees = 'all'                          # to try the page before the switch   # two_trees: "all", or the words that may show a tree for each root
-count = collections.Counter()
+two = J(TWO)['words']                                                         # what a book says of the root of a word: the quotes for the signs, and أصلها منه. A word that is not there has its trees all the same
 odd = [w for w in two if w not in lists]                                      # a word of ours that the lists no longer have: a sign that the data moved
 if len(odd) > (40 if os.environ.get('ADDED') == '0' else 5): sys.exit(f'{len(odd)} words of texts/two-roots.json are not in the lists: {odd[:5]}')
-places = collections.defaultdict(list); src = sqlite3.connect(DB)
-for root, w, b, v, p, n, j, f, t, ex, sure in src.execute('select w.root,w.word,p.book,p.volume,p.page,p.entry,p.paragraph,p.start,p.stop,p.explains,w.sure from words w join places p on p.word=w.id order by p.explains desc,p.book,p.entry,p.paragraph'):
-    if sure == 3 or (root, said(w)) in adopted: places[said(w), root].append((b, v, p, n, max(j, 0), f, t, ex))
+places, verb_ = collections.defaultdict(list), {}; src = sqlite3.connect(DB)
+for root, w, b, v, p, n, j, f, t, ex, kind, sure in src.execute('select w.root,w.word,p.book,p.volume,p.page,p.entry,p.paragraph,p.start,p.stop,p.explains,w.kind,w.sure from words w join places p on p.word=w.id order by p.explains desc,p.book,p.entry,p.paragraph'):
+    if sure == 3 or (root, said(w)) in adopted: places[said(w), root].append((b, v, p, n, max(j, 0), f, t, ex)); verb_[said(w), root, b, n, max(j, 0), f] = kind == 'v'
 text = {}
 def entry(root, b, n):
     f = file_of[root]
@@ -186,6 +179,7 @@ def of_root(w, r):
     s = re.sub('[ءويا]', '', r); x = iter(w := re.sub('^[وفبكل]*(?:ال|لل)?', '', w)); return bool(s) and all(c in x for c in s) and (len(w) <= 7 if len(s) == 3 else len(s) == 2 and bool(re.search('[اويىئؤء]', w)))
 def gloss(r, b, n, j, f, t):
     p = entry(r, b, n)[6][j]; at = [m.start() for m in LET.finditer(p)]; before = p[max(0, at[f] - 60):at[f]]
+    if re.search('فسرت?[\\s(«]*$', plain_(before)): return True                       # وبه فُسِّرت الآيةُ
     if re.search('ـ\\s*$', before) and re.match('ال[\u0621-\u0652]*\u064e(?![\u0621-\u0652])', p[at[f]:]): return True
     if not re.search(':\\s*[(]?$', before): return False
     x = re.split('[.؛:\n]', plain_(before)[:plain_(before).rstrip(' (').rfind(':')])[-1]; return not SAY.search(x) and any(of_root(w, r) for w in re.findall('[\u0621-\u064a]+', x))
@@ -205,32 +199,78 @@ for (_, F), ks in kin.items():
     if len(ks) < 2: continue
     pool = {r: list(dict.fromkeys(tuple(c) for k in ks for q, l in two[k] if q == r for c in l)) for r, _ in two[ks[0]]}
     for k in ks: two[k] = [[r, pool[r]] for r, _ in two[k]]
-part = {}                                                                     # which of the words that are spelled the same is the verb
-words = []                                                                    # (said, nth, how many share the spelling, roots, from, rows of each root, claims)
+# Which roots a word has. No list of words decides it: each root under which a book explains the word, or that a book gives it, is one of its roots, and the page draws a tree for each.
+# Left out by the text itself: an entry that only uses the word to explain another (gloss), and an entry whose root the letters of the word can't come from (fits): القِمَّة: القامة does not put قامة under ق م م
+WEAK = '[ءأإآؤئاىويٱ]'
+def fits(w, r):                                  # 2: the letters of the root in their order, with only letters that Arabic adds, and a weak letter or a hamza in the place of another: رَأْي is under ر و ي too, and تُفَة under ت ف ه. 1: so, but with something rare: a weak letter of the root is not where it stands in it (أَجْل is hardly of ج ل ي), or a ه stands before the root, a ل after it or a hamza inside it (هَراق of ر ي ق, طَيْسَل of ط ي س, مَأْجَل of م ج ل). 0: not at all
+    t = re.sub('[\u064b-\u0650\u0652\u0670]', '', w); t = t[2:] if t[:2] == 'ال' and len(t) > 4 and r[0] not in 'ءل' else t; x = re.sub('(.)\u0651', r'\1\1', t); s = [c for c in r if not re.match(WEAK, c)]
+    if x[-1:] == 'ة' and s[-1:] == ['ه'] and (re.search(WEAK, r) or not re.search('.[أؤئء]', x)): x = x[:-1] + 'ه'
+    weak, round_ = re.search(WEAK, x), x[-1:] == 'ة'; x = re.sub('ة', '', x); L = [(i, c) for i, c in enumerate(x) if not re.match(WEAK, c)]; W_ = lambda a, b: any(re.match(WEAK, c) for c in x[a:b])
+    twice = len(L) == 4 and [c for _, c in L[:2]] == [c for _, c in L[2:]]      # زَقْزَقَة
+    if x[0] == 'و' and not re.match(WEAK, r[0]): return 0
+    def added(i, n, j):                          # may the letter be one that is added to a root, where it stands
+        c, before = x[i], x[:i]
+        return n and (c == L[n - 1][1] or twice or j == len(s) and [c] == s[-1:]) or c == 'ل' and i == len(x) - 1 and n > 1 or c == 'م' and i <= 1 or c == 'ت' and (i <= 2 or before[-1:] == 'س' or len(L) > n + 1 and n <= 2 or i == len(x) - 1) or c == 'س' and x[i + 1:i + 2] == 'ت' and i <= 1 or c == 'ه' and (i == 0 or i == len(x) - 1) or c == 'ن' and i > 0 and (re.fullmatch('[امتي]|ال', before) or i == len(x) - 1 and n >= len(s) or n == len(s) and i > 1 or n in (1, 2) and len(L) > 3)
+    def ways(n, j, at):                          # every way to find the root in the word: the ت of وتر is the second one of تَوَاتُر
+        if n == len(L):
+            if j == len(s): yield at
+            return
+        i, c = L[n]
+        if j < len(s) and c == s[j]: yield from ways(n + 1, j + 1, at + [i])
+        if added(i, n, j): yield from ways(n + 1, j, at)
+    def placed(at):                              # a weak letter of the root shows where it stands in it, or is one that Arabic drops there
+        if len(x) < 3 or not s: return True
+        first, last = at[0], at[-1]
+        if x[0] == 'ه' and first or x[-1] == 'ل' and s[-1] != 'ل' or not re.search(WEAK, r) and re.search('[^ا][أؤئء].', x): return False
+        if len(r) != 3: return True
+        end = len(x) - (2 if last < len(x) - 1 and x[-1] == 'ن' and re.match('[اوي]', x[-2]) else 0)
+        return not (re.match(WEAK, r[2]) and not (round_ or W_(last + 1, end) or x[0] == 'ا' and len(x) == 3) or re.match(WEAK, r[0]) and not (round_ or W_(0, first) or 'ت' in x[:first]) or re.match(WEAK, r[1]) and len(s) > 1 and not W_(first + 1, last))
+    found = [at for at in ways(0, 0, []) if weak or len(at) != len(L) - 1 or at[-1] != len(x) - 2 or x[-1] != x[-2] or len(set(s)) != len(s) or len(s) > 2]      # قُرَّة has no letter that could be the و of و ق ر
+    return 2 if any(placed(at) for at in found) else 1 if found else 0
+def exact(w, r):                                 # a hamza of the word is one of the root: طَارِئ is of ط ر ء before it is of ط ر ي
+    return bool(re.search('.[أؤئءآ]', w)) if 'ء' in r[1:] else not re.search('[^ا\u064e][\u064b-\u0652]*[أؤئ]|[ؤئ][\u064b-\u0652]*$', w[1:])
+def books_of(k, r, verb, rows):                  # the books that have this very word under a root, in bits, and whether one of them explains it there. verb: only as a verb, or only as a noun
+    l = [p for p in places[k, r] if verb is None or verb_[(k, r, p[0], *p[3:6])] == verb]; tells = [p for p in l if p[7] >= 2]; good = [p for p in tells if not gloss(r, p[0], *p[3:7])]; o = 0
+    for w in rows: o |= w[6] if len(w) > 6 else 0
+    o = o & ~sum(1 << b for b in {p[0] for p in tells} - {p[0] for p in good}) | sum(1 << b for b in {p[0] for p in good})
+    return o or (telling(rows[0][0], r) if not l and any(w[3] or w[4] for w in rows) else 0), bool(good) or not l
+words = []                                                                    # (said, nth, how many share the spelling, roots, other roots whose entries explain it, rows of each root, what books say of its roots, the books of each root)
+part, doubt, count = {}, [], collections.Counter()
+# A book that prints a word with no harakat in an article whose letters are not its own only uses it there: نخلة in خ ل ل is نَخْلَة of ن خ ل, and no second word
+# Where one word alone has these letters, with harakat and no shadda, it is that word: الأرواح in ر ي ح is أَرْوَاح of ر و ح, and gets a tree for each root
+mates, forms, loose = collections.defaultdict(dict), collections.defaultdict(set), 0
 for k, by in lists.items():
-    if k in two and not (trees != 'all' and k in settled and letters(k) not in trees):      # until every word may show its trees, a word that is settled too stays as it is
-        rs = two[k]; by = {r: l for r, l in by.items() if r not in drop.get(k, ())}; other = []
-        for spec in apart.get(k, ()):                                         # خال the uncle has two roots by the books, and خال he thought is another word
-            its = {}
-            for x in spec.split('<'):
-                r, _, pos = x.partition(':'); take = [w for w in by.get(r, []) if not pos or (w[1] == 'v') == (pos == 'v')]
-                if take: its[r] = take; by[r] = [w for w in by[r] if w not in take]
-                if not by.get(r): by.pop(r, None)
-            if its: other.append((its, spec.partition(':')[2][:1]))
-        n = 1 + len(other); words.append((k, 0, n, [r for r, _ in rs], [r for r in by if r not in {x for x, _ in rs}], by, rs)); count['two roots by the books'] += 1
-        for m, (its, pos) in enumerate(other): l = list(its); words.append((k, m + 1, n, l[:1], l[1:], its, None)); part[k, m + 1] = pos; count['another word spelled as one of two roots'] += 1
-        if any(pos for _, pos in other): part[k, 0] = 'n'
-        continue
-    if len(by) == 1: words.append((k, 0, 1, list(by), [], by, None)); count['one root'] += 1; continue
-    groups, even = settled.get(k, (None, False)); have = groups is not None and (not groups or any(r in by for g, f in groups for r in [g, *f]))
-    if have and groups:                                                        # an entry that has since come here under another root says more of the word, and it settles nothing
-        late = [r for r in by if r not in {x for g, f in groups for x in [g, *f]}]; groups = [(g, [*f, *(late if n == 0 else [])]) for n, (g, f) in enumerate(groups)]
-    if not have:                                                              # not read yet: the root under which most books explain it
-        o = sorted(by, key=lambda r: (-len({p[0] for p in places[k, r] if p[7] >= 2}), -max(bits(w[6] if len(w) > 6 else 0) for w in by[r]))); groups = [(o[0], o[1:])]; count['settled by number of books, not read'] += 1
-    if even: words.append((k, 0, 1, [groups[0][0], *groups[0][1]], [], by, None)); count['even, under both'] += 1; continue
-    groups = [(r, f) for r, f in groups if any(x in by for x in [r, *f])]; count['none' if not groups else 'one root, filed twice' if len(groups) == 1 else 'different words, one spelling'] += 1
-    groups.sort(key=lambda g: max(((bits(w[6] if len(w) > 6 else 0), w[4] or 0) for r in [g[0], *g[1]] for w in by.get(r, ())), default=(0, 0)), reverse=True)      # the word that most books have comes first
-    for n, (r, f) in enumerate(groups): words.append((k, n, len(groups), [r], [x for x in f if x in by], by, None))
+    for r, l in by.items():
+        if l and MARKED.search(l[0][0]): mates[letters(l[0][0])][r] = max(mates[letters(l[0][0])].get(r, 0), fits(l[0][0], r)); forms[letters(l[0][0])].add(k)
+for k in list(lists):
+    for r in list(lists[k]):
+        l = lists[k][r]
+        if not l or MARKED.search(l[0][0]) or 'آ' in l[0][0] or r in mates[letters(l[0][0])] or k in two: continue
+        if fits(l[0][0], r) < 2 and max(bits(w[6] if len(w) > 6 else 0) for w in l) < 3 and any(v == 2 for v in mates[letters(l[0][0])].values()): del lists[k][r]; count['words without harakat that an article only uses'] += 1
+        elif len(one := forms[letters(l[0][0])]) == 1 and '\u0651' not in (to := next(iter(one))):
+            lists[to][r] = lists[k].pop(r); count['words without harakat joined to the only word with their letters'] += 1
+            for p in places.pop((k, r), []): places[to, r].append(p); verb_[(to, r, p[0], *p[3:6])] = verb_[(k, r, p[0], *p[3:6])]
+        elif mates[letters(l[0][0])]: loose += 1
+    if not lists[k]: del lists[k]
+print('words without harakat that stand by themselves, though the same letters with harakat stand under another root:', loose)
+def rooted(k, by, claims, verb):                 # the roots of a word, the root of most books first, and the books of each; and the roots whose entries explain it though its letters are not theirs
+    told = {r: books_of(k, r, verb, l) for r, l in by.items()}; its = {r: x for r, (x, _) in told.items()}; said_ = [r for r, _ in claims or []]; fit = {r: fits(l[0][0], r) for r, l in by.items()}; most = max(map(bits, its.values()))
+    list_ = {r for r, l in by.items() if not places[k, r] and fit[r] == 2 and most < 3 and exact(l[0][0], r) and any(w[3] or w[4] for w in l)}      # the root of today's list counts as one book where hardly any book has the word: إِيصَال is of و ص ل
+    good = [r for r in by if r not in said_ and (r in list_ or its[r] and told[r][1] and (fit[r] == 2 or fit[r] and 2 * bits(its[r]) >= most))]      # تَمَكَّن is under ك و ن in half of the books
+    order = lambda r: (-bits(its[r]) - (r in list_), not exact(by[r][0][0], r), -fit[r], -max(w[4] or 0 for w in by[r]), not any(w[3] for w in by[r]), r)
+    if not said_ and not any(bits(its[r]) == most for r in good): good.append(min(by, key=order))      # the root of most books is one, whatever its letters
+    return said_ + sorted(good, key=order), [r for r in by if r not in said_ and r not in good], its
+for k, by in lists.items():
+    claims = two.get(k); by = {r: l for r, l in by.items() if l}
+    if len(by) == 1 and not claims and k not in also_: words.append((k, 0, 1, list(by), [], by, None, {})); count['one root'] += 1; continue
+    sets = [(v, {r: [w for w in l if (w[1] == 'v') == v] for r, l in by.items() if any((w[1] == 'v') == v for w in l)}) for v in (False, True)]; sets = [(v, x) for v, x in sets if x]; C = {r for r, _ in claims or []}
+    if len(sets) == 2:                           # مَلَك the angel and مَلَكَ he owned are spelled alike: a noun and a verb whose roots are not the same are two words
+        mine = [bool(C & set(x)) for _, x in sets]; got = [rooted(k, x, claims if m or not any(mine) else None, v) for (v, x), m in zip(sets, mine)]
+        if set(got[0][0]) != set(got[1][0]):
+            l = sorted(zip(sets, got, mine), key=lambda z: max(((bits(w[6] if len(w) > 6 else 0), w[4] or 0) for r in z[1][0] for w in z[0][1].get(r, ())), default=(0, 0)), reverse=True)
+            for n, ((v, x), (rs, frm, its), m) in enumerate(l): words.append((k, n, 2, rs, frm, x, claims if claims and (m or not any(mine)) else None, its)); part[k, n] = 'v' if v else 'n'; doubt += [(k, r) for r in frm if its[r]]
+            count['a noun and a verb of different roots'] += 1; continue
+    rs, frm, its = rooted(k, by, claims, None); rs += [r for r in also_.get(k, ()) if r not in rs]; words.append((k, 0, 1, rs, [r for r in frm if r not in rs], by, claims, its)); doubt += [(k, r) for r in frm if its[r] and r not in rs]; count['several roots' if len(rs) > 1 else 'one root, though entries of others explain it' if any(its[r] for r in frm if r not in rs) else 'one root'] += 1
 # ---- the table
 if os.path.exists(OUT): os.remove(OUT)
 c = sqlite3.connect(OUT); c.executescript("""create table words(id integer primary key, word text, said text, nth integer); create table roots(id integer primary key, root text unique);
@@ -241,7 +281,7 @@ roots = sorted({r for w in words for r in w[3]} | set(fam)); rid = {r: i for i, 
 sisters = collections.defaultdict(lambda: collections.defaultdict(int)); several = []      # the roots that go together -> the books that have any word of theirs under each
 W, L = [], []; first_ = {}                                                    # said -> the first word that is said so: its spelling, its row in the list, its rows on the roots
 family, found = collections.defaultdict(list), [collections.defaultdict(list) for _ in range(SHARDS)]
-for i, (k, nth, same, rs, frm, by, claims) in enumerate(words):
+for i, (k, nth, same, rs, frm, by, claims, its) in enumerate(words):
     mine = [w for r in [*rs, *frm] for w in by.get(r, [])]; name = best(mine)[0]; W.append((i, name, k, nth)); all_ = 0; more = {}
     for r in rs:
         had = False; said_ = dict(claims or []).get(r, [])
@@ -262,26 +302,18 @@ for i, (k, nth, same, rs, frm, by, claims) in enumerate(words):
     for er in frm:
         l = sorted({(b, n) for b, v, p, n, j, f, t, ex in places[k, er] if ex >= 2})
         if l: more.setdefault('from', {})[er] = l
-    at_ = {r: sum({1 << b for b, _, _, n, j, f, t, ex in places[k, r] if ex >= 2 and (r in rs or not gloss(r, b, n, j, f, t))} | {1 << z[0] for z in more.get('two', {}).get(r, [])}) for r in [*rs, *frm]} if len(rs) + len(frm) > 1 else {}
-    own_ = {r: sum({1 << b for w in by.get(r, []) for b in range(len(books)) if len(w) > 6 and w[6] >> b & 1}) for r in rs}
-    if len(rs) > 1:                                                             # the books that have the word among those of a root, where nothing yet tells of them. So each sign beside a tree can name its books
-        told_ = sum(1 << b for b in range(len(books)) if any(v >> b & 1 for v in at_.values()))
-        for r in rs: at_[r] = at_.get(r, 0) | (own_[r] & ~told_ if at_.get(r) else own_[r] or telling(name, r))      # قِطْمِير stands in the article ق ط م of some books too
-    else:
-        for r in rs: at_[r] = at_.get(r, 0) | (own_[r] & ~sum(v for x, v in at_.items() if x != r)) if at_ or k in also_ and not nth else 0
-    if not nth: at_ |= also_.get(k, {})
-    rs = sorted(rs, key=lambda r: -bits(at_.get(r, 0))) if len(rs) > 1 else rs                # the root under which most books have the word comes first, and the page opens with it. Where they are even, the order stays
-    if sum(1 for v in at_.values() if v) > (len(rs) < 2): more['at'] = {r: f'{v:x}' for r, v in at_.items() if v}
+    at_ = {r: its.get(r, 0) | sum({1 << z[0] for z in more.get('two', {}).get(r, [])}) | (0 if nth else also_.get(k, {}).get(r, 0)) or telling(name, r) for r in rs} if len(rs) > 1 else {}      # قِطْمِير stands in the article ق ط م of some books too. So each sign beside a tree can name its books
+    if claims: rs = sorted(rs, key=lambda r: -bits(at_.get(r, 0)))                # the root under which most books have the word comes first, and the page opens with it. Where they are even, the order stays
+    if len(rs) > 1: more['at'] = {r: f'{v:x}' for r, v in at_.items() if v}
     if part.get((k, nth)): more['pos'] = part[k, nth]
     if k in common_: more['common'] = 1
     if k in extra and not all_: more |= extra[k]
     if fixed.get(k) in rs: more['whole'] = 1                                          # whoever writes these letters means this word: سعديك, and not سَعْدِيّ with a pronoun
-    c1 = letters(name); off = claims and trees != 'all' and c1 not in trees
-    if off: more.pop('two', None)
+    c1 = letters(name)
     # what the books use it as, one letter after the books: a verb, a noun, the plural of one, an adjective, or a verb and a noun
     kinds = {'v' if w[1] == 'v' else 's' if w[1] == 'a' else 'l' if len(w) > 7 and re.search('pl(?!ace)', w[7] or '') else 'n' for w in mine}; kind = 'w' if 'v' in kinds and len(kinds) > 1 else kinds.pop() if len(kinds) == 1 else 'n'
-    row = [name, rs[0] if off else ' '.join(rs), f'{all_:x}{kind}', *([more] if more else [])]
-    if len(rs) > 1 and not off:
+    row = [name, ' '.join(rs), f'{all_:x}{kind}', *([more] if more else [])]
+    if len(rs) > 1:
         several.append((row, rs, at_))
         for r in rs: sisters[frozenset(rs)][r] |= at_.get(r, 0)
     first_.setdefault(k, (name, row, by, same, rs, at_)); found[shard(c1)][c1].append((nth, (-bits(all_), -max(w[4] or 0 for w in mine)), row))
@@ -305,22 +337,22 @@ for row, rs, at_ in several:
     if near: count['words whose sisters tell of a root'] += 1; row[3:] = [{**(row[3] if len(row) > 3 else {}), 'sister': near}]
 for k, w, l, s in bare_:                                                       # a place, a name, a borrowed word, a form that a book calls wrong: it is found, and stands under no root
     c1 = letters(w); found[shard(c1)][c1].append((0, (9, 0), [w, '', '0' + (l[1:] or 'n'), {'l': l[0], **({'src': s} if s else {})}]))
-# a root of the books with no fruit: the words that a book explains there hang on it too, though most books put them under another root
-here = {}
+# a root whose words all have more books under another root, or that has no fruit: its page says who has them here. The words that a book explains there hang on it too
+here, first = {}, {x[4][0] for x in first_.values() if x[4]}
 for r in file_of:
-    if r in family: continue
-    if r in FRUIT['tool'] or r in FRUIT['empty']: here[r] = 'tool' if r in FRUIT['tool'] else 'empty'; count['roots without a word: ' + here[r]] += 1; continue
+    if r in family and r in first: continue
+    if r not in family and (r in FRUIT['tool'] or r in FRUIT['empty']): here[r] = 'tool' if r in FRUIT['tool'] else 'empty'; count['roots without a word: ' + here[r]] += 1; continue
     ks = list(dict.fromkeys([said(w[0]) for w in fam.get(r, [])] + [k for k, v in also_.items() if r in v])); ks = [k for k in ks if k in first_ and first_[k][4]]; at_ = {k: also_.get(k, {}).get(r) or sum({1 << p[0] for p in places[k, r] if p[7] >= 2}) for k in ks}
     if not any(at_.values()): at_ = {k: sum({1 << p[0] for p in places[k, r]}) or telling(first_[k][0], r) for k in ks}
-    l = []
+    l, has = [], r in family
     for k in ks:
         name, row, by, same, rs, of = first_[k]; there = [[x, f'{v:x}'] for x, v in of.items() if v and x != r and (x in rs or not l)]
         if not at_[k]: continue
         rows = by.get(r) or [w for v in by.values() for w in v]; w = list(best(rows)); w += [0] * (7 - len(w)); w[0] = name; w[5] = 3; w[6] = at_[k]; w = w[:7]
         if same > 1 or not MARKED.search(name): w += ['', (name, row)]
-        family[r].append(w); l.append([name, f'{at_[k]:x}', there or [[rs[0], row[2][:-1]]]])
+        has or family[r].append(w); l.append([name, f'{at_[k]:x}', there or [[rs[0], row[2][:-1]]]])
     if l: here[r] = l; count['bare roots that got the words of their books'] += 1
-    else: here[r] = [[first_[k][0], '', [[first_[k][4][0], first_[k][1][2][:-1]]]] for k in ks] or 'empty'; count['bare roots left'] += 1; print('no fruit:', r, here[r])
+    elif not has: here[r] = [[first_[k][0], '', [[first_[k][4][0], first_[k][1][2][:-1]]]] for k in ks] or 'empty'; count['bare roots left'] += 1; print('no fruit:', r, here[r])
 for rows in family.values():
     for w in rows:
         if len(w) > 8 and isinstance(w[8], tuple):                            # its place among those that the page finds under the same spelling

@@ -88,13 +88,16 @@ A word is stored once, and the link between a word and a root is a row of its ow
 | `explains`, `has` | the word stands in an entry of this root |
 | `list` | no book: the modern word list |
 
-A second root needs the books' own words. That an entry of ours holds the word is not enough, because our lists had 5,000 words under two roots by mistake.
+**No list of words decides how many roots a word has.** Each root under which a book has the word is one of its roots, the root of most books first, and the page draws a tree for each. A new book or a new entry brings its trees by itself. Two rules on the text keep false roots out (`gloss` and `fits` in `build/word_roots.py`):
+
+- An entry that only uses the word to explain another of its words does not count: السِّيد: الأَسَد is no root for أسد.
+- The letters of the word have to come from the root: its strong letters in their order, with only letters that Arabic adds, and a weak letter or a hamza may stand for another (رَأْي under ر و ي). Where a weak letter does not show in its place (أَجْل under ج ل ي), half of the books that have the word are needed. What fails this stays in `more.from`: the entry is read for meanings, and the page speaks of no second root.
+
+A noun and a verb that are spelled the same and have different roots are two words (مَلَك the angel, مَلَكَ he owned). Two nouns that are spelled the same are one word with a tree for each root: no rule can tell them from one noun that the books file twice. Where no more than two books have a word, the root of today's word list counts as one book.
 
 - `texts/rootless.json`: the particles, which have no root and hang on no tree, and the words that look like them and that the books explain by a root, such as لبيك on ل ب ب. Under `moved` it names the few words that stood under a wrong root (ماء is of م و ه).
 - `texts/two-roots.json`: the words that the books give two roots or more, with the places where they say so. It holds places and names and none of the books' words.
-  - A word's own letters go first: مؤتخذ has a hamza, so it is of أ خ ذ alone, though its verb اتخذ has two roots. A word that is made from a two-root word carries both roots too (مُتَّخَذ from اتّخذ), unless a book says otherwise.
-  - `apart` names the words that are only spelled the same: ملك the angel has two roots, and ملك he owned is another word. `drop` names roots whose entries only have these letters by chance.
-- `texts/settled.tsv`: the words that our lists had under more than one root, read one by one: the root of each, or that they are two different words spelled the same.
+  - It brings the quotes that the signs and the tab of roots show, and tells أصلها منه from مذكورة فيه. A word that is not there has its trees all the same. A word that is made from a two-root word carries both roots too (مُتَّخَذ from اتّخذ).
 
 The table quotes the books, so it stays out of git like the rest of the data. A word is never looked up any other way: the trees, the page, the search, the address, the API and the word check all go through `look()` in `page/lib/placed.js`. The analysis of letters is used for a word that is in no list, and to lead an inflected form to its word. `tests/placed.mjs` touches one fruit in twelve and expects each to open under its own tree.
 
@@ -105,7 +108,6 @@ The table quotes the books, so it stays out of git like the rest of the data. A 
 | `"hidden_books": ["taj"]` | the book leaves the page, the API and every data file: its entries and notes, what was quoted from it, and its name beside what other books say too |
 | `"notes": {"show": false}` | no editors' notes anywhere |
 | `"notes": {"hidden_books": ["lisan"]}` | those books keep their text and lose their notes |
-| `"two_trees"` | `"all"`, or the words that may stand on a tree for each of their roots. The others open under the first |
 | `"contact"` | the address for rights holders, shown on the page |
 
 `tests/data.mjs` hides two books and checks that nothing quotes or names them. The ids are in `build/books.json`.
@@ -156,7 +158,7 @@ Lines of poetry are cleaned in two steps. `build/mend.py` takes away what الص
 
 A word that comes with its harakat opens on exactly itself: the harakat inside it and its shadda decide, and only its ending can differ (`page/lib/exact.js`). `build/quran.mjs` writes down which word each of the Quran's 18,197 spellings is, from the Quranic Arabic Corpus and settled by the list, under the key `!` in the file of its letters, and `q` in the row of a word: how often the Quran has it. About 40 spellings still open as something else, nearly all of them the letters that open suras.
 
-**Every page says where its root comes from** (`source()` in `page/main.js`, `root_from` in the API). The books that put the word under the root are named under the root itself. A root that only the modern word list gives, or only the وزن of the word, says so. When some books put the word under another root, both stand beside the word with their books (`at` in `data/w`). A word that the books give several roots opens on the one under which most of them have it: the list keeps the roots in that order, so the line about the word, the API and the nearest tree always name the same one. A sign beside a tree names the books that say the word comes from that root, or else those that have it in that article, or else (`sister`) those that have other words of the same roots there.
+**Every page says where its root comes from** (`source()` in `page/main.js`, `root_from` in the API). The books that put the word under the root are named under the root itself. A root that only the modern word list gives, or only the وزن of the word, says so. When some books put the word under another root, it has a tree for each, with its books on the sign (`at` in `data/w`). A word that the books give several roots opens on the one under which most of them have it: the list keeps the roots in that order, so the line about the word, the API and the nearest tree always name the same one. A sign beside a tree names the books that say the word comes from that root, or else those that have it in that article, or else (`sister`) those that have other words of the same roots there.
 
 **A root page is not left with an empty tree** (`build/word_roots.py`, `here`). When most books put the words of an article under another root, they hang on this tree as well, and the line under the root names the books that have them here and the root that the others give. The word of an article that no rule could read is in `texts/fruit.json`, read by hand. A particle, and a root that the books call unused, has no tree and says why.
 

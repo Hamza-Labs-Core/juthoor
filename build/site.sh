@@ -19,7 +19,7 @@ python3 pipelines/relations/whole.py "$tmp/named" "$tmp/rooted/text" "$tmp/whole
 node --max-old-space-size=5000 build/said.mjs "$tmp/whole" "$from/spoken" page/data/said "$hidden"
 wait $words || { tail -20 "$tmp/words.log"; exit 1; }; grep -v '^\[' "$tmp/words.log"
 python3 pipelines/words/strays.py "$tmp/words/site/family"
-python3 build/word_roots.py "$tmp/words/site/family" "$tmp/words/juthoor-words.db" "$tmp/text" texts/settled.tsv texts/two-roots.json "$tmp/word-roots.db" "$tmp/family" page/data/w      # one list of words, each with its roots and the books behind them: the trees, the search and the check all read it
+python3 build/word_roots.py "$tmp/words/site/family" "$tmp/words/juthoor-words.db" "$tmp/text" texts/two-roots.json "$tmp/word-roots.db" "$tmp/family" page/data/w      # one list of words, each with its roots and the books behind them: the trees, the search and the check all read it
 python3 build/shards.py "$tmp/text" "$tmp/family" page/data/s
 python3 build/rule.py page/data                             # and the words that open only when they are looked for
 python3 build/standing.py page/data                         # what the sources say of a word: wrong, weak, borrowed, the better of two

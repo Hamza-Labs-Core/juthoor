@@ -118,6 +118,7 @@ jobs:
           node tests/reports.mjs
           node tests/voice_page.mjs
           node tests/sound.mjs
+          node tests/trees.mjs
           node tests/lands_page.mjs
           node tests/recite.mjs
           node tests/policy.mjs
