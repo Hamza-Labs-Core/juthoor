@@ -13,22 +13,24 @@ let far = false; export const from = request => { if (request.cf?.continent) far
 const copies = env => (env.STORE_US ? (far ? [env.STORE_US, env.STORE] : [env.STORE, env.STORE_US]) : [env.STORE, env.STORE]);
 const near = x => new Request(`https://store.juthoor/${x.key}/${x.offset}`), YEAR = 'public, max-age=31536000';
 async function read(env, x) { let e; for (const b of copies(env)) try { const o = await b.get(x.key, { range: { offset: x.offset, length: x.length } }); if (o) return await o.arrayBuffer(); e = Error('not in the store: ' + x.key); } catch (why) { e = why; } throw e; }
-// the piece, packed: kept near the reader, or read. put(promise) keeps the Worker up until it is kept
-async function packed(env, x, put) {
+// Keeps the Worker up until a piece is kept near the reader, so that no reader waits for that. Outside Cloudflare, in the tests, it is waited for
+const later = await import('cloudflare:workers').then(m => m.waitUntil, () => null);
+// the piece, packed: kept near the reader, or read
+async function packed(env, x) {
   const c = globalThis.caches?.default, had = await c?.match(near(x)).catch(() => null); if (had) return [await had.arrayBuffer(), 'near']; const b = await read(env, x);
-  if (c) { const p = c.put(near(x), new Response(b, { headers: { 'cache-control': YEAR, 'content-type': 'application/octet-stream' } })).catch(() => {}); if (put) put(p); else await p; } return [b, 'read'];
+  if (c) { const p = c.put(near(x), new Response(b, { headers: { 'cache-control': YEAR, 'content-type': 'application/octet-stream' } })).catch(() => {}); if (later) later(p); else await p; } return [b, 'read'];
 }
 // for the Worker itself: the text of a piece
 export const text = async (env, x) => new Response(new Response((await packed(env, x))[0]).body.pipeThrough(new DecompressionStream('gzip'))).text();
 // for the page: the piece as it lies in the store, still packed. null when it is none of ours
-export async function serve(request, env, ctx, path) {
+export async function serve(request, env, path) {
   const x = placeOf(path); if (!x) return null; const etag = `"${x.tag}"`, head = { 'content-type': 'application/json', etag, 'cache-control': 'public, max-age=0, must-revalidate', 'x-content-type-options': 'nosniff', 'x-robots-tag': 'noindex' };
   if ((request.headers.get('if-none-match') || '').split(',').some(t => t.trim().replace(/^W\//, '') === etag)) return new Response(null, { status: 304, headers: head });
-  const [b, how] = await packed(env, x, p => ctx?.waitUntil(p));
+  const [b, how] = await packed(env, x);
   return new Response(request.method === 'HEAD' ? null : b, { encodeBody: 'manual', headers: { ...head, 'content-encoding': 'gzip', 'server-timing': `store;desc=${how}` } });
 }
 // One large file of it, whole: the table of the word check. What is kept near the reader is asked first
 export async function whole(env, key) {
   const c = globalThis.caches?.default, id = new Request(`https://store.juthoor/whole/${key}`), had = await c?.match(id).catch(() => null); if (had) return had.arrayBuffer();
-  let e; for (const s of copies(env)) try { const o = await s.get(key); if (!o) throw Error('not in the store: ' + key); const b = await o.arrayBuffer(); await c?.put(id, new Response(b, { headers: { 'cache-control': YEAR } })).catch(() => {}); return b; } catch (why) { e = why; } throw e;
+  let e; for (const s of copies(env)) try { const o = await s.get(key); if (!o) throw Error('not in the store: ' + key); const b = await o.arrayBuffer(), p = c?.put(id, new Response(b, { headers: { 'cache-control': YEAR } })).catch(() => {}); if (later && p) later(p); else await p; return b; } catch (why) { e = why; } throw e;
 }

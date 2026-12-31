@@ -6,19 +6,14 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: books-store-3
+  group: books-store-4
 env:
   WRANGLER_SEND_METRICS: "false"
 jobs:
-  source:
-    outputs:
-      words: ${{ steps.take.outputs.words }}
-      spellings: ${{ steps.take.outputs.spellings }}
+  tests:
     if: github.ref == 'refs/heads/books-store'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
-    permissions:
-      contents: write # to see the draft release, which GitHub shows only to those who can write. Only the step that takes the files is given the token, and it only reads
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -26,46 +21,78 @@ jobs:
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version: 22
-      - name: Take the files from the draft release
-        id: take
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          mkdir -p .up; gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.tag_name == "data-1" and .draft) | .assets[] | "\(.id) \(.name)"' > /tmp/list
-          while read -r sum name; do id=$(awk -v n="$name" '$2 == n {print $1}' /tmp/list); [ -n "$id" ] || { echo "$name is not in the draft yet."; continue; }
-            gh api -H 'Accept: application/octet-stream' "repos/$GITHUB_REPOSITORY/releases/assets/$id" > ".up/$name"; echo "$sum  .up/$name" | sha256sum -c -; done < build/store/source.sha256
-          [ ! -f .up/juthoor-all-words-2.db.xz ] || echo words=yes >> "$GITHUB_OUTPUT"; [ ! -f .up/juthoor-spellings-1.tar ] || echo spellings=yes >> "$GITHUB_OUTPUT"
-      - name: Put them in the store, and read them back
+      - run: build/get_data.sh
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: |
-          node build/store/send.mjs $(ls .up | sed 's#.*#.up/&=source/&#')
-          while read -r sum name; do [ ! -f ".up/$name" ] || node build/store/get.mjs "source/$name" "$sum" /tmp/back; done < build/store/source.sha256
-  spellings:
-    needs: source
-    if: needs.source.outputs.spellings == 'later'      # done on 31 December 2026: the database is there, and the same
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
-        with:
-          node-version: 22
-      - name: Fill the database of spellings, and compare it
+      - name: Make the site
+        run: build/site.sh > /tmp/build.log 2>&1 || { tail -3 /tmp/build.log | cut -c1-300; exit 1; }
+      - name: The table of the word check
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: node build/store/get.mjs $(node -p "const s = JSON.parse(require('fs').readFileSync('site.json','utf8')).data.spellings; s.store + ' ' + s.sha256") page/data/words.bin
+      - name: Pack the books, each piece compared
+        run: python3 build/store/pack.py page .store && node tests/store.mjs page .store
+      - run: npm ci --ignore-scripts
+      - name: The site's own tests
         run: |
-          read -r sum name < <(grep spellings build/store/source.sha256); node build/store/get.mjs "source/$name" "$sum" /tmp/s.tar; mkdir /tmp/cols; tar -xf /tmp/s.tar -C /tmp/cols
-          node build/store/check.mjs --room > /tmp/room.log || { tail -1 /tmp/room.log; exit 1; }; node build/store/used.mjs
-          python3 build/store/spellings.py /tmp/cols /tmp/spellings.db; node --no-warnings build/store/load.mjs /tmp/spellings.db juthoor-spellings
-  books:
-    needs: source
+          mkdir -p /tmp/tests; xargs -P 4 -d '\n' -I{} bash -c 'o=/tmp/tests/$(echo "$1" | tr -c "a-zA-Z0-9\n" _); if timeout 400 $1 > "$o" 2>&1; then r=0; else r=1; fi; echo "== $1"; cat "$o"; exit $r' _ {} <<'TESTS'
+          node tests/page_dom.mjs
+          node tests/page_dom.mjs 390
+          node tests/address.mjs
+          node tests/placed.mjs
+          node tests/usual.mjs
+          node tests/which.mjs
+          node tests/word_first.mjs
+          node tests/tap.mjs 40
+          node tests/source.mjs
+          node tests/standing.mjs
+          node tests/leave.mjs
+          node tests/leave.mjs 390
+          node tests/rule.mjs
+          node tests/wide.mjs
+          node tests/loud.mjs
+          node tests/heard.mjs
+          node tests/pages.mjs
+          node tests/check_words.mjs
+          node tests/roots.mjs
+          node tests/fits.mjs 320
+          node tests/fits.mjs 390 1.7
+          node tests/fits.mjs 390 2.3
+          node tests/fits.mjs 1440 1.7
+          node tests/first.mjs
+          node tests/first.mjs silent
+          node tests/first.mjs broken
+          node tests/first.mjs still
+          node tests/device.mjs
+          node tests/ink.mjs
+          node tests/forest.mjs
+          node tests/small.mjs
+          node tests/quran.mjs
+          node tests/api.mjs
+          node tests/sarf.mjs
+          node tests/data.mjs
+          python3 tests/mended.py page/data
+          node tests/live.mjs
+          node tests/reports.mjs
+          node tests/voice.mjs
+          node tests/voice_silma.mjs
+          node tests/voice_page.mjs
+          node tests/lands_page.mjs
+          node tests/recite.mjs
+          node tests/policy.mjs
+          TESTS
+      - name: How often does the test of leaving a word fail on a busy machine?
+        if: always()
+        run: |
+          seq 12 | xargs -P 4 -I{} sh -c 'node tests/leave.mjs > /tmp/l{} 2>&1; echo "leave {}: $(tail -1 /tmp/l{}) $(grep -c "^FAIL" /tmp/l{})"' || true
+      - name: The site without its pieces is ready to go out
+        run: python3 build/store/pack.py --take page && npx wrangler deploy --dry-run 2>&1 | grep -iE "upload|error|STORE" | cut -c1-200
+  trial:
+    if: github.ref == 'refs/heads/books-store'
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 40
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -78,20 +105,11 @@ jobs:
           node-version: 22
       - run: build/get_data.sh
       - name: Make the site
-        run: KEEP=/tmp/word-roots.db build/site.sh > /tmp/build.log 2>&1 || { tail -3 /tmp/build.log | cut -c1-300; exit 1; }
-      - name: Put the books in the store, each piece compared
-        run: |
-          python3 build/store/pack.py page .store && node tests/store.mjs page .store && node build/store/send.mjs --packs .store
-          at=$(node -p "JSON.parse(require('fs').readFileSync('site.json','utf8')).data.spellings.store"); node build/store/get.mjs "$at" "$(node -p "JSON.parse(require('fs').readFileSync('site.json','utf8')).data.spellings.sha256")" page/data/words.bin; node build/store/send.mjs "page/data/words.bin=$at"
-      - name: Make the database of words, check every place in it, fill it and compare it
-        if: needs.source.outputs.words == 'yes'
-        run: |
-          read -r sum name < <(grep all-words build/store/source.sha256); node build/store/get.mjs "source/$name" "$sum" /tmp/w.xz; xz -dc /tmp/w.xz > /tmp/all-words.db
-          python3 build/store/words.py page/data /tmp/word-roots.db /tmp/all-words.db /tmp/words.db > /tmp/words.log 2>&1 || { tail -2 /tmp/words.log | cut -c1-200; exit 1; }
-          python3 tests/words_db.py page/data /tmp/words.db /tmp/word-roots.db > /tmp/check.log 2>&1 || { tail -1 /tmp/check.log | cut -c1-300; exit 1; }; echo "every place in it leads to its entry"
-          node --no-warnings build/store/load.mjs /tmp/words.db juthoor-words
+        run: build/site.sh > /tmp/build.log 2>&1 || { tail -3 /tmp/build.log | cut -c1-300; exit 1; }
+      - run: node build/store/get.mjs $(node -p "const s = JSON.parse(require('fs').readFileSync('site.json','utf8')).data.spellings; s.store + ' ' + s.sha256") page/data/words.bin
+      - name: Pack the books, each piece compared
+        run: python3 build/store/pack.py page .store && node tests/store.mjs page .store && node build/store/send.mjs --packs .store
       - run: npm ci --ignore-scripts
       - name: The whole site from the store, beside the live one
         run: |
           cp -r page /tmp/full; python3 build/store/pack.py --take page; node build/store/trial/books.mjs /tmp/full
-      - run: node build/store/keep.mjs
