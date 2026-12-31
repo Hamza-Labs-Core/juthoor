@@ -29,8 +29,8 @@ export function rise({ T, R, spec, P, st, small, night, seed, wordLeaf, carve, w
     // the round of a limb that is still thin: dark on the far side, a line of light on the near one
     const left = 1 - age; if (left < .04) return; const [lx, ly] = P.light, line = (off, w, color, a) => { c.globalAlpha = a * left * base; c.strokeStyle = color; c.lineWidth = Math.max(.7, wide * w); c.lineCap = 'butt'; c.beginPath(); for (let i = 0; i <= m; i++) { const j = Math.max(0, i - 1), l = Math.min(m, i + 1), dx = o.x[l] - o.x[j], dy = o.y[l] - o.y[j], h = Math.hypot(dx, dy) || 1, nx = -dy / h, ny = dx / h, d = clamp((nx * lx + ny * ly) * 1.6, -1, 1) * off * o.w[i] / 2; c[i ? 'lineTo' : 'moveTo'](o.x[i] + nx * d, o.y[i] + ny * d); } c.stroke(); }, base = c.globalAlpha; line(-.72, .26, col[0], .6); line(.5, .16, col[3], .42); c.globalAlpha = base;
   };
-  // k: how grown, 0 to 1. e: how far the branches have run, 0 to 1. They run out first, so that every word has its branch early, and thicken and fill with leaves after that
-  const draw = (c, k, e = k) => {
+  // k: how grown, 0 to 1. e: how far the branches have run, 0 to 1. v: how far the leaves have come, 0 to 1. The branches run out first, the leaves open on them from the trunk outward, and the wood thickens on after that
+  const draw = (c, k, e = k, v = k) => {
     const slow = far * (.075 * soft(clamp(k / .14)) + .925 * soft(clamp((k - .1) / .84)) ** 1.05), E = far * (.075 * soft(clamp(e / .14)) + .925 * clamp((e - .06) / .88) ** 1.12), D = lerp(slow, E, .5), G = clamp(D / far), Q = clamp(lerp(k, e, .4) * 1.12), RD = .1 * soft(clamp(Q / .12)) + .9 * soft(clamp((Q - .08) / .85));
     const below = () => {
       // roots first, thin threads that thicken as they run on
@@ -46,7 +46,7 @@ export function rise({ T, R, spec, P, st, small, night, seed, wordLeaf, carve, w
       for (let i = 0; i <= o.m; i++) { const q = o.p[i], x = q.x - a.x, y = q.y - a.y, u = o.foot > 0 ? clamp((i - o.foot) / (o.n - 1 - o.foot)) : i / (o.n - 1), s = o.d + run * u, g = clamp((D - s) / Math.max(1, far - s)); if (o.at) { o.x[i] = bx + ox + x * co - y * si; o.y[i] = by + oy + x * si + y * co; } else { o.x[i] = q.x; o.y[i] = i < o.foot ? ground + (q.y - ground) * lerp(.1, 1, G) : q.y; } o.w[i] = Math.max(1.3, q.w * Math.max(.42 * clamp((E - s) / (far * .12)), lerp(g ** 1.25, 1, soft(clamp((k - .82) / .18))))); }
     }
     const spot = (o, i) => { i = Math.min(i, o.m); return [o.x[i], o.y[i]]; }, tuft = (c, S, t, z) => { const [x0, y0] = spot(t.o, t.k), n = Math.min(3, Math.floor(t.g * 4)), f = clamp(t.g * 4 - n), [img, d] = S[t.v % S.length][n], h = d * z * lerp(.72, 1, t.g) * (n ? 1 : lerp(.25, 1, clamp(f * 1.6))), co = Math.cos(t.o.phi || 0) * lerp(.4, 1, t.g), si = Math.sin(t.o.phi || 0) * lerp(.4, 1, t.g), x = x0 + t.dx * co - t.dy * si, y = y0 + t.dx * si + t.dy * co; c.save(); c.translate(x, y - h * .06); c.rotate(Math.sin(t.a + k * 11) * .1 * (1 - k)); c.drawImage(img, -h / 2, -h / 2, h, h); c.restore(); };
-    for (const t of tufts) t.g = soft(clamp((D - t.s) / (far * .2) - t.late * .4 + (k > .8 ? (k - .8) * 5 : 0)));
+    for (const t of tufts) t.g = soft(clamp((Math.min(far * 1.26 * v, E + far * .26 * clamp((v - .6) / .35)) - t.s) / (far * .2) - t.late * .4 + (k > .8 ? (k - .8) * 5 : 0)));
     const behind = c => { for (const t of tufts) if (t.g > .02 && t.o.m >= 0) tuft(c, deep, t, t.z * 1.06); }; behind(c);
     for (let i = L.length; i--;) { const o = L[i]; if (o.m < 1) continue; if (!i) { band(c, o, o.m, G < .16 ? [P.leaf[T.kind.tone][1], green, P.leaf[T.kind.tone][3], '#ffffff'] : COL.bark, G < .16, soft(clamp((k - .6) / .35))); continue; } const q = o.p[0], F = { x: o.fx, y: o.fy, w: o.w }; for (let j = 0; j <= o.m; j++) { F.x[j] = o.p[j].x; F.y[j] = o.p[j].y; } c.save(); c.translate(o.x[0], o.y[0]); c.rotate(o.phi); c.translate(-q.x, -q.y); band(c, F, o.m, COL.bark, false, soft(clamp((k - .6) / .35))); c.restore(); }
     below();
@@ -59,7 +59,9 @@ export function rise({ T, R, spec, P, st, small, night, seed, wordLeaf, carve, w
     }; before(c); draw.leaves = { behind, before };
   };
   // A word hangs from the nearest point of a limb. place() says where that point has come to, or nothing while the limb has not come so far
-  draw.tie = l => { let b = 1e9; for (const o of L) for (let j = 0; j < o.n; j++) { const h = (o.p[j].x - l.x) ** 2 + (o.p[j].y - l.y) ** 2; if (h < b) { b = h; l.on = o; l.k = j; } } };
+  draw.tie = l => { let b = 1e9; for (const o of L) for (let j = 0; j < o.n; j++) { const h = (o.p[j].x - l.x) ** 2 + (o.p[j].y - l.y) ** 2; if (h < b) { b = h; l.on = o; l.k = j; } } l.far = l.on ? l.on.d + (l.on.own || l.on.len) * soften(l.k, l.on) : 0; l.by = tufts.map(t => [Math.hypot(t.o.p[t.k].x + t.dx - l.x, t.o.p[t.k].y + t.dy - l.y), t]).sort((a, b) => a[0] - b[0]).slice(0, 2).filter(q => q[0] < (small ? 80 : 120)); };
+  // whether the leaves round a word have opened
+  draw.leafed = l => l.by.every(q => q[1].g > .6);
   draw.place = l => { const o = l.on; if (!o) return [0, 0]; if (o.m < l.k) return null; const q = o.p[l.k], co = Math.cos(o.phi || 0), si = Math.sin(o.phi || 0), dx = l.x - q.x, dy = l.y - q.y; return [o.x[l.k] + dx * co - dy * si - l.x, o.y[l.k] + dx * si + dy * co - l.y]; };
   return draw;
 }
