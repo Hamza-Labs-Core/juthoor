@@ -8,8 +8,8 @@ const SHORT = { ok: 'فصيحة', wrong: 'عدت خطأ', differ: 'فيها خل
 // A word that is made by rule, in two short sentences: what it is to the word that it is made from, and how far it was found
 const MADE = { m: 'مصدر', a: 'اسم فاعل من', af: 'مؤنث اسم الفاعل من', p: 'اسم مفعول من', pf: 'مؤنث اسم المفعول من', l: 'جمع', f: 'مؤنث', c: 'اسم تفضيل من', t: 'اسم مكان أو زمان من', o: 'اسم مرة من', h: 'اسم هيئة من', d: 'تصغير', n: 'نسبة إلى', nf: 'نسبة مؤنثة إلى، أو مصدر صناعي من' };
 const FAR = ['صيغت على قياس العربية، وهي مستعملة في كتب، ولم أجد لها مدخلا في معجم.', 'صيغت على قياس العربية، وهي في قليل من الكتب، ولم أجد لها مدخلا في معجم.', 'صيغت على قياس العربية، وهي في الكتابة الحديثة، ولم أجد لها مدخلا في معجم.', 'صيغت على قياس العربية، وهي في قليل من الكتابة الحديثة، ولم أجد لها مدخلا في معجم.', 'تجيزها قواعد الصرف، ولم أجدها. وحروفها في الكتب، وقد تكون لكلمة أخرى.', 'تجيزها قواعد الصرف، ولم أجدها في كتاب.'];
-const SEEN = { u: 'تستعملها كتب قديمة، ولم أجد لها مدخلا في معجم.', f: 'كلمة دخيلة تستعملها كتب، ولم أجد لها مدخلا في معجم.', m: 'وجدتها اسما، ولا مدخل لها في المعاجم.' };
-export const madeOf = a => { const m = a?.more; if (!m || !(m.of || SEEN[m.l])) return null; const h = m.of?.[1] || ''; return { how: m.of ? MADE[h.replace('*', '')] : '', of: m.of?.[0] || '', heard: h.endsWith('*'), far: m.of ? m.far || 0 : -1, says: m.of ? FAR[m.far || 0] : SEEN[m.l] }; };
+const SEEN = { u: 'تستعملها كتب قديمة، ولم أجد لها مدخلا في معجم.', f: 'كلمة دخيلة تستعملها كتب، ولم أجد لها مدخلا في معجم.', m: 'وجدتها اسما، ولا مدخل لها في المعاجم.', use: 'تستعملها المعاجم في كلامها، ولم أجد معجما يشرحها.' };
+export const madeOf = a => { const m = a?.more, seen = m && SEEN[m.use ? 'use' : m.l]; if (!m || !(m.of || seen)) return null; const h = m.of?.[1] || ''; return { how: m.of ? MADE[h.replace('*', '')] : '', of: m.of?.[0] || '', heard: h.endsWith('*'), far: m.of ? m.far || 0 : -1, says: m.of ? FAR[m.far || 0] : seen }; };
 const FIRST = [['differ', 'accepted'], ['wrong', 'wrong'], ['wrong', 'spelling'], ['weak', 'weak'], ['people', 'people'], ['left', 'left'], ['better', 'better'], ['borrowed', 'borrowed'], ['later', 'later'], ['doubt', 'doubt'], ['borrowed', 'borrowed?'], ['later', 'later?']];
 export const fileFor = a => shard(letters(a.listed || a.lex || ''));
 export async function standing(a, get) {
@@ -19,7 +19,7 @@ export async function standing(a, get) {
   const whole = says.filter(s => !s.one), has = k => whole.some(s => s.is === k); let is = FIRST.find(([, k]) => has(k))?.[0] || '';
   // a book calls it wrong because it has another form in mind as better: with no other form given and books that have the word, that is a difference
   if (is === 'wrong' && a.in?.length > 2 && !has('spelling')) is = 'differ'; if (is === 'weak' && a.in?.length > 3 && !whole.some(s => s.is === 'weak' && s.other)) is = 'ok'; if (!is) is = l === 'x' ? 'wrong' : l === 'p' ? 'place' : l === 'n' ? 'name' : l === 'w' || a.out && !l ? 'modern' : l === 'o' ? 'old' : a.in?.length ? 'ok' : a.pos === 'noun_prop' ? 'name' : '';
-  return !is ? null : { is, short: SHORT[is], says, src: a.more?.src || (is === 'modern' || is === 'name' ? ['camel'] : []) };
+  return !is ? null : { is, short: SHORT[is], says, src: a.more?.src || (is === 'modern' || is === 'name' ? ['camel'] : []), ...(a.more?.use && { made: madeOf(a) }) };
 }
 // The fusha word of a borrowed or spoken one, as sources that can be named give it: { [{ is, t the word, opens a page of its own, by its sources }], none: borrowed, with no fusha word found; mute: no source names one; uses: who uses the word itself }.
 // one: the word as it was typed. a: the reading on the page. talk: the page stands on a word of the books, and this is asked of the spoken word with the same letters
