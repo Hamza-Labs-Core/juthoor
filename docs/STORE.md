@@ -10,7 +10,9 @@ Git holds the code. The books' text and the words are data, and live in the site
 | D1, `juthoor-words` | sources, roots, entries, words, and a row for each book that puts a word under a root: volume, page, and which entry. `entry.piece` names the piece in R2 that holds its text. No text of a book |
 | D1, `juthoor-spellings` | every spelling of the owner's library, with its counts and readings |
 
-**The bucket has no public address**, and `build/store/send.mjs` stops if it is ever given one.
+`packs/` and `words/` have a second copy in the bucket `juthoor-us`. The first bucket is in eastern Europe, the second in North America, and the Worker asks the nearer one, and the other if that fails. From the American east coast the near copy answers in about 0.1 s, the far one in 0.3 s. How large a pack is makes no difference.
+
+**The buckets have no public address**, and `build/store/send.mjs` stops if one is ever given.
 
 ## How a page gets its text
 A page asks for `/data/s/e-012.json` as it always did. That is no file of the site any more, so the question comes to the Worker, which finds the piece in `worker/store.json` and reads just that stretch of its pack. The place near the reader keeps it. A piece's ETag is its content, so a browser that has it is not sent it again.
@@ -18,7 +20,7 @@ A page asks for `/data/s/e-012.json` as it always did. That is no file of the si
 No page waits for D1. It is where the words are kept, looked up and corrected.
 
 ## Versions, and going back
-A pack, and a table, is named by what is in it and never changes. Each published version carries its own list of packs, so old and new never mix. Going back to an earlier version of the Worker brings its text back too: `build/store/keep.mjs` keeps the packs of the last three sets of text, and deletes older ones after each publish.
+A pack, and a table, is named by what is in it and never changes. Each published version carries its own list of packs, so old and new never mix. Going back to an earlier version of the Worker brings its text back too: `build/store/keep.mjs` keeps the packs of the last two sets of text, and deletes older ones after each publish.
 
 ## Taking a book down
 Add it to `hidden_books` in `site.json` and publish. Then run `node build/store/keep.mjs --only-this`, which deletes every older pack at once, and delete the book's rows in `juthoor-words`.

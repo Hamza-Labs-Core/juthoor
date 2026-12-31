@@ -6,7 +6,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: books-store-2
+  group: books-store-3
 env:
   WRANGLER_SEND_METRICS: "false"
 jobs:
@@ -44,7 +44,7 @@ jobs:
           while read -r sum name; do [ ! -f ".up/$name" ] || node build/store/get.mjs "source/$name" "$sum" /tmp/back; done < build/store/source.sha256
   spellings:
     needs: source
-    if: needs.source.outputs.spellings == 'yes'
+    if: needs.source.outputs.spellings == 'later'      # done on 31 December 2026: the database is there, and the same
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -80,7 +80,9 @@ jobs:
       - name: Make the site
         run: KEEP=/tmp/word-roots.db build/site.sh > /tmp/build.log 2>&1 || { tail -3 /tmp/build.log | cut -c1-300; exit 1; }
       - name: Put the books in the store, each piece compared
-        run: python3 build/store/pack.py page .store && node tests/store.mjs page .store && node build/store/send.mjs --packs .store
+        run: |
+          python3 build/store/pack.py page .store && node tests/store.mjs page .store && node build/store/send.mjs --packs .store
+          at=$(node -p "JSON.parse(require('fs').readFileSync('site.json','utf8')).data.spellings.store"); node build/store/get.mjs "$at" "$(node -p "JSON.parse(require('fs').readFileSync('site.json','utf8')).data.spellings.sha256")" page/data/words.bin; node build/store/send.mjs "page/data/words.bin=$at"
       - name: Make the database of words, check every place in it, fill it and compare it
         if: needs.source.outputs.words == 'yes'
         run: |
@@ -92,3 +94,4 @@ jobs:
       - name: The whole site from the store, beside the live one
         run: |
           cp -r page /tmp/full; python3 build/store/pack.py --take page; node build/store/trial/books.mjs /tmp/full
+      - run: node build/store/keep.mjs

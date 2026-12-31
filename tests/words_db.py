@@ -26,7 +26,7 @@ listed = collections.defaultdict(set)
 for w, r in c.execute('select word,root from word join word_root on word_root.word=word.id where on_site=1'.replace('select word,root', 'select word.word,root')): listed[w].add(root[r])
 for f in glob.glob(PAGE + '/w/*.json'):
     for k, l in json.load(open(f, encoding='utf-8')).items():
-        if k == '!': continue
+        if not isinstance(l, list) or k in '!+': continue                     # not rows: the words of the Quran, and which reading is usual
         for row in l:
             if not row[1] or (len(row) > 3 and row[3].get('l') and not int(row[2][:-1], 16)): continue
             n['words of the page'] += 1

@@ -8,25 +8,27 @@ export function placeOf(path) {
   for (const r of k.runs) if (n >= r.from && n - r.from < r.start.length - 1) { const i = n - r.from; return r.start[i + 1] === r.start[i] ? null : { key: `packs/${r.pack}.bin`, offset: r.start[i], length: r.start[i + 1] - r.start[i], tag: r.tags.slice(i * 8, i * 8 + 8) }; }
   return null;
 }
-const near = (x, how) => new Request(`https://store.juthoor/${how}/${x.key}/${x.offset}`), YEAR = 'public, max-age=31536000';
-async function read(env, x) {
-  for (let i = 0; ; i++) try { const o = await env.STORE.get(x.key, { range: { offset: x.offset, length: x.length } }); if (!o) throw Error('not in the store: ' + x.key); return await o.arrayBuffer(); } catch (e) { if (i) throw e; }      // a read that fails is tried once more
+// There are two copies, one in Europe and one in North America. A Worker lives in one place, so it asks the nearer one for as long as it lives, and the other when that fails
+let far = false; export const from = request => { if (request.cf?.continent) far = /^(NA|SA)$/.test(request.cf.continent); };
+const copies = env => (env.STORE_US ? (far ? [env.STORE_US, env.STORE] : [env.STORE, env.STORE_US]) : [env.STORE, env.STORE]);
+const near = x => new Request(`https://store.juthoor/${x.key}/${x.offset}`), YEAR = 'public, max-age=31536000';
+async function read(env, x) { let e; for (const b of copies(env)) try { const o = await b.get(x.key, { range: { offset: x.offset, length: x.length } }); if (o) return await o.arrayBuffer(); e = Error('not in the store: ' + x.key); } catch (why) { e = why; } throw e; }
+// the piece, packed: kept near the reader, or read. put(promise) keeps the Worker up until it is kept
+async function packed(env, x, put) {
+  const c = globalThis.caches?.default, had = await c?.match(near(x)).catch(() => null); if (had) return [await had.arrayBuffer(), 'near']; const b = await read(env, x);
+  if (c) { const p = c.put(near(x), new Response(b, { headers: { 'cache-control': YEAR, 'content-type': 'application/octet-stream' } })).catch(() => {}); if (put) put(p); else await p; } return [b, 'read'];
 }
 // for the Worker itself: the text of a piece
-export async function text(env, x) {
-  const c = globalThis.caches?.default, had = await c?.match(near(x, 'text')).catch(() => null); if (had) return had.text();
-  const t = await new Response(new Response(await read(env, x)).body.pipeThrough(new DecompressionStream('gzip'))).text(); await c?.put(near(x, 'text'), new Response(t, { headers: { 'cache-control': YEAR } })).catch(() => {}); return t;
-}
+export const text = async (env, x) => new Response(new Response((await packed(env, x))[0]).body.pipeThrough(new DecompressionStream('gzip'))).text();
 // for the page: the piece as it lies in the store, still packed. null when it is none of ours
 export async function serve(request, env, ctx, path) {
   const x = placeOf(path); if (!x) return null; const etag = `"${x.tag}"`, head = { 'content-type': 'application/json', etag, 'cache-control': 'public, max-age=0, must-revalidate', 'x-content-type-options': 'nosniff', 'x-robots-tag': 'noindex' };
   if ((request.headers.get('if-none-match') || '').split(',').some(t => t.trim().replace(/^W\//, '') === etag)) return new Response(null, { status: 304, headers: head });
-  const c = globalThis.caches?.default; let had = await c?.match(near(x, 'packed')).catch(() => null), b = had ? await had.arrayBuffer() : null;
-  if (!b) { b = await read(env, x); ctx?.waitUntil(c?.put(near(x, 'packed'), new Response(b, { headers: { 'cache-control': YEAR, 'content-type': 'application/octet-stream' } })).catch(() => {})); }
-  return new Response(request.method === 'HEAD' ? null : b, { encodeBody: 'manual', headers: { ...head, 'content-encoding': 'gzip', 'server-timing': `store;desc=${had ? 'near' : 'read'}` } });
+  const [b, how] = await packed(env, x, p => ctx?.waitUntil(p));
+  return new Response(request.method === 'HEAD' ? null : b, { encodeBody: 'manual', headers: { ...head, 'content-encoding': 'gzip', 'server-timing': `store;desc=${how}` } });
 }
 // One large file of it, whole: the table of the word check. What is kept near the reader is asked first
 export async function whole(env, key) {
   const c = globalThis.caches?.default, id = new Request(`https://store.juthoor/whole/${key}`), had = await c?.match(id).catch(() => null); if (had) return had.arrayBuffer();
-  for (let i = 0; ; i++) try { const o = await env.STORE.get(key); if (!o) throw Error('not in the store: ' + key); const b = await o.arrayBuffer(); await c?.put(id, new Response(b, { headers: { 'cache-control': 'public, max-age=31536000' } })).catch(() => {}); return b; } catch (e) { if (i) throw e; }
+  let e; for (const s of copies(env)) try { const o = await s.get(key); if (!o) throw Error('not in the store: ' + key); const b = await o.arrayBuffer(); await c?.put(id, new Response(b, { headers: { 'cache-control': YEAR } })).catch(() => {}); return b; } catch (why) { e = why; } throw e;
 }

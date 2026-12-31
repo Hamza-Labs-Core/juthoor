@@ -8,7 +8,7 @@ export { Reports } from './reports.js';
 import { voice, keeper } from './voice.js';
 import { recite } from './recite.js';
 import { keyed } from './key.js';
-import { serve } from './store.js';
+import { serve, from } from './store.js';
 import site from '../site.json' with { type: 'json' };
 export { Voices } from './voice.js';
 
@@ -28,7 +28,7 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url), caller = callerOf(request.headers.get('cf-connecting-ip')); let r;
     try {
-      const piece = request.method === 'GET' || request.method === 'HEAD' ? await serve(request, env, ctx, url.pathname.slice(1)) : null; if (piece) return piece;
+      from(request); const piece = request.method === 'GET' || request.method === 'HEAD' ? await serve(request, env, ctx, url.pathname.slice(1)) : null; if (piece) return piece;
       // A file that is not here yet, asked for in the seconds while a new version of the site spreads: a plain no, that nobody keeps. A kept one would leave the page broken for as long as it is kept
       if (/\.(js|css|json|txt|xml|woff2|webp|png|jpg|svg|ico|webmanifest|map)$/i.test(url.pathname)) return new Response('Not found\n', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8', 'x-content-type-options': 'nosniff', 'cache-control': 'no-store' } });
       if (!/^\/(api(\/|$)|mcp$)/.test(url.pathname)) return request.method === 'GET' || request.method === 'HEAD' ? await page(request, env, ctx) : say('method_not_allowed', 'Use GET.', 405, { allow: 'GET' });
