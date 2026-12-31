@@ -17,8 +17,13 @@ export function inArabic(S, p, round) {
   const n = out.length - 1; out[n] = out[n].replace(/\u0652$/, '') + (round && /^[ae]$/.test(p.at(-1)) ? 'ه' : ''); return { syl: out, at };
 }
 const round = d => /ة[\u064b-\u0652]*$/.test(d);
+// The hamza as the word writes it: رَأْي and not رَءْي, رِئَاسَة and not رِآسَة. The sound itself is asked for by its plain letters
+function seated(diac, syl) {
+  const own = diac.normalize('NFC').replace(/^[^ء-يٱ]+/, '').match(/^[اٱ]|[ءأإؤئآ]/g) || [], all = syl.join('').match(/[ءأإآ]/g) || []; if (own.length !== all.length) return syl;
+  let n = 0; return syl.map((s, k) => s.replace(/[ءأإآ]/g, (h, i) => { const o = own[n++]; return !k && !i || /[اٱآ]/.test(o) ? h : h === 'آ' ? (o === 'أ' ? h : o + '\u064eا') : o; }));
+}
 const flat = x => x.syl.join('').replace(/([ء-ي])\u0652\1/g, '$1\u0651');
-export async function said(diac) { const S = await sounds(), a = S.say(diac), v = S.show(a.p); const x = inArabic(S, a.p, round(diac)); return { ...x, flat: flat(x), ipa: v.ipa, latin: v.latin, sure: a.sure, p: a.p }; }
+export async function said(diac) { const S = await sounds(), a = S.say(diac), v = S.show(a.p); const x = inArabic(S, a.p, round(diac)); const look = seated(diac, x.syl); return { ...x, flat: flat(x), look, line: flat({ syl: look }), ipa: v.ipa, latin: v.latin, sure: a.sure, p: a.p }; }
 export async function accents(p, diac) { const S = await sounds(); return Object.entries(S.ACCENTS).map(([id, a]) => { const q = S.accent(p, id); return [a.ar, flat(inArabic(S, q, round(diac))), S.show(q).latin, id]; }); }
 
 // A sound as a source wrote it (IPA of several schools), in the same Arabic letters. In brackets: a sound that changes from town to town.

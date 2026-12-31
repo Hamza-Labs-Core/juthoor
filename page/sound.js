@@ -46,11 +46,11 @@ export function say(word, { full = false } = {}) {
     if (c === 'ى') { if (shadda) { out.push('j', 'j'); vowel(); } else if (v && last) { out.push('j'); vowel(); } else if (pv === 'i') out[out.length - 1] = 'iː'; else if (pv === 'a') out[out.length - 1] = 'aː'; else if (!pv) out.push('aː'); continue; }
     if (c === 'ة') { if (!pv) out.push('a'); if (full && (v || t)) { out.push('t'); out.push(v || t); if (t) out.push('n'); } else if (!last) { out.push('t'); vowel(); } continue; }
     if ((c === 'و' || c === 'ي') && !shadda && !v && !t && !dag && i > 0) {
-      const s = c === 'و' ? 'u' : 'i';
+      const s = c === 'و' ? 'u' : 'i', own = prev.m.includes('\u0652') && (last || ('اىةوي'.includes(next.c) && !next.m.includes('\u0651')));      // after a written sukun it is a letter of its own: رَأْي, نَحْو
       const beforeAlif = next && (next.c === 'ا' || next.c === 'ة') && !(last || (i === L.length - 2 && c === 'و' && next.c === 'ا'));
       if (pv === s) { if (!beforeAlif) { out[out.length - 1] = LONG[s]; continue; } }
-      else if (!pv && !beforeAlif && !m.includes('\u0652')) { out.push(LONG[s]); if (m === '' && !prev.m) sure = false; continue; }
-      if (pv === 'a' || beforeAlif || pv) { out.push(s === 'u' ? 'w' : 'j'); if (beforeAlif && next.c === 'ا') continue; continue; }
+      else if (!pv && !beforeAlif && !m.includes('\u0652') && !own) { out.push(LONG[s]); if (m === '' && !/[\u064e-\u0651]/.test(prev.m)) sure = false; continue; }
+      if (pv || beforeAlif || own) { out.push(s === 'u' ? 'w' : 'j'); if (beforeAlif && next.c === 'ا') continue; continue; }
     }
     if (c === 'ه' && last && !m && i > 1 && pv === '' && false) continue;
     const ph = C[c]; if (!ph) continue;
