@@ -82,6 +82,8 @@ dialog{border:0;padding:0;margin:0;width:100vw;max-width:none;height:100dvh;max-
 .wide #top{background:none}.wide #f{max-width:calc(var(--side) - 150px)}.wide #trail{width:var(--side)}
 /* the word's box is as high as the sky and lies over the examples' stand, so only what is in it takes a click */
 .wide #say{pointer-events:none}.wide #say>*{pointer-events:auto}
+/* by day the last lines about a word can come down over the grass: a pale light behind the letters keeps them clear there, and is not seen against the sky */
+.wide:not([data-theme=dark]) #say{text-shadow:0 0 2px #f1f4e2,0 0 5px #f1f4e2e6,0 0 11px #f1f4e2cc,0 0 18px #f1f4e299}.wide:not([data-theme=dark]) #say :is([aria-pressed=true],svg){text-shadow:none}.wide:not([data-theme=dark]) #alts button:not([aria-pressed=true]){background:#f1f4e2b8;border-color:transparent}
 .wide #strata{position:relative}.wide #more,.wide #strata,.wide #tabbar{box-shadow:-14px 0 24px -14px #000a}.wide #tabs{padding:6px 22px 0 12px}.wide #tabs button{font-size:19px}
 .wide #say{grid-area:1/1;z-index:4;position:relative;right:auto;left:auto;width:auto;height:var(--ground);box-sizing:border-box;padding:104px 34px 12px 20px}
 /* the word on the right and what it is beside it, so that the space below is free for the examples */
