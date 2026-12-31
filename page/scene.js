@@ -39,7 +39,7 @@ export function land(box, { W, H, ground: front, night, seed, sun, cx, bare, vie
   // hills going back into the haze, with trees along their backs
   P.hill.forEach((col, i) => { const h = [84, 52, 26][i], k = [1.5, 2.5, 3.6][i], p = r() * 9, Y = x => ground + 4 - h * (.45 + .55 * fbm(x / 190 * k / 2.2 + p, i * 3)); c.fillStyle = col; c.beginPath(); c.moveTo(0, ground + deep); for (let x = 0; x <= W + 6; x += 6) c.lineTo(x, Y(x)); c.lineTo(W, ground + deep); c.fill(); if (i) for (let x = r() * 20; x < W; x += 5 + r() ** 2 * 70 / i) { const z = (2 + r() * 4) * i, y = Y(x); const q = mix(col, P.leaf[1][0], .28 + .12 * i); for (let k = 0; k < 9; k++) { c.fillStyle = k > 5 ? mix(q, P.leaf[1][2], .16) : q; const u = (r() - .5) * 1.7, v = r(); c.beginPath(); c.ellipse(x + u * z * (1 - v * .5), y - z * (.2 + v * 1.1), z * (.28 + .2 * r()), z * (.2 + .16 * r()), 0, 0, 7); c.fill(); } } });
   if (skyOnly) return box.append(cv);
-  if (view) meadow(c, r, W, front, P, night, view);
+  if (view) meadow(c, W, front, P, night, view);
   const edge = () => { c.beginPath(); c.moveTo(0, H); for (let x = 0; x <= W + 8; x += 8) c.lineTo(x, top(x, front)); c.lineTo(W, H); c.closePath(); }; c.save(); edge(); c.clip(); earth(c, r, W, H, P.soil[1], front - 6, 1.1); const d = c.createLinearGradient(0, front, 0, H); d.addColorStop(0, P.soil[0] + 'f2'); d.addColorStop(.16, P.soil[0] + '99'); d.addColorStop(.6, P.soil[0] + '22'); d.addColorStop(1, P.soil[0] + '00'); c.fillStyle = d; c.fillRect(0, front - 6, W, H); for (const t of view?.threads || []) ends(c, r, t, front, H, P, W < 900 ? .7 : 1); c.restore();
   if (!bare) { c.save(); c.beginPath(); c.rect(0, front - 30, W, 34); c.clip(); const q = c.createRadialGradient(0, 0, 0, 0, 0, 1); q.addColorStop(0, '#04120a8c'); q.addColorStop(1, '#04120a00'); c.translate(cx + (night ? 60 : -60), front + 2); c.scale(W < 900 ? 150 : 330, 18); c.fillStyle = q; c.fillRect(-1, -1, 2, 2); c.restore(); }
   turf(c, r, W, front, P, 0); box.append(cv);
@@ -50,16 +50,23 @@ function turf(c, r, W, ground, P, front, x0 = 0, x1 = W) { c.lineCap = 'round'; 
 const shades_ = (c, r, shades, night) => { for (const h of shades) { c.save(); c.translate(h.x, h.y); c.scale(h.w, h.h); for (let i = 0; i < 26; i++) { const a = r() * 6.283, z = Math.sqrt(r()) * .72, x = Math.cos(a) * z, y = Math.sin(a) * z, R = .3 + .22 * r(), g = c.createRadialGradient(x, y, 0, x, y, R), K = night ? '#010510' : '#0b2410'; g.addColorStop(0, K + (night ? '3a' : '30')); g.addColorStop(.6, K + (night ? '26' : '20')); g.addColorStop(1, K + '00'); c.fillStyle = g; c.fillRect(x - R, y - R, R * 2, R * 2); } c.restore(); } };
 /* Open ground seen from a little above: from the hills down to the edge where the earth is cut. What is nearer is larger, so the grass grows longer and the patches wider toward the reader.
    view: { hz: the height of the horizon, shades: [{ x, y, w, h }], where the trees throw their shade, threads: [{ x, w, k }], where the root ends of a tree further off come through the earth } */
-function meadow(c, r, W, front, P, night, { hz, shades = [] }) {
-  const D = front - hz, q = .5, o = r() * 90, far = rgb(mix(P.hill[1], P.grass[2], .3)), mid = rgb(mix(P.grass[1], P.hill[1], .22)), nigh = rgb(mix(P.grass[1], P.grass[0], .3)), lit = rgb(P.grass[2]);
-  const k = pixels(W * q, (D + 14) * q, (x, y, a, i) => { const d = clamp((y + .5) / q / D, .015, 1.1), z = 1 / (d + .12), u = (x / q - W * .4) * z, n = fbm(u * .006 + o, z * 5.2 + o), m = noise(u * .03 + o, z * 21), t = clamp(d * 1.25), e = clamp((n - .5) * 2.6) * .5 * (.35 + .65 * d), v = 1 + (n - .5) * .34 + (m - .5) * .16 * t; for (let j = 0; j < 3; j++) { const b = t < .4 ? far[j] + (mid[j] - far[j]) * t / .4 : mid[j] + (nigh[j] - mid[j]) * (t - .4) / .6; a[i + j] = (b + (lit[j] - b) * e) * v; } a[i + 3] = 255 * clamp(d * 14); });
-  c.drawImage(k, 0, hz, W, D + 14);
-  shades_(c, r, shades, night);
+let lawn;      // the last ground is kept, so the same grass is under every word, and opening the next costs no painting
+function meadow(c, W, front, P, night, { hz, shades = [] }) {
+  const D = Math.round(front - hz), s = c.getTransform?.().a || 1, id = [W, D, night, s].join(), had = lawn?.id === id; if (!had) lawn = { id, floor: null, blades: sheet(W, D + 14, s) };
+  if (!had) lawn.floor = floor_(W, D, P);
+  c.drawImage(lawn.floor, 0, hz, W, D + 14); shades_(c, seeded('shade'), shades, night); if (!had) blades_(lawn.blades[1], W, D, P, night); c.drawImage(lawn.blades[0], 0, hz, W, D + 14);
+}
+function floor_(W, D, P) {
+  const q = .5, o = 37, far = rgb(mix(P.hill[1], P.grass[2], .3)), mid = rgb(mix(P.grass[1], P.hill[1], .22)), nigh = rgb(mix(P.grass[1], P.grass[0], .3)), lit = rgb(P.grass[2]);
+  return pixels(W * q, (D + 14) * q, (x, y, a, i) => { const d = clamp((y + .5) / q / D, .015, 1.1), z = 1 / (d + .12), u = (x / q - W * .4) * z, n = fbm(u * .006 + o, z * 5.2 + o), m = noise(u * .03 + o, z * 21), t = clamp(d * 1.25), e = clamp((n - .5) * 2.6) * .5 * (.35 + .65 * d), v = 1 + (n - .5) * .34 + (m - .5) * .16 * t; for (let j = 0; j < 3; j++) { const b = t < .4 ? far[j] + (mid[j] - far[j]) * t / .4 : mid[j] + (nigh[j] - mid[j]) * (t - .4) / .6; a[i + j] = (b + (lit[j] - b) * e) * v; } a[i + 3] = 255 * clamp(d * 14); });
+}
+function blades_(c, W, D, P, night) {
+  const r = seeded('blades'), hz = 0, o = 37;
   c.lineCap = 'round'; const rows = Math.round(D / 5); for (let j = 0; j < rows; j++) { const d = (j + .6) / rows, y = hz + D * d, step = 5 + 9 * d; for (let x = r() * step; x < W; x += step * (.5 + r())) { if (noise(x / 40 / (d + .2) + o, j * .7) < .47) continue; const n = 2 + Math.floor(r() * 3), h = (1.5 + 10 * d) * (.6 + .7 * r()), Y = y + r() * 5; for (let i = 0; i < n; i++) { const t = r(), b = (r() - .5) * h * 1.1; c.globalAlpha = .25 + .5 * d; c.strokeStyle = mix(mix(P.grass[0], P.grass[1], t), P.grass[2], t > .6 ? (t - .6) * 1.5 : 0); c.lineWidth = .6 + d * .9; c.beginPath(); c.moveTo(x + i * 1.6, Y); c.quadraticCurveTo(x + i * 1.6 + b * .2, Y - h * .6, x + i * 1.6 + b, Y - h); c.stroke(); } } } c.globalAlpha = 1;
   for (let i = 0, n = W * D / 5200; i < n; i++) { const d = .12 + .84 * Math.sqrt(r()), x = r() * W, y = hz + D * d; if (noise(x / 120 + o, d * 7) < .5) continue; c.fillStyle = night ? '#a9c4e6' : r() < .6 ? '#fffbe8' : '#f7d65c'; c.globalAlpha = night ? .35 : .8; c.beginPath(); c.arc(x, y - 3 * d, .5 + 1.2 * d, 0, 7); c.fill(); } c.globalAlpha = 1;
 }
 // A strip of the open ground, for the forest: painted once, and laid again and again as the reader walks
-export function strip(W, D, night, s) { const [cv, c] = sheet(W, D + 14, s); meadow(c, seeded('meadow'), W, D, LOOK[night ? 'night' : 'day'], night, { hz: 0 }); return cv; }
+export function strip(W, D, night, s) { const [cv, c] = sheet(W, D + 14, s); const P = LOOK[night ? 'night' : 'day']; c.drawImage(floor_(W, D, P), 0, 0, W, D + 14); blades_(c, W, D, P, night); return cv; }
 // and the shade of a tree on it
 export function shade(night) { const [cv, c] = sheet(200, 200, 1); shades_(c, seeded('shade'), [{ x: 100, y: 100, w: 98, h: 98 }], night); return cv; }
 // The ends of the roots of a tree that stands further off, thin and dim, where they come through the cut earth
