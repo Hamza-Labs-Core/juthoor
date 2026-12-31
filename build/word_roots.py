@@ -155,10 +155,6 @@ for r, rows in fam.items():
         of_ = [signs(src_, r, x, k, 0) for x, k in ks_]
         if any(k == 'a' for _, k in ks_) or sum(n[1] for n in of_) > 1 or any(n[2] for n in of_): continue
         v = verb[said(w[0])]; v += [0] * (7 - len(v)); v[6] |= w[6] if len(w) > 6 else 0; rows.remove(w); count_['nouns of the lists that are the verb beside them'] += 1
-    # and the other way: no verb is built like وُقُوف, مُحِبّ or جَدِيد. One that an explanation was taken for (وُقوفهم) is the noun beside it
-    noun = {said(w[0]): w for w in rows if w[1] != 'v'}
-    for w in [w for w in rows if w[1] == 'v' and not w[3] and said(w[0]) in noun and len(letters(w[0])) > 3 and re.search(f'^م[\u064f\u0650]|^ي|[وي]{H_}\u0651?$', said(w[0]))]:
-        n = noun[said(w[0])]; n += [0] * (7 - len(n)); n[6] |= w[6] if len(w) > 6 else 0; rows.remove(w); count_['verbs that are the noun beside them'] += 1
 lists = collections.defaultdict(lambda: collections.defaultdict(list))       # word -> root -> its rows
 for r, rows in fam.items():
     for w in rows: lists[said(w[0])][r].append(w)
@@ -268,6 +264,12 @@ for k in list(lists):
             for p in places.pop((k, r), []): places[to, r].append(p); verb_[(to, r, p[0], *p[3:6])] = verb_[(k, r, p[0], *p[3:6])]
         elif mates[letters(l[0][0])]: loose += 1
     if not lists[k]: del lists[k]
+# And the other way: no verb is built like وُقُوف, مُحِبّ or جَدِيد. One that an explanation was taken for (وُقوفهم) is the noun beside it
+for k, by in lists.items():
+    if len(letters(k)) < 4 or not re.search(f'^م[\u064f\u0650]|^ي|[وي](?!ا){H_}\u0651?$', k): continue
+    for r, l in by.items():
+        n = next((w for w in l if w[1] != 'v'), None)
+        for w in [w for w in l if n and w[1] == 'v' and not w[3]]: n += [0] * (7 - len(n)); n[6] |= w[6] if len(w) > 6 else 0; l.remove(w); count['verbs that are the noun beside them'] += 1
 print('words without harakat that stand by themselves, though the same letters with harakat stand under another root:', loose)
 def rooted(k, by, claims, verb):                 # the roots of a word, the root of most books first, and the books of each; and the roots whose entries explain it though its letters are not theirs
     told = {r: books_of(k, r, verb, l) for r, l in by.items()}; its = {r: x for r, (x, _) in told.items()}; said_ = [r for r, _ in claims or []]; fit = {r: fits(l[0][0], r) for r, l in by.items()}; most = max(map(bits, its.values()))

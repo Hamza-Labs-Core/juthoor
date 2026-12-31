@@ -20,7 +20,7 @@ async function meanings(env, key) {
   const f = man.m; let a = 0, b = f.length - 1; while (a < b) { const m = (a + b + 1) >> 1; if (f[m] <= key) a = m; else b = m - 1; }
   return ((await (await asset(env, `data/said/m-${pad(a)}.json`)).json())[key]?.m || []).filter(Array.isArray);            // a 0 holds the place of a meaning that was taken out, so that the numbers of the others stay
 }
-const family = async (env, key) => entriesOf(await (await asset(env, `data/s/h-${String(roots.get(key)[1]).padStart(3, '0')}.json`)).text(), key).find(r => r[1] === 'words')?.[2].map(w => w[0]) || [];
+const family = async (env, key) => (entriesOf(await (await asset(env, `data/s/h-${String(roots.get(key)[1]).padStart(3, '0')}.json`)).text(), key).find(r => r[1] === 'words')?.[2] || (await (await asset(env, 'data/s/family.json')).json())[key] || []).map(w => w[0]);      // family.json: the roots that came after the h- files were made
 
 export async function page(request, env, ctx) {
   const at = new URL(request.url), w = clean(wordAt(at.pathname)), cache = caches.default, id = new Request(`${at.origin}${at.pathname}?of=${env.VERSION?.id || ''}`), had = await cache.match(id); if (had) return had;
