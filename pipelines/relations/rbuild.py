@@ -128,7 +128,6 @@ def work(c):
             L1=[]
             for (a,b),xs in D.items():
                 if not a or not b or a==b: continue
-                if {a,b}=={'فرادي','اقترن'} or b in('افٍ','اف'): continue
                 ks={x['t'].rstrip('=') for x in xs}; bs={x['b'] for x in xs}
                 # split by conflicting vowels of the headword
                 hs=[]
@@ -138,7 +137,6 @@ def work(c):
                     else: hs.append([x])
                 for h in hs:
                     ks={x['t'].rstrip('=') for x in h}
-                    if fam=='syn' and ks=={'ay'} and len({x['b'] for x in h})<2: continue
                     w=max((x['w'] for x in h),key=vfull); t=max((x['x'] for x in h),key=vfull)
                     tr=next((q for q in (toroot(x['x'],x.get('xr','')) for x in h) if q),'')
                     k=('said' if ks&{'list','bimana'} else 'gloss') if fam=='syn' else Counter(x['rel'] for x in h).most_common(1)[0][0]

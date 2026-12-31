@@ -16,12 +16,13 @@ def subj(s,pos,r,far=170):
     return None,''
 LST='(?P<l>'+W+'(?:'+G+'،?'+G+'(?:'+QUAL[3:-2]+')?'+G+'،?'+G+'[ ]?و'+W+r'){0,6})'
 PL=re.compile(B1+r'(?:و|ف)?(?:الجمع|جمعه|جمعها|يجمع'+S+'علي|تجمع'+S+'علي|الجميع|جمع'+S+'الجمع|(?<=[ (،])ج)'+G+'[:،]?'+G+'(?:علي'+S+')?(?P<rest>[^.؛:]{3,120})')
-VAR=re.compile(B1+r'(?P<k>(?:و|ف)?(?:هي|هو|هما|كله|كلها)?'+S+'?(?:لغة|لغية)(?:'+S+'(?:رديئة|ضعيفة|قليلة|قبيحة|جيدة|صحيحة|اخرى|مشهورة|شاذة|نادرة|عالية|يمانية|فصيحة))?'+S+'في)'+G+'(?P<x>ال'+W+'|'+W+')'+G+'(?=[.،؛:)]|$|'+S+'(?:و|عن|ف|حكا|قال))')
+VAR=re.compile(B1+r'(?P<k>(?:و|ف)?(?:هي|هو|هما|كله|كلها)?'+S+'?(?:لغة|لغية)(?:'+S+'(?:رديئة|ضعيفة|قليلة|قبيحة|جيدة|صحيحة|اخري|مشهورة|شاذة|نادرة|عالية|يمانية|فصيحة))?'+S+'في)'+G+'(?P<x>ال'+W+'|'+W+')'+G+'(?=[.،؛:)]|$|'+S+'(?:و|عن|ف|حكا|قال))')
 DUAL=re.compile(r'(?:^|[.،؛:]'+G+r'|(?:يقال|تقول)'+G+':?'+G+')'+G+'(?P<a>'+W+')'+G+'(?:،'+G+')?و(?P<b>'+W+')'+G+'(?:بالفتح|بالضم|بالكسر)?'+G+'[:،]?'+G+'لغتان')
 BAB=re.compile(B1+'(?P<k>(?:و)?(?:هو'+S+')?(?:من'+S+'(?:باب|بابي)|(?:و)?بابه|(?:و)?بابهما)'+S+'(?P<x>'+W+'(?:'+S+'و'+W+')?))')
 SAR=re.compile(B1+'(?P<v>'+W+')'+G+'(?P<mid>(?:'+W+G+'){0,3}?)'+G+'،?'+G+'(?P<i>[يت]'+W+')'+S+'(?P<m>'+W+')')
 FEM=re.compile(B1+'(?:و)?(?:الانثي|انثاه|مؤنثه|مونثه|تانيثه|المراة|والانثي)'+G+'[:،]?'+G+'(?:منه'+G+')?(?P<x>'+W+')'+G+'(?=[.،؛:)]|$)')
 DIM=re.compile(B1+'(?:و|ف)?(?:تصغيره|تصغيرها|يصغر'+S+'علي|تصغر'+S+'علي|التصغير)'+G+'[:،]?'+G+'(?P<x>'+W+')')
+DIM2=re.compile(B1+'(?P<x>'+W+')'+G+'[:،]?'+G+'(?:(?:و|ف)?(?:هو|هي|كانه|كانها)'+S+')?(?:تصغير|مصغر)'+S+'(?P<h>'+W+')')
 MATH=re.compile(B1+'(?P<k>(?:و|ف)?(?:في|من)?'+S+'?(?:المثل|امثالهم|امثال'+S+'العرب|مثل'+S+'للعرب|الامثال)(?:'+S+'(?:السائر|ايضا|المضروب|الساير|في[^:«"]{0,40}|يضرب[^:«"]{0,40}|من[^:«"]{0,30}))?)'+G+'[:،]?\\s*(?:قولهم)?\\s*[:،]?\\s*(?P<o>[«"“(]*)')
 LANG={'فارسي':'الفارسية','فارسية':'الفارسية','بالفارسية':'الفارسية','اعجمي':'أعجمي','اعجمية':'أعجمي','رومي':'الرومية','رومية':'الرومية','بالرومية':'الرومية','حبشية':'الحبشية','بالحبشية':'الحبشية','نبطي':'النبطية','نبطية':'النبطية','بالنبطية':'النبطية','سريانية':'السريانية','بالسريانية':'السريانية','عبرانية':'العبرانية','بالعبرانية':'العبرانية','هندية':'الهندية','هندي':'الهندية','يونانية':'اليونانية','بربرية':'البربرية','قبطية':'القبطية','دخيل':'دخيل','مولد':'مولَّد','مولدة':'مولَّد'}
 ORI=re.compile(B1+'(?P<k>(?:و|ف)?(?:هو'+S+'|هي'+S+'|كانه'+S+'|اصله'+S+'|قيل'+S+'|لفظة'+S+'|كلمة'+S+'|اسم'+S+'){0,2}(?:فارسي|فارسية|اعجمي|اعجمية|رومي|رومية|حبشية|نبطي|نبطية|سريانية|عبرانية|هندية|يونانية|بربرية|قبطية|دخيل|مولد|مولدة|معرب|معربة|تعريب|ب?الفارسية|بالرومية|بالحبشية|بالنبطية|بالسريانية|بالعبرانية)(?:'+S+'(?:معرب|معربة|دخيل|دخيلة))?)'+E1+'(?:'+S+'(?P<x>'+W+'))?')
@@ -34,8 +35,22 @@ KD=re.compile('^'+G+'(?:(?:اسم|ضرب|نوع|جنس|صنف|من)'+S+'(?:من'
 ERR=re.compile(B1+'(?P<k>(?:و)?(?:لا'+S+'(?:تقل|يقال|تقول)|العامة'+S+'(?:تقول|تقوله|يقولون|تسميه|تفتح|تكسر|تضم|تشدده|تخففه|تلحن)|لحن'+S+'العامة|(?:و)?تقوله'+S+'العامة|قول'+S+'العامة))'+G+'[:،]?'+G+'(?P<x>'+W+')?')
 ITB=re.compile('(?P<a>'+W+')'+G+'(?P<b>'+W+')'+G+'[:،]?'+G+'(?:على'+S+'|علي'+S+')?(?P<k>(?:ال)?اتباع)'+E1+'(?:'+S+'له)?')
 MAJ=re.compile(B1+'(?P<k>(?:و)?من'+S+'المجاز)'+G+'[:،]?')
+SAID=re.compile(B1+'(?P<k>(?:و|ف)?(?:هو|هي|هذا|ذلك|كل'+S+'ذلك|كله|كلها|كلاهما|هما)'+S+'(?:من'+S+'(?:باب'+S+')?|علي'+S+')?(?:ال)?مجاز(?:ا|ات)?)'+E1)
+OPEN=[None]      # the entry of أساس whose figurative part is open
 FRQ=re.compile(B1+'(?P<k>(?:و)?(?:الفرق|فرق|وفرقوا|والفرق)'+S+'بين)'+S+'(?P<a>ال'+W+')'+S+'و(?P<b>ال'+W+')'+E1)
 DIS=re.compile(B1+'(?P<k>(?:و|ف)?(?:انكره|انكرها|غلطه|خطاه|غلط'+S+'(?:الجوهري|الليث|ابن'+W+'|صاحب)|وهم'+S+'(?:الجوهري|الليث|ابن|صاحب|المصنف)|هذا'+S+'(?:تصحيف|غلط|خطا|وهم)|تصحيف|هو'+S+'(?:تصحيف|غلط)|صحفه|الصواب))'+E1)
+KN=re.compile('^'+G+'(?:اسم'+S+')?(?:ضرب|نوع|جنس|صنف|انواع|ضروب)'+S+'من'+S+'(?:ال)?(?P<c>'+W+')')
+VERSE=set()                                       # the paragraphs that are a line of verse
+KINDOF={}                                         # what the books say a thing is: الحمض: نبت, so that a ضرب من الحمض is a plant too
+def kindof(k):
+    c=Counter()
+    for rec in pickle.load(open(f'P{k}.pkl','rb')):
+        s=rec[7]
+        for h in HD.finditer(s):
+            if der(h['h'],rec[3]):
+                w=re.sub('^ال','',h['h']); c[w,'all']+=1; m=KD.match(s[h.end():h.end()+60])
+                if m and m['c'] in CAT and CAT[m['c']] in('plant','animal'): c[w,CAT[m['c']]]+=1
+    return c
 def f(rec):
     i,j,b,r,v,p,t,s=rec; out=[]; M=[None]
     def O(a,z):
@@ -94,6 +109,8 @@ def f(rec):
             if not der(k['x'],r): continue
             h,how=subj(s,k.start(),r)
             if h and s[slice(*h)]!=k['x']: qa,qz=sent(s,h[0],k.end()); add(ty,h,k.span('x'),qa,qz,how,k=k.span())
+    for k in DIM2.finditer(s):
+        if der(k['x'],r) and der(k['h'],r) and k['x']!=k['h']: qa,qz=sent(s,k.start(),k.end()); add('diminutive',k.span('h'),k.span('x'),qa,qz,'',k=k.span())
     if 'مثل' in s or 'امثال' in s:
         for k in MATH.finditer(s):
             o=k.end(); 
@@ -118,9 +135,10 @@ def f(rec):
         add('origin',h,src,qa,qz,how,L[0] if L else 'معرَّب',k=k.span())
     for h in HD.finditer(s):
         if not der(h['h'],r): continue
-        k=KD.match(s[h.end():h.end()+60])
-        if k and k['c'] in CAT:
-            c=CAT[k['c']]; 
+        k=KD.match(s[h.end():h.end()+60]); c=CAT.get(k['c']) if k else None
+        if not c:
+            k=KN.match(s[h.end():h.end()+60]); c=k and (KINDOF.get(k['c']) or KINDOF.get(re.sub('ات$','ة',k['c'])))
+        if c:
             if k['c'] in('ارض','ماء','ابو','رجل','امراة','علم','دابة','ثمر','بقل','ملك','شعب','جزيرة','نبي','الطائر','شجر','قصر','بلد','روضة','حية','د','ة','ع') :
                 rest=s[h.end():h.end()+70]
                 if k['c'] in('ارض','ماء','رجل','امراة','قصر','شعب','روضة','حية','ملك','دابة','نبي','ثمر','بلد') and not re.match(G+'(?:اسم'+S+')'+'|'+G+W+'(?:'+G+'[.،؛]|'+S+'(?:ل|ب)(?:بني|ال)?'+W+'|'+S+'معروف)',rest): continue
@@ -136,12 +154,29 @@ def f(rec):
         a,c=s[slice(*k.span('a'))],s[slice(*k.span('b'))]
         if (derived(a,r) or derived(c,r)) and not derived(c,r)==derived(a,r)==True and len(a)>2 and len(c)>2 and c not in('هو','فهو','وهو','على','علي','كانه','وقيل'):
             qa,qz=sent(s,k.start(),k.end()); h,x=(k.span('a'),k.span('b')) if derived(a,r) else (k.span('b'),k.span('a')); add('itba',h,x,qa,qz,'',k=k.span())
-    if b in('asas','taj','misbah','qamus'):
+    # figurative use. In أساس البلاغة the mark opens a part of the entry that runs to its end; elsewhere it opens a sentence (ومن المجاز: ...) or closes one (... وهو مجاز). A sentence with no word of the root goes on from the one before it
+    if r!='جوز' and (b=='asas' or 'مجاز' in s) and (i,j) not in VERSE:
+        M[0]=M[0] or omap(t)
+        def figures(a,z):
+            last=None
+            for q in re.finditer(r'[^.؛]+[.؛]?',s[a:z]):
+                qa,qz=a+q.start(),a+q.end()
+                if '...' in q.group() or '…' in t[M[0][qa]:M[0][min(qz,len(M[0])-1)]]: last=None; continue          # a line of verse is among the examples
+                d=[x for x in re.finditer(W,q.group()) if der(x.group(),r)]
+                if d: add('figure',(qa+d[0].start(),qa+d[0].end()),None,qa,qz,'',cut=9999); last=qa
+                elif last is not None and re.search(W,q.group()):
+                    o=out[-1]; o['q']=O(last,qz).strip(' ('); o['s']=(o['s'][0],M[0][qz] if qz<len(M[0]) else len(t))
+        opened=None
         for k in MAJ.finditer(s):
-            z=re.match('[^.؛]{8,170}[.؛]',s[k.end():]); 
-            if not z: continue
-            d=[x for x in re.finditer(W,z.group()) if der(x.group(),r)]
-            if d: add('figure',(k.end()+d[0].start(),k.end()+d[0].end()),None,k.end(),k.end()+z.end(),'')
+            if opened is None or b!='asas':
+                z=len(s) if b=='asas' else next((x for x in (s.find(c,k.end()+8) for c in '.؛') if x>=0),len(s))+1
+                figures(k.end(),min(z,len(s))); opened=k.start()
+        if b=='asas':
+            if OPEN[0]==i and opened is None: figures(0,len(s))
+            if opened is not None: OPEN[0]=i
+        for k in SAID.finditer(s):
+            h,how=subj(s,k.start(),r)
+            if h and how!='prev': qa,qz=sent(s,h[0],k.end()); add('figure',h,None,qa,max(qz,k.end()),how,k=k.span(),cut=9999)
     for k in FRQ.finditer(s):
         a,c=k.span('a'),k.span('b')
         if der(s[slice(*a)],r) or der(s[slice(*c)],r):
@@ -153,7 +188,12 @@ def f(rec):
         if h: qa,qz=sent(s,k.start(),k.end()); add('dispute',h,None,min(qa,h[0]),qz,how,k=k.span())
     return out
 if __name__=='__main__':
-    import time; t0=time.time(); R=run(f); pickle.dump(R,open('more.pkl','wb')); print(len(R),time.time()-t0)
+    import time; t0=time.time()
+    with Pool(4) as p: c=sum(p.map(kindof,range(4)),Counter())
+    VERSE.update((v['e'],v['j']) for v in pickle.load(open('verse.pkl','rb')) if v['whole'])
+    for (w,k),n in list(c.items()):
+        if k!='all' and n>=2 and n>=.4*c[w,'all'] and all(n>c[w,o] for o in('plant','animal') if o!=k): KINDOF[w]=k
+    R=run(f); pickle.dump(R,open('more.pkl','wb')); print(len(R),time.time()-t0)
     c=Counter(r['t'] for r in R); u=defaultdict(set); 
     for r in R: u[r['t']].add((r['r'],DIA.sub('',r['w'])))
     for k,n in c.most_common(): print(k,n,len(u[k]),dict(Counter(r['how'] for r in R if r['t']==k)))

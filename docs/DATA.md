@@ -10,7 +10,7 @@ In the site's own **private store** on Cloudflare, under `source/`, as the files
 |---|---|---|
 | `text/` | the 14 books, entry by entry, and their editors' notes | `importers/`, `build/split.py`, `build/page_data.py` |
 | `family/` | the words of each root | `build/family.py` |
-| `relations/` | meanings, examples, synonyms, dialects and the rest, each once with its places | `pipelines/relations/` |
+| `relations/quran/` | the Quran's text and every place of each root in it. The rest of the folder (meanings, examples, synonyms, dialects) is made again at every build and is not read | `pipelines/relations/` |
 | `spoken/` | today's spoken words | `pipelines/spoken/` |
 | `check/` | word lists for checking a spelling | `pipelines/words/` |
 | `sources/` | small hand-made inputs of `pipelines/spoken/` | |
@@ -19,7 +19,7 @@ With `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` set:
 
 ```
 build/get_data.sh     # into .data/, ignored by git
-build/site.sh         # what the site serves, by site.json. Some minutes
+build/site.sh         # what the site serves, by site.json. About 12 minutes on four cores
 ```
 
 To change the data: pack the folders again, send the file to the store under a new name (`node build/store/send.mjs FILE=source/NAME`), and put its name and checksum in `site.json`.
@@ -32,7 +32,7 @@ To change the data: pack the folders again, send the file to the store under a n
 | `s/` | `index.json` for the API, `page.json` and `roots.txt` for the page, `h-` the words and first lines of some roots, `e-` their entries whole, `n-` the editors' notes on them |
 | `said/` | what the tabs show, by kind: see the first lines of `build/said.mjs` |
 | `w/` | the one list of words and roots, cut by the letters of the word: each word, its root or roots, the books behind it, and what the books say when they give it more than one. `page/lib/placed.js` reads it |
-| `found/` | words that stand in the books and that the lexicon lacks, each with the root of its article |
+| `found/` | words that stand in the books and that the lexicon lacks, each with the root of its article, and the other roots where two books or more have it |
 | `forest/` | the first page |
 | `check/` | word lists for the search box and `/api/check` |
 
@@ -160,7 +160,7 @@ Numbers are Shamela's own book numbers. Editions are as Shamela lists them, and 
 
 The letters of a word are not enough to know it: رَبّ and رُبّ are two words. `page/lib/which.js` holds the one rule that the page, its meanings, its examples and the pages that the Worker writes all use. The harakat inside a word and its shadda decide, and the harakah of its ending does not. A verb and a noun that are spelled the same stand apart. Where a book prints no harakat, the passage itself may say which word it means ("بالضم", or the word with its harakat further on); where it doesn't, the page shows the passage under a line that says so. `build/first.mjs` marks which of the two a spelling opens with, by the books that explain each and the places of each in the Quran.
 
-A word that only the books or the Quran have gets its وزن from `page/lib/wazn.js`: its root and its harakat are laid over each other, and the outcome counts only when it is a known pattern. On the 43,000 forms of the word analysis it gives an answer for 96 in 100, and the same one in nearly all of them; the rest differ mostly because the analysis writes every plain verb as فَعَل. What it is, a noun, a plural, an adjective or a verb, is the letter after the books in its row of `data/w` (`n`, `l`, `s`, `v`, and `w` for a verb and a noun): the way the books themselves use it, or the Quranic Arabic Corpus for a word of the Quran. Where nothing gives it, the page says neither. A verb and a noun that are spelled the same each hang on the tree when four books or more have the one that the analysis lacks, or more books than have the other. A noun has to show itself as one: `build/word_roots.py` counts the books that print it with ال, with tanwin, or with a damma or a kasra at its end. One that never does, like رَجَّع or أَكْرَب, is the verb, and its books are added to it.
+A word that only the books or the Quran have gets its وزن from `page/lib/wazn.js`: its root and its harakat are laid over each other, and the outcome counts only when it is a pattern of the books: `build/wazn.mjs` counts the patterns of the words that they explain and writes `page/lib/wazn_list.js`, those of five roots or more with two of them in two books. On the 43,000 forms of the word analysis it gives an answer for 96 in 100, and the same one in nearly all of them; the rest differ mostly because the analysis writes every plain verb as فَعَل. What it is, a noun, a plural, an adjective or a verb, is the letter after the books in its row of `data/w` (`n`, `l`, `s`, `v`, and `w` for a verb and a noun): the way the books themselves use it, or the Quranic Arabic Corpus for a word of the Quran. Where nothing gives it, the page says neither. A verb and a noun that are spelled the same each hang on the tree when four books or more have the one that the analysis lacks, or more books than have the other. A noun has to show itself as one: `build/word_roots.py` counts the books that print it with ال, with tanwin, or with a damma or a kasra at its end. One that never does, like رَجَّع or أَكْرَب, is the verb, and its books are added to it.
 
 A word of the Quran opens with a verse that holds that very word, and nothing about another word takes its place, also where the window is too short for the verse: then the stand is left out, and the verse is in its tab. A few hundred words have no list of verses under their own root (names, and words like تلك): `build/quran.mjs` writes theirs into `data/said/alone.json`. `tests/word_first.mjs` opens every third spelling of the Quran and checks both.
 

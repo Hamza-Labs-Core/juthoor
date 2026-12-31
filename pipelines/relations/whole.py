@@ -12,7 +12,7 @@ from collections import defaultdict
 from multiprocessing import get_context
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from lib import DIA,PM,derived
-REL,TXT,OUT=sys.argv[1:4] if len(sys.argv)>3 else (None,)*3; HIDE=set()
+REL,TXT,OUT=sys.argv[1:4] if len(sys.argv)>3 else (None,)*3; HIDE=set(); MAQ=-1      # the number of مقاييس, set from the manifest
 LET=re.compile('[\u0621-\u063a\u0641-\u064a]'); TOK=re.compile('[\u0621-\u063a\u0641-\u064a]+')
 F=str.maketrans({'أ':'ا','إ':'ا','آ':'ا','ٱ':'ا','ى':'ي','ة':'ه','ؤ':'و','ئ':'ي','ء':''})
 J=lambda o:json.dumps(o,ensure_ascii=False,separators=(',',':')); L=lambda s:''.join(LET.findall(DIA.sub('',s))).translate(F)
@@ -158,7 +158,7 @@ def root_(a):
         if ks: m['k']=ks[:12]
         frag=u['o']<2 or not (':' in t[:80] or ' أي' in t[:90] or 'أَي' in t[:90])
         b0=DIA.sub('',t[:120])
-        R.append(((-len({p[0] for p in r})-(2.5 if u['f']==0 and u['b']!=3 else 0)-(4.5 if re.match(r'\(?ال',b0) else 0)+(5 if SITE.match(b0) else 0)+(1.5 if u['o']==0 else .9 if frag else 0),len(t)>1500,min(u['g'])),m,u['g'],{g for k in kids for g in U[k]['g']},u['o']))
+        R.append(((-len({p[0] for p in r})-(2.5 if u['f']==0 and u['b']!=MAQ else 0)-(4.5 if re.match(r'\(?ال',b0) else 0)+(5 if SITE.match(b0) else 0)+(1.5 if u['o']==0 else .9 if frag else 0),len(t)>1500,min(u['g'])),m,u['g'],{g for k in kids for g in U[k]['g']},u['o']))
     R.sort(key=lambda x:x[0]); 
     for i,x in enumerate(R):
         for g in x[2]: new.setdefault(g,i)
@@ -191,7 +191,7 @@ def shards(f,recs,cap=100_000):
         buf.append((k,v)); z+=len(v)
     flush(); return first
 if __name__=='__main__':
-    man=json.load(open(REL+'/manifest.json')); HIDE|={man['books'].index(b) for b in (sys.argv[4] if len(sys.argv)>4 else '').split(',') if b}; M=load('m'); ents=defaultdict(lambda:defaultdict(list)); at={}
+    man=json.load(open(REL+'/manifest.json')); HIDE|={man['books'].index(b) for b in (sys.argv[4] if len(sys.argv)>4 else '').split(',') if b}; MAQ=man['books'].index('maqayis') if 'maqayis' in man['books'] else -1; M=load('m'); ents=defaultdict(lambda:defaultdict(list)); at={}
     for f in sorted(glob.glob(TXT+'/e-*.json')):
         for e in json.load(open(f,encoding='utf-8')): ents[e[0]][e[1]].append(e[6]); at[e[0],e[1],len(ents[e[0]][e[1]])-1]=e[3:5]
     # an entry that nothing was read from: each of its paragraphs is what it says

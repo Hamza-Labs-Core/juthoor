@@ -58,7 +58,7 @@ function tell(id) {
   // a word that no book here has: from the modern list, or a form that the analysis knows
   const OUT = 'ليست هذه الكلمة من كلمات هذه المعاجم، وأخذتها هي وجذرها من قائمة حديثة للكلمات. ';
   const made = model.stand?.made; if (made) {
-    say(made.of ? '' : `${a.type?.[0] || 'كلمة'}${a.wazn ? ` على وزن ${a.wazn}` : ''}`, made.says); if (made.of) { const b = t.querySelector('b'); b.append(made.how, ' ', link(made.of)); if (made.heard) t.append(el('p', '', 'وهذا الوزن سماعي عند كثير من النحاة، فالقياس عليه أضعف.')); } return;
+    say(made.of ? '' : `${a.type?.[0] || 'كلمة'}${a.wazn ? ` على وزن ${a.wazn}` : ''}`, made.says + (a.more?.use && a.in?.length ? ` وهي ${inBooks(a.in.length)}.` : '')); if (made.of) { const b = t.querySelector('b'); b.append(made.how, ' ', link(made.of)); if (made.heard) t.append(el('p', '', 'وهذا الوزن سماعي عند كثير من النحاة، فالقياس عليه أضعف.')); } return;
   }
   if (a.x === 'book' && !a.root) return say(a.out && a.type ? `${a.type[0]} لا جذر له` : 'كلمة لا جذر لها', `${bare(a.lex) !== bare(a.diac) ? `أصلها ${a.lex}. ` : ''}فلا شجرة هنا.${a.out && !model.small ? '' : ' وكلام المعاجم فيها تحت.'}`);
   if (a.x === 'book') return say(a.type ? `${a.type[0]}${a.wazn ? ` على وزن ${a.wazn}` : ''}` : a.wazn ? `على وزن ${a.wazn}` : `كلمة من الجذر ${wsp(a.root)}`, `${a.feats.ar.length ? a.feats.ar.join('، ') + '. ' : ''}${[bare(a.lex) !== bare(a.diac) ? `أصلها ${a.lex}` : '', a.type || a.wazn ? `من الجذر ${wsp(a.root)}` : ''].filter(Boolean).join(' ')}${bare(a.lex) !== bare(a.diac) || a.type || a.wazn ? '. ' : ''}${a.in.length ? inBooks(a.in.length) + '.' : a.out ? OUT : ''}`);

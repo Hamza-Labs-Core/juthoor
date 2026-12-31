@@ -32,6 +32,6 @@ for x in R:
     marks=[]
     for v in vs[:10]:
         marks.append([v[0],v[1],[QW[v[6]+i][3] for i in mk if QW[v[6]+i][1:3]==(v[0],v[1])]] if v[:2]==v[3:5] else [QW[v[6]+mk[0]][1],QW[v[6]+mk[0]][2],[QW[v[6]+i][3] for i in mk if QW[v[6]+i][1:3]==QW[v[6]+mk[0]][1:3]]])
-    out.append(dict(t='quran',b=rec[2],r=rec[3],e=x['e'],j=x['j'],v=vp[0],p=vp[1],w=orig(t,m,a+toks[mk[0]][1],a+toks[mk[0]][2]).strip(),x=PM.sub('',orig(t,m,a,z)).strip(),vs=marks,more=len(vs)>10,n=x['n'],rok=rok,q=PM.sub('',orig(t,m,qa,qz)).strip(' ،'),s=(o0,o1)))
+    out.append(dict(pre=s[max(0,a-250):a],t='quran',b=rec[2],r=rec[3],e=x['e'],j=x['j'],v=vp[0],p=vp[1],w=orig(t,m,a+toks[mk[0]][1],a+toks[mk[0]][2]).strip(),x=PM.sub('',orig(t,m,a,z)).strip(),vs=marks,more=len(vs)>10,n=x['n'],rok=rok,q=PM.sub('',orig(t,m,qa,qz)).strip(' ،'),s=(o0,o1)))
     c['kept',min(x['n'],4)]+=1; c['verses',min(len({v[:2] for v in uv}),5)]+=1; c['rok',rok]+=1
 print(c,len({r['r'] for r in out})); pickle.dump(out,open('quran1.pkl','wb')); json.dump({k:dict(v) for k,v in ev.items()},open('qev.json','w'),ensure_ascii=False)

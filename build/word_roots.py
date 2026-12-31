@@ -5,6 +5,7 @@ OUT.db          words(id, word, said, nth), roots(id, root), word_roots(word, ro
 OUT_FAMILY_DIR  here.json, the roots whose words stand under others, or that have none: what the books say of it; f-XX.json, the words of each root, as pipelines/words/export.py writes them; a ninth column when two different words are spelled the same: 99 and which of them this is
 OUT_W_DIR       NNN.json, { letters: [[word, "root root", books in base 16, more], ...] } for finding a word. more: { from: entries of another root that explain it, at: when books put it under more than one root, the books of each in base 16, two: the books' words for each root, sister: a root that no book has this very word under, and the books that have other words of the same roots there }"""
 import collections, glob, json, lzma, os, re, sqlite3, sys
+from fits import WEAK, fits
 FAM, DB, TEXT, TWO, OUT, OFAM, OW = sys.argv[1:8]
 J = lambda p: json.load(open(p, encoding='utf-8')); D = lambda v: json.dumps(v, ensure_ascii=False, separators=(',', ':')); SHARDS = 256
 V = '\u064b-\u0650'
@@ -155,6 +156,31 @@ for r, rows in fam.items():
         of_ = [signs(src_, r, x, k, 0) for x, k in ks_]
         if any(k == 'a' for _, k in ks_) or sum(n[1] for n in of_) > 1 or any(n[2] for n in of_): continue
         v = verb[said(w[0])]; v += [0] * (7 - len(v)); v[6] |= w[6] if len(w) > 6 else 0; rows.remove(w); count_['nouns of the lists that are the verb beside them'] += 1
+# Words that two books or more use, with all their harakat, and that none explains: مُتَبَطِّح. They hang on the tree of the root under which they are used, and the page says that no book explains them. more: { use: 1 }
+# A noun must show itself as one with ال or with tanwin; a verb must be the past that a verb is named by. What is only a form of a listed word (a dual, a plural in ون and ات, one with a pronoun, a passive) is that word
+PAIR = re.compile('([\u0621-\u063a\u0641-\u064a\u0671])([\u064b-\u0652\u0670]*)'); ENDS = [('ات', '[ةه]?'), ('ان', ''), ('ين', ''), ('ون', ''), ('ه', ''), ('ها', ''), ('هم', ''), ('هن', ''), ('هما', ''), ('ك', ''), ('كم', ''), ('نا', ''), ('ي', ''), ('وا', ''), ('ت', ''), ('تا', ''), ('ة', ''), ('تان', 'ة'), ('تين', 'ة')]
+def agree(x, y):                                 # the same letters, and no harakah inside that says another word
+    x, y = PAIR.findall(x), PAIR.findall(y); return len(x) == len(y) and all(letters(p[0]) == letters(q[0]) and (not p[1] or not q[1] or i == len(x) - 1 or said('ب' + p[1] + 'ب') == said('ب' + q[1] + 'ب')) for i, (p, q) in enumerate(zip(x, y)))
+C_ = '[\u0621-\u064a]'; PAST = re.compile('|'.join(f'(?:{x})' for x in [*VERB.values(), f'{C_}{a_}{C_}[{V}]{C_}', f'{C_}{a_}ا{C_}', f'{C_}{a_}{C_}\u0651', f'{C_}{a_}{C_}[{V}]ا', f'{C_}{a_}{C_}{a_}\u0651{C_}', f'{C_}ا{C_}{a_}{C_}', f'أ{a_}{C_}{C_}{a_}{C_}', f'أ{a_}{C_}ا{C_}', f'{C_}{a_}{C_}{C_}{a_}{C_}', f'ا{C_}{C_}{a_}{C_}\u0651', f'ا{C_}{C_}{a_}{C_}{a_}{C_}\u0651', f'ا{C_}{C_}{a_}و{C_}{a_}{C_}']))
+used_ = set(); cand_ = []
+for r, w, k, id_ in list(src_.execute("select root,word,kind,id from words where sure=2 and vowels=1 and built=0 and kind<>'p' and passive=0")):
+    if r == 'فعل': continue                       # فِعْوَلّ is said there of a pattern
+    if r not in fam or there_.get(said(w)) or w[-1] == 'ى' and k != 'v' and not re.search(f'[{V}]', w): continue
+    if k == 'v' and (not PAST.fullmatch(said(w)) or w[-1] == 'ت' and r[-1] != 'ت') or w[0] == 'و' and r[0] != 'و' or re.match('أ.?أ|[بك].?ال', w): continue
+    b_ = {b for (b,) in src_.execute('select distinct book from places where word=?', (id_,)) if b in shown}
+    if len(b_) < 2: continue
+    if k != 'v':
+        n, sure, plain = signs(src_, r, w, k, 2)
+        if not plain or not fits(w, r): continue
+    cand_.append((r, w, k, b_))
+beside_ = collections.defaultdict(list)
+for r, w, k, b_ in cand_: beside_[r].append(w)
+for r, w, k, b_ in cand_:
+    same_ = letters(w); near_ = [x[0] for x in fam[r]] + [x for x in beside_[r] if x != w]
+    if any(letters(x) == same_ and agree(x, w) and (x in beside_[r]) < 1 for x in near_): count_['used words that a list has with fewer harakat'] += 1; continue
+    if any(same_.endswith(e) and any(re.fullmatch(re.escape(same_[:-len(e)]) + t, letters(x)) and len(letters(x)) > 2 for x in near_) for e, t in ENDS if e != 'ة' and (e != 'ي' or w[-1] != '\u0651') and (e != 'ت' or k == 'v')): count_['used words that are a form of one that is listed'] += 1; continue
+    fam[r].append([w, k, '', '', 0, 3, sum(1 << b for b in b_)]); there_[said(w)].add(r); adopted.add((r, said(w))); extra[said(w)] = {'use': 1}; used_.add((r, w)); count_['words that books use and none explains'] += 1
+if os.environ.get('SHOW_USED'): print('\n'.join(f'{r} {w}' for r, w in sorted(used_)), file=open(os.environ['SHOW_USED'], 'w'))
 lists = collections.defaultdict(lambda: collections.defaultdict(list))       # word -> root -> its rows
 for r, rows in fam.items():
     for w in rows: lists[said(w[0])][r].append(w)
@@ -214,32 +240,6 @@ for (_, F), ks in kin.items():
     for k in ks: two[k] = [[r, pool[r]] for r, _ in two[k]]
 # Which roots a word has. No list of words decides it: each root under which a book explains the word, or that a book gives it, is one of its roots, and the page draws a tree for each.
 # Left out by the text itself: an entry that only uses the word to explain another (gloss), and an entry whose root the letters of the word can't come from (fits): القِمَّة: القامة does not put قامة under ق م م
-WEAK = '[ءأإآؤئاىويٱ]'
-def fits(w, r):                                  # 2: the letters of the root in their order, with only letters that Arabic adds, and a weak letter or a hamza in the place of another: رَأْي is under ر و ي too, and تُفَة under ت ف ه. 1: so, but with something rare: a weak letter of the root is not where it stands in it (أَجْل is hardly of ج ل ي), or a ه stands before the root, a ل after it or a hamza inside it (هَراق of ر ي ق, طَيْسَل of ط ي س, مَأْجَل of م ج ل). 0: not at all
-    t = re.sub('[\u064b-\u0650\u0652\u0670]', '', w); t = t[2:] if t[:2] == 'ال' and len(t) > 4 and r[0] not in 'ءل' else t; x = re.sub('(.)\u0651', r'\1\1', t); s = [c for c in r if not re.match(WEAK, c)]
-    if x[-1:] == 'ة' and s[-1:] == ['ه'] and (re.search(WEAK, r) or not re.search('.[أؤئء]', x)): x = x[:-1] + 'ه'
-    weak, round_ = re.search(WEAK, x), x[-1:] == 'ة'; x = re.sub('ة', '', x); L = [(i, c) for i, c in enumerate(x) if not re.match(WEAK, c)]; W_ = lambda a, b: any(re.match(WEAK, c) for c in x[a:b])
-    twice = len(L) == 4 and [c for _, c in L[:2]] == [c for _, c in L[2:]]      # زَقْزَقَة
-    if x[0] == 'و' and not re.match(WEAK, r[0]): return 0
-    def added(i, n, j):                          # may the letter be one that is added to a root, where it stands
-        c, before = x[i], x[:i]
-        return n and (c == L[n - 1][1] or twice or j == len(s) and [c] == s[-1:]) or c == 'ل' and i == len(x) - 1 and n > 1 or c == 'م' and i <= 1 or c == 'ت' and (i <= 2 or before[-1:] == 'س' or len(L) > n + 1 and n <= 2 or i == len(x) - 1) or c == 'س' and x[i + 1:i + 2] == 'ت' and i <= 1 or c == 'ه' and (i == 0 or i == len(x) - 1) or c == 'ن' and i > 0 and (re.fullmatch('[امتي]|ال', before) or i == len(x) - 1 and n >= len(s) or n == len(s) and i > 1 or n in (1, 2) and len(L) > 3)
-    def ways(n, j, at):                          # every way to find the root in the word: the ت of وتر is the second one of تَوَاتُر
-        if n == len(L):
-            if j == len(s): yield at
-            return
-        i, c = L[n]
-        if j < len(s) and c == s[j]: yield from ways(n + 1, j + 1, at + [i])
-        if added(i, n, j): yield from ways(n + 1, j, at)
-    def placed(at):                              # a weak letter of the root shows where it stands in it, or is one that Arabic drops there
-        if len(x) < 3 or not s: return True
-        first, last = at[0], at[-1]
-        if x[0] == 'ه' and first or x[-1] == 'ل' and s[-1] != 'ل' or not re.search(WEAK, r) and re.search('[^ا][أؤئء].', x): return False
-        if len(r) != 3: return True
-        end = len(x) - (2 if last < len(x) - 1 and x[-1] == 'ن' and re.match('[اوي]', x[-2]) else 0)
-        return not (re.match(WEAK, r[2]) and not (round_ or W_(last + 1, end) or x[0] == 'ا' and len(x) == 3) or re.match(WEAK, r[0]) and not (round_ or W_(0, first) or 'ت' in x[:first]) or re.match(WEAK, r[1]) and len(s) > 1 and not W_(first + 1, last))
-    found = [at for at in ways(0, 0, []) if weak or len(at) != len(L) - 1 or at[-1] != len(x) - 2 or x[-1] != x[-2] or len(set(s)) != len(s) or len(s) > 2]      # قُرَّة has no letter that could be the و of و ق ر
-    return 2 if any(placed(at) for at in found) else 1 if found else 0
 def exact(w, r):                                 # a hamza of the word is one of the root: طَارِئ is of ط ر ء before it is of ط ر ي
     return bool(re.search('.[أؤئءآ]', w)) if 'ء' in r[1:] else not re.search('[^ا\u064e][\u064b-\u0652]*[أؤئ]|[ؤئ][\u064b-\u0652]*$', w[1:])
 def books_of(k, r, verb, rows):                  # the books that have this very word under a root, in bits, and whether one of them explains it there. verb: only as a verb, or only as a noun
@@ -371,7 +371,7 @@ for i, (k, nth, same, rs, frm, by, claims, its) in enumerate(words):
     if len(rs) > 1: more['at'] = {r: f'{v:x}' for r, v in at_.items() if v}
     if part.get((k, nth)): more['pos'] = part[k, nth]
     if k in common_: more['common'] = 1
-    if k in extra and not all_: more |= extra[k]
+    if k in extra and (not all_ or 'use' in extra[k]): more |= extra[k]
     if fixed.get(k) in rs: more['whole'] = 1                                          # whoever writes these letters means this word: سعديك, and not سَعْدِيّ with a pronoun
     c1 = letters(name)
     # what the books use it as, one letter after the books: a verb, a noun, the plural of one, an adjective, or a verb and a noun

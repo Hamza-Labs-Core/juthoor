@@ -1,6 +1,9 @@
 // Words of the books that the word list does not know. canon: one key for the ways a word is written and for the small words joined to its front.
 export const SHARDS = 128;
 export const canon = w => { let s = w.replace(/[\u064b-\u065f\u0670\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي'); const cut = (re, min) => { const t = s.replace(re, ''); if (t !== s && t.length >= min) s = t; }; if (/^[وف](?:[بك]?ال|لل)/.test(s)) s = s.slice(1); else cut(/^[وف]/, 4); cut(/^(?:[بك]ال|ال)/, 3); if (/^لل/.test(s) && s.length > 4) s = s.slice(2); return s; };
+// The word itself in a writing of it with the small words in front, and whether two writings can be one word: harakat inside a word make different words, and one that is not written says nothing
+export const tail = (t, c) => { const L = t.normalize('NFC').match(/[^\u064b-\u0652\u0670][\u064b-\u0652\u0670]*/g) || []; return L.slice(-[...c].length); };
+export const agree = (a, b) => a.length === b.length && a.every((x, i) => { if (i === a.length - 1) return true; const m = [x, b[i]].map(s => [/[\u064b-\u0650\u0652]/.exec(s)?.[0] || '', i && s.includes('\u0651') ? 1 : 0]); return (!m[0][0] || !m[1][0] || m[0][0] === m[1][0]) && (m[0][1] === m[1][1] || !(m[0][0] || m[0][1]) || !(m[1][0] || m[1][1])); });
 export const shardOf = c => { let h = 0; for (const x of c) h = (h * 31 + x.codePointAt()) >>> 0; return h % SHARDS; };
 // Does the word carry the root: its letters in their order, a weak one may change or fall away, a doubled one may be written once, and what is left over is only what Arabic adds
 const WEAK = 'اويء', ADD = 'اويءتنسمهلبكفطد';

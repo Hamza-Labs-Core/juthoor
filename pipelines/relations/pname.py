@@ -2,12 +2,52 @@ import pickle,re,json
 from collections import Counter,defaultdict
 from poe import nrm
 from lib import DIA
+from multiprocessing import Pool
 R=pickle.load(open('poe.pkl','rb'))
 for r in R: r['js']=None
 R+=pickle.load(open('half.pkl','rb'))
-SC=set('ابن الاعرابي;ثعلب;ابن بري;سيبويه;الاصمعي;الليث;شمر;ابو عمرو;الجوهري;يعقوب;ابو حنيفه;ابو زيد;الفراء;غيره;ابو عبيد;الازهري;ابن السكيت;ابن دريد;ابو عبيده;الاخفش;الكسائي;ابن جني;الفارسي;ابو الهيثم;المفضل;اللحياني;ابن سيده;الصاغاني;المبرد;ابن فارس;المازني;ابو زياد;ابن شميل;الجاحظ;ابو حاتم;النضر;الخليل;ابو العباس;ابو الجراح;ابو الغوث;ابو نصر;الاموي;ابو علي;ابو علي الفارسي;ابن خالويه;الرياشي;ابو سعيد;قطرب;ابو تراب;الزجاج;ابن كيسان;الزمخشري;القزاز;ابو سعيد السكري;السكري;ابو خيره;ابو العباس المبرد;ابن الكلبي;ابن الانباري;ابو عمرو بن العلاء;احمد بن يحيي;ابن قتيبه;الهروي;ابن الاثير;ابو العميثل;الشيباني;ابو عمر و;ابو عمر;الباهلي;العباس;الاحمر;ابو بكر;ابو ليلي;الكتاب;خلف;الحرمازي;ابو الحسن;الراغب;ابو تمام;الحربي;الخطابي;ابن عباد;شيخنا;الاسدي;ابو الحسن الاخفش;ابو اسحق;ابو اسحاق;ابو زيد الانصاري;ابو سهل;ابن الاعرابي في نوادره;كراع;ابو محمد;ابن هشام;ابن مالك;السيرافي;ابو سعيد السيرافي;الحماسي;الهراء;القناني;ابو مهدي;ابو ثروان;عرام;ابو مالك;ابو الدقيش;ابو معاذ;ابن حبيب;ابو طالب النحوي;الفرّاء;ابو القاسم;الزجاجي;ابو عدنان;ابن عباس;ابو الحسن علي;ابن هاني;ابن هانئ;يونس;الزبير;المفضل الضبي;ابو عمرو الشيباني'.split(';'))
-GEN=set('الشاعر;الراجز;اخر;الاخر;شاعر;رجل;امراه;بعضهم;اعرابي;اعرابيه;شاعرهم;قائلهم;القائل;بعض الاغفال;بعض العرب;بعض الرجاز;بعض الشعراء;بعض الاعراب;راجز;بعض المولدين;ايضا;قبله;بعده;غلام;واحد;بعض;البعض;ابو;الهذلي;الانصاري;الضبي;العبدي;الغنوي;الفزاري;التغلبي;الطائي;الحارثي;الايادي;الكلابي;الاشجعي;قيس;عمرو;الحارث;صخر;سليمان;كعب;بلال;الاسود;ليلي;جندل;قرط;خلف;الاعلم'.split(';'))
-JUNK=re.compile(r'^(?:و|ف)?(?:يصف|في|فيه|فيها|بعد|قبل|هذا|هذه|ايضا|له|لهم|عنه|عن|عنهم|قيل|مثله|قوله|من|منه|منهم|صوابه|حين|ذلك|لما|انه|ان|لا|كل|به|بها|لي|لنا|عليه|مثل|غير|غيره|احد|هو|كذا|يهجو|يهجوه|يهجوهم|يمدح|يمدحه|يذكر|صاحب|صاحبه|الجمع|الحديث|المعني|ما|هي|اي|او|لم|التهذيب|بيت|بعض|بعضهم|اخر|انشد|انشدني|انشده|انشدنا|انشدوا|قال|قالت|قد|كان|اذا|يروي|زعم|شاهد|شاهده|البيت|الشاهد|هنا|يريد|يعني|الذي|التي|اراد|كقوله|قلت|رواه|رواية|روايه|جاء|حكي|ذكر|قول|قولهم|اما|ثم|الا)(?: |$)|(?:^| )(?:الحديث|البيت|المثل|القصيده|الكتاب|التهذيب|الصحاح|المحكم|اللسان|يقول|يقال|معناه|تعالي|النبي|انهم|لانه|وهي|قال|هكذا|اللغه|المصنف|شيخنا|الجوهري|انشد|وانشد|يصف|كتابه|كتاب|نوادره|شعره|شعر|هذا|ذلك|الذي|التي|ايضا|بن بري|ابن بري|ابن سيده|الازهري|الاصمعي|الاعرابي|قصيده|ارجوزه|مجنون بني)(?: |$)')
+# In الصحاح a * parts the halves of a line, and now and then the line from what the book goes on to say, and that is no second half: the root, and the first word after the *
+NOT_HALF={tuple(w.split(' ')) for w in 'جود بإرسال;رءي وقال;قرط وقال;صبح وهذا;متي وربما;هرج وهرج'.split(';')}
+def line(r,a,b):
+    "the line without what the book says after it; None when the words are of the Quran, whose * comes after its bracket: the verse is among the examples already"
+    two=bool(b) and (r,DIA.sub('',b).split(' ')[0]) in NOT_HALF
+    if not two and '*' not in a: return a,b
+    return None if re.search(r'\) ?\*',a) else (a.lstrip('* ').split('*')[0].rstrip(' ،'),'')
+stars=0
+for r in R:
+    if r['b']!='sihah': continue
+    L=[line(r['r'],a,b) for a,b in r['L']]; stars+=sum(x!=y for x,y in zip(L,r['L']))
+    if r['js']: r['js']=[(j if l[1] else j[:1]) for j,l in zip(r['js'],L) if l]
+    r['L']=[l for l in L if l]
+R=[r for r in R if r['L']]; print(stars,'lines of الصحاح freed of what the book says after them')
+def canon(n):
+    n=re.sub(r'(^| )ابي ',r'\1ابو ',n); n=re.sub(r'^ذي ','ذو ',n); n=re.sub(r'^(?:امرئ|امريء) ','امرؤ ',n); n=n.replace(' ابن ',' بن '); n=n.replace('الحرث','الحارث').replace('ذوالرمه','ذو الرمه')
+    return n
+# Who is a poet and who a scholar is told by the books: a scholar speaks in prose (قال الأصمعي: ...) and recites the lines of others (أنشد), a poet is met before a line that he said (قال ذو الرمة:). No list of names
+verse,prose,called,seen=Counter(),Counter(),Counter(),Counter(); recited=Counter()
+for r in R:
+    n=canon(nrm(r['nm']))
+    if n: (recited if 'نشد' in r['kw'] else verse)[n]+=1
+heads={n.split()[0] for n in verse}
+SAYS=re.compile(r'(?<![ء-ي])[وف]?قال\s+(?P<n>[ء-ي]+(?:\s+[ء-ي]+){0,3}?)\s*:\s*(?=\S)')
+PERSON=re.compile(r'(?<![ء-ي])و?(?P<n>[ء-ي]+)(?:[()،: ]+(?:بن|بنت)|[ (),،:]*(?:بالضم|بالفتح|بالكسر|ك[ء-ي]+|[،()، ])*(?:اسم (?:رجل|امراة|شاعر)|شاعر|راجز|لقب|علم))(?![ء-ي])')
+def names(k):
+    a,b,c=Counter(),Counter(),Counter()
+    for rec in pickle.load(open(f'P{k}.pkl','rb')):
+        for m in SAYS.finditer(rec[7]): a[canon(nrm(m['n']))]+=1
+        for m in PERSON.finditer(rec[7]):
+            w=nrm(m['n'])
+            if w in heads: b[w]+=1
+        for w in nrm(rec[7]).split():
+            if w in heads: c[w]+=1
+    return a,b,c
+with Pool(4) as pool:
+    for a,b,c in pool.map(names,range(4)): prose+=a; called+=b; seen+=c
+OF=re.compile('(?:^| )(?:ل|(?:قول|بيت|شعر)(?: |$))')
+SC={n for n in {*prose,*recited} if prose[n]+recited[n]>=max(5,2.5*verse[n]) and not (OF.search(n) and n.split()[0] not in('الليث',))}
+isname=lambda w: called[w]>=2 and called[w]>=.05*seen[w]          # a word that the books call a man: زميل بن أبير
+GEN=set('الشاعر;الراجز;اخر;الاخر;شاعر;رجل;امراه;بعضهم;اعرابي;اعرابيه;شاعرهم;قائلهم;القائل;بعض الاغفال;بعض العرب;بعض الرجاز;بعض الشعراء;بعض الاعراب;راجز;بعض المولدين;غلام;واحد;بعض;البعض;ابو;قبله;بعده;ايضا'.split(';'))      # words that name nobody
+JUNK=re.compile(r'^(?:و|ف)?(?:الكتاب|القصيده|الحماسه|الاول|الثاني|المحدث|يصف|في|فيه|فيها|بعد|قبل|هذا|هذه|ايضا|له|لهم|عنه|عن|عنهم|قيل|مثله|قوله|من|منه|منهم|صوابه|حين|ذلك|لما|انه|ان|لا|كل|به|بها|لي|لنا|عليه|مثل|غير|غيره|احد|هو|كذا|يهجو|يهجوه|يهجوهم|يمدح|يمدحه|يذكر|صاحب|صاحبه|الجمع|الحديث|المعني|ما|هي|اي|او|لم|التهذيب|بيت|بعض|بعضهم|اخر|انشد|انشدني|انشده|انشدنا|انشدوا|قال|قالت|قد|كان|اذا|يروي|زعم|شاهد|شاهده|البيت|الشاهد|هنا|يريد|يعني|الذي|التي|اراد|كقوله|قلت|رواه|رواية|روايه|جاء|حكي|ذكر|قول|قولهم|اما|ثم|الا)(?: |$)|(?:^| )(?:الحديث|البيت|المثل|القصيده|الكتاب|التهذيب|الصحاح|المحكم|اللسان|يقول|يقال|معناه|تعالي|النبي|انهم|لانه|وهي|قال|هكذا|اللغه|المصنف|شيخنا|الجوهري|انشد|وانشد|يصف|كتابه|كتاب|نوادره|شعره|شعر|هذا|ذلك|الذي|التي|ايضا|بن بري|ابن بري|ابن سيده|الازهري|الاصمعي|الاعرابي|قصيده|ارجوزه|مجنون بني)(?: |$)')
 FIX=[(r'^انشده? ',''),(r'^(?:قول|بيت|في قول|الشاعر|قصيده) ',''),]
 def strip(n):
     n=re.sub(r'\s+',' ',n).strip()
@@ -16,9 +56,6 @@ def strip(n):
         if n==s: return ''
         if n.startswith(s+' ل'): n=n[len(s)+1:]; return 'L '+n
         if n.startswith(s+' قول '): return n[len(s)+5:]
-    return n
-def canon(n):
-    n=re.sub(r'(^| )ابي ',r'\1ابو ',n); n=re.sub(r'^ذي ','ذو ',n); n=re.sub(r'^(?:امرئ|امريء) ','امرؤ ',n); n=n.replace(' ابن ',' بن '); n=n.replace('الحرث','الحارث').replace('ذوالرمه','ذو الرمه')
     return n
 def unl(n,known):
     if n.startswith('L '): n=n[2:]
@@ -39,10 +76,12 @@ def poet(nm):
     if not n: return ''
     c=canon(unl(n,known))
     if c in SC or JUNK.search(c): return ''
-    if c in GEN: return '' if c not in('الهذلي',) else c
+    if c in GEN: return ''
     if c in known: return c
-    # longest known prefix
     w=c.split()
+    if len(w)==1 and isname(c) or len(w)==2 and w[0]=='ابن' or len(w)==1 and re.fullmatch('ال[ء-ي]{2,}ي',c): return c          # met once or twice, and shown as the book has it
+    if len(w)>1 and w[0] in known and re.match('[فيتو].{2}',w[1]): return w[0]                # جرير يدل
+    # longest known prefix
     for k in range(len(w)-1,0,-1):
         if ' '.join(w[:k]) in known and k>=2: return ' '.join(w[:k])
     if 2<=len(w)<=6 and (re.search(r'(^| )(?:بن|ابو|ام|بنت|ذو)( |$)',c) or (len(w)==2 and w[1].endswith('ي') and w[1].startswith('ال'))) and not any(x in c for x in ('ابن بري','الجوهري','الاصمعي','الاعرابي','الازهري')) and w[-1] not in('بن','ابو','بنت'): return c

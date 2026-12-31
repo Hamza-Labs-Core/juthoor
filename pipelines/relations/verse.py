@@ -2,8 +2,6 @@
 import re,pickle
 from poe import *
 BADST=re.compile(r'^\s*(?:و|ف)?(?:اي|قال|يقال|قلت|وانشد|انشد|يعني|يريد|اراد|يصف|ويروي|روي|قوله|والجمع|جمع|معناه|هو|هي|وهو|وهي|قيل|كذا|هكذا|الواحده?|البيت|وبعده|قبله|بعده|وقبله|وفي الحديث|تعالي|عز|وجمعه|واحدته|يقول)(?![ء-ي])')
-INTR=re.compile(r'(?:قال|قالت|قوله|قول|انشد[ء-ي]*|شعر|رجز|الراجز|الشاعر|بيت|بعده|قبله|ويروي|مثله|قوله)[^.؛:]{0,60}:\s*$')
-NM=re.compile(r'(?:الحديث|حديث|المثل|تعالي|الفراء|عز وجل|التنزيل|قوله تعالي|النبي|سبحانه)')
 import json
 QS=None
 def qsk(s): return re.sub('[^ء-ي]','',re.sub('[اٱآأإءؤئىيو\u0640]','',DIA.sub('',s))).replace('ة','ه').replace('ت','ه')
@@ -22,9 +20,8 @@ def job2(k):
         n=max(ps)+1; j=0; book=ps[0][2]; whole=set()
         while j<n:
             rec=ps[j]
-            m=LIN.match(PM.sub('',rec[6])) if '...' in rec[6] or '…' in rec[6] else None
-            if m and good(m[1],m[2]): V.append(dict(e=e,j=j,whole=True,s=(0,len(rec[6])),x=1)); whole.add(j); j+=1; continue
-            if j and INTR.search(ps[j-1][7]) and not NM.search(ps[j-1][7][-45:]) and short(rec,True) and not inq(rec[7]) and not (book=='mufradat' and re.search('قوله\s*:\s*$',ps[j-1][7])):
+            if lineof(ps,j,j-1 in whole): V.append(dict(e=e,j=j,whole=True,s=(0,len(rec[6])),x=1)); whole.add(j); j+=1; continue
+            if j and INTR.search(ps[j-1][7]) and not NM.search(ps[j-1][7][-45:]) and short(rec,True) and not inq(rec[7]) and not (book=='mufradat' and re.search(r'قوله\s*:\s*$',ps[j-1][7])):
                 run=[rec]; i=j+1; L0=len(re.sub('[^ء-ي]','',rec[7]))
                 while i<n and i-j<8 and short(ps[i],False) and .6<=len(re.sub('[^ء-ي]','',ps[i][7]))/L0<=1.6 and not ps[i][6].rstrip().endswith(('.',')')) : run.append(ps[i]); i+=1
                 T=[PM.sub('',r[6]).strip(' ()،.') for r in run]; Bz=[re.sub('[^ء-ي]','',r[7]) for r in run]

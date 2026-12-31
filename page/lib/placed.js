@@ -77,7 +77,7 @@ async function candidates(one, raw, load, again) {
   for (const a of raw) {
     if (none(a) || taken.has(a)) continue; const kind = kindOf(a), itself = letters(a.diac) === letters(a.lex) && a.segs.length < 2;
     if (isTool(a.pos) && !(await rows(a.lex)).some(r => a.key && alike(a.lex, r[0]) && rootsOf(r).includes(a.key))) { if (itself && first.some(r => r[3]?.whole)) continue; out.push({ y: { ...a }, how: 'tool', whole: itself, q: quran.reduce((n, [f, k, lex, , c]) => n + ((!k || a.key || letters(lex) === letters(a.lex)) && close(f, a.diac) > 1 ? c : 0), 0), a }); continue; }
-    const l = await rows(a.lex), of = r => (kindsOf(r).includes(kind) ? 2 : 0) + (rootsOf(r).includes(a.key) ? 1 : 0), its = l.filter(r => alike(a.lex, r[0])).sort((x, y) => of(y) - of(x));
+    const l = await rows(a.lex), of = r => (kindsOf(r).includes(kind) ? 2 : 0) + (rootsOf(r).includes(a.key) ? 1 : 0), its = l.filter(r => alike(a.lex, r[0])).sort((x, y) => (kind === 'n' && of(x) > 1 && of(y) > 1 && books(y) - books(x)) || of(y) - of(x));      // قياسها is قياس, under the root that the books give it: for a noun the list goes before the analysis
     let row = its.find(r => of(r) > 1) || its[0], other = false;
     if (!row && !itself) { row = l.filter(r => of(r) === 3 && parseInt(r[2], 16) && which(a.lex, r[0]) === 1).sort((x, y) => books(y) - books(x))[0]; other = !!row; }      // the list prints the word with fewer harakat, or with more
     if (row && itself && have(row, kind)) continue; const y = row ? reading(row, kind, a) : { ...a, ...(!isTool(a.pos) && a.pos !== 'noun_prop' && { out: 1 }) }; if (row && kindOf(y) === kind) y.diac = a.diac;

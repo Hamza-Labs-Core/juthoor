@@ -2,7 +2,7 @@ import json,re,pickle,sys
 from multiprocessing import Pool
 E=json.load(open('E.json')); I=json.load(open('s/index.json')); B=[b['id'] for b in I['books']]
 DIA=re.compile('[\u0610-\u061a\u064b-\u065f\u0670\u06d6-\u06ed\u0640]'); PM=re.compile(r'⟦(\d+):(\d+)⟧')
-T=str.maketrans('إأآٱ','اااا')
+T=str.maketrans('إأآٱى','ااااي')      # one spelling for the patterns: the books print الأنثى and يجمع على, and the patterns have ي
 def bare(s): return DIA.sub('',PM.sub(lambda m:' '*len(m[0]),s)).translate(T)
 def job(k):
     out=[]

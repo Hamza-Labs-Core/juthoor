@@ -3,7 +3,7 @@
 import { Morph } from '../page/morph.js';
 import { MAX_LENGTH, clean, keysOf, textFile, noteFile, entriesOf, volumeOf } from '../page/lookup.js';
 import { look, opens } from '../page/lib/placed.js'; import { standing, sources, fusha, borrowed, letters } from '../page/lib/standing.js';
-import { cards, sense } from '../page/lib/spoken.js'; import { setup } from './check.js';
+import { cards, sense } from '../page/lib/spoken.js'; import { setup } from './check.js'; import { open } from './check_words.js'; import { bare } from './words.js';
 import { BadRequest } from './refuse.js'; import { placeOf, text } from './store.js';
 import core from '../page/data/morph/core.json' with { type: 'json' };
 import fixes from '../page/data/root_fixes.json' with { type: 'json' };
@@ -40,7 +40,7 @@ const ids = h => { const n = parseInt(h, 16) || 0; return books.filter((_, i) =>
 const sourced = a => { const at = a.more?.at, l = at ? ids(at[a.key] || '0') : (a.in || []).map(i => books[i].id); return a.root && !a.asRoot && a.x !== 'guess' ? { root_from: l.length ? { source: 'books', books: l } : { source: a.more?.of ? `the word it is made from, ${a.more.of[0]}` : 'ufm'.includes(a.more?.l || '-') ? 'word pattern' : a.out ? 'modern word list' : 'word pattern' } } : {}; };
 function reading(a) {
   if (a.asRoot) return { root: a.root };
-  const note = { guess: 'A guess: this form is not in the word lexicon, so the root comes from removing added letters.', deriv: `Formed from the verb ${a.from}; the form itself is not in the lexicon.` }[a.x] || (a.more?.of ? `No dictionary here has this word. It is made by the rules of Arabic from ${a.more.of[0]}.` : 'uf'.includes(a.more?.l || '-') ? 'No dictionary here has this word. It is used in other books.' : a.x === 'rule' ? 'A name. No dictionary here has it.' : a.out ? 'Not a word of these books. It comes from a modern word list.' : '');
+  const note = { guess: 'A guess: this form is not in the word lexicon, so the root comes from removing added letters.', deriv: `Formed from the verb ${a.from}; the form itself is not in the lexicon.` }[a.x] || (a.more?.use ? 'The dictionaries use this word in what they say of others, and none of them explains it.' : a.more?.of ? `No dictionary here has this word. It is made by the rules of Arabic from ${a.more.of[0]}.` : 'uf'.includes(a.more?.l || '-') ? 'No dictionary here has this word. It is used in other books.' : a.x === 'rule' ? 'A name. No dictionary here has it.' : a.out ? 'Not a word of these books. It comes from a modern word list.' : '');
   return {
     word: a.diac, root: a.root || null, ...(a.roots?.length > 1 && { roots: a.roots.map(k => ({ root: k.replace(/ء/g, 'أ'), ...said(a, k) })) }), ...(a.also && { also_filed_under: a.also }), ...sourced(a), ...(a.lex && { base_word: a.lex }), ...(a.wazn && { pattern: a.wazn }), ...(a.form && { verb_form: a.form }), ...(a.gloss && { english: a.gloss.split(';').join(', ') }),
     ...(a.x !== 'guess' && { type: a.segs.find(s => s.k === 'stem').en || a.type?.[1], features: a.feats.en, pieces: a.segs.map(s => ({ text: s.t, role: s.en })) }), ...(a.out && { in_these_books: false }), ...(note && { note }),
@@ -92,7 +92,9 @@ export async function lookup(env, { q, reading: at = 0, book, chars = DEFAULT_CH
     }
   }
   const spoken = a?.asRoot || / /.test(q) ? null : await spokenOf(q, json(env));
-  return { query: q, ...(/ /.test(q) && a && !a.asRoot && { read: q.split(' ')[0], not_read: q.split(' ').slice(1).join(' ') }), reading: a ? at : null, ...(list[0]?.slip ? { perhaps_meant: [list[0].full] } : list[0]?.full && { short_for: list[0].full }), ...(hint && (hint.kind === 'two' ? { two_words: hint.words } : { perhaps_meant: hint.words })), ...(!sure && list.length && { exact: false, note: 'No list or analysis here has this word with these vowel marks. The readings are the nearest words.' }), readings: await Promise.all(list.map(async (x, i) => ({ ...reading(x), ...(i === at && !x.asRoot && { ...(x.x !== 'guess' && await stands(x, env)), ...await fushaOf(x, q, env) }) }))), ...(spoken && { as_a_spoken_word: spoken }), entries, credits };
+  // the letters can be read, but they are far likelier a slip for another word, as the word check says too: التمم can be of ت م م, and is التيمم. A word that five books or more explain is no slip
+  const doubtful = a && !hint && !a.asRoot && !list[0].slip && !list[0].full && !/ /.test(q) && !spoken && !list.some(x => x.in?.length > 4 && bare(x.lex || '') === bare(q)), said = doubtful ? await open(env).then(t => t.check(bare(q))).catch(() => null) : null, meant = !said || said.spoken ? null : said.likelier ? [said.likelier] : (said.slip || said.answer === 'mistake') && said.nearest?.length ? said.nearest : null;
+  return { query: q, ...(/ /.test(q) && a && !a.asRoot && { read: q.split(' ')[0], not_read: q.split(' ').slice(1).join(' ') }), reading: a ? at : null, ...(list[0]?.slip ? { perhaps_meant: [list[0].full] } : list[0]?.full && { short_for: list[0].full }), ...(hint && (hint.kind === 'two' ? { two_words: hint.words } : { perhaps_meant: hint.words })), ...(meant && { perhaps_meant: meant }), ...(!sure && list.length && { exact: false, note: 'No list or analysis here has this word with these vowel marks. The readings are the nearest words.' }), readings: await Promise.all(list.map(async (x, i) => ({ ...reading(x), ...(i === at && !x.asRoot && { ...(x.x !== 'guess' && await stands(x, env)), ...await fushaOf(x, q, env) }) }))), ...(spoken && { as_a_spoken_word: spoken }), entries, credits };
 }
 function cut(s, n) {                                // at a space, never between a letter and its vowel mark
   if (s.length <= n) return s; const t = s.slice(0, n), sp = t.lastIndexOf(' ');

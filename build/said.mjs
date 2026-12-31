@@ -2,7 +2,7 @@
 // m  the meanings of a root, whole passages, a row each: [word, text, the books by number in base 16, how many books add something, [examples], under which row, other words it explains]. ⟦ ⟧ in a text: words quoted as an example
 // p  their places in the books, what each book adds, and whom it quotes: loaded when a reader asks for one of these
 // x r d s  examples, relations, dialects and the rest, whole roots        q  where the root stands in the Quran: a word, its places [sura, verse, [words], [their forms]], the forms as written        v  the Quran by sura        a  spoken Arabic, as its thread left it
-import fs from 'node:fs'; import path from 'node:path'; import { spanOf } from './spots.mjs';
+import fs from 'node:fs'; import path from 'node:path'; import { spanOf } from './spots.mjs'; import { which } from '../page/lib/which.js';
 const [, , REL, AM, OUT, HIDE = ''] = process.argv, J = f => JSON.parse(fs.readFileSync(f, 'utf8')), S = JSON.stringify, man = J(REL + '/manifest.json');
 fs.rmSync(OUT, { recursive: true, force: true }); fs.mkdirSync(OUT, { recursive: true });
 const all = f => { const o = {}; for (const n of fs.readdirSync(`${REL}/${f}`).sort()) for (const [k, v] of Object.entries(J(`${REL}/${f}/${n}`))) { const r = k.split('#')[0]; if (!o[r]) o[r] = v; else if (Array.isArray(v)) o[r].push(...v); else o[r].m.push(...v.m); } return o; };
@@ -32,13 +32,15 @@ const count = { rows: 0, only: 0, link: 0, same: 0 }, lite = {}, places = {};
 const spoken = {}; for (const f of fs.readdirSync(AM + '/data/r')) for (const [k, l] of Object.entries(J(`${AM}/data/r/${f}`))) { const c = l.filter(x => x.c).length, ph = l.filter(x => !x.c && x.pos === 'phrase').length, same = l.filter(x => !x.c && x.pos !== 'phrase' && x.fs === 2).length; spoken[k] = [l.length - c - ph - same, same, ph, c]; }
 // A short wording that stands whole inside a longer one about the same word is put under it: nothing is lost, and the reader meets it once.
 const STOP = new Set('و في من علي الي عن هو هي وهو وهي اي ما ان الذي التي كل ذلك قال وقال يقال ويقال او ا'.split(' ')), plain = s => bare(s).replace(/[⟦⟧]/g, '').replace(/[إأآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/[^\u0621-\u064a ]/g, ' '), strip = w => w.replace(/^[وف]?ال/, '').replace(/^ال/, ''), words = s => plain(s).split(/ +/).map(strip).filter(w => w.length > 1 && !STOP.has(w));
+// The harakat inside a word make another word: القَحْف never goes under القِحْف. Where one of the two has none, the letters are enough
+const head = w => w.trim().split(' ')[0].normalize('NFC').replace(/^[وف]?[\u064b-\u0650]?[اٱ][\u064b-\u0652]?ل\u0652?(?=[\u0621-\u064a])/, ''), one = (a, b) => !a || !b || which(head(a), head(b)) > 0 || which(head(b), head(a)) > 0;
 function fold(rows) {
   const by = new Map(); rows.forEach((r, i) => { if (!r || !r[0]) return; const h = strip(plain(r[0]).trim()); (by.get(h) ?? by.set(h, []).get(h)).push([r, i]); });
-  const twin = new Map(); rows.forEach((r, i) => { if (!r) return; const k = L(r[1]).replace(/^(وقال|قال|ويقال|يقال|وقيل|قيل|و)/, ''); if (k.length > 3 && twin.has(k)) { r[5] = twin.get(k); count.twin = (count.twin || 0) + 1; } else twin.set(k, i); });   // the same letters, with other vowels or none
+  const twin = new Map(); rows.forEach((r, i) => { if (!r) return; const k = L(r[1]).replace(/^(وقال|قال|ويقال|يقال|وقيل|قيل|و)/, ''); const at = k.length > 3 ? twin.get(k)?.find(j => one(r[0], rows[j][0])) : undefined; if (at !== undefined) { r[5] = at; count.twin = (count.twin || 0) + 1; } else (twin.get(k) ?? twin.set(k, []).get(k)).push(i); });   // the same letters, with other vowels or none
   for (const [h, l] of by) { if (l.length < 2) continue; const T = l.map(([r]) => { const w = words(r[1]); return { w: ` ${w.join(' ')} `, g: w.slice(w.indexOf(h) + 1).filter(x => x !== h) }; });
-    l.forEach(([r], b) => { if (r[5] >= 0) return; const g = T[b].g; if (!g.length || g.length > 12 || g.join('').length < 3 || g.every(x => x.includes(h) || h.includes(x))) return; const s = ` ${g.join(' ')} `, a = T.findIndex((t, a) => a !== b && l[a][0][5] !== l[b][1] && t.w.length < 400 && t.w.includes(s) && (t.w.length > T[b].w.length || (t.w.length === T[b].w.length && a < b))); if (a >= 0) r[5] = l[a][1]; });
+    l.forEach(([r], b) => { if (r[5] >= 0) return; const g = T[b].g; if (!g.length || g.length > 12 || g.join('').length < 3 || g.every(x => x.includes(h) || h.includes(x))) return; const s = ` ${g.join(' ')} `, a = T.findIndex((t, a) => a !== b && l[a][0][5] !== l[b][1] && one(l[b][0][0], l[a][0][0]) && t.w.length < 400 && t.w.includes(s) && (t.w.length > T[b].w.length || (t.w.length === T[b].w.length && a < b))); if (a >= 0) r[5] = l[a][1]; });
  }
-  rows.forEach((r, i) => { if (!r || r[5] < 0) return; let k = r[5]; const was = new Set([i]); while (rows[k][5] >= 0 && !was.has(k)) { was.add(k); k = rows[k][5]; } r[5] = rows[k][5] >= 0 || k === i ? -1 : k; if (r[5] >= 0) count.fold = (count.fold || 0) + 1; });
+  rows.forEach((r, i) => { if (!r || r[5] < 0) return; let k = r[5]; const was = new Set([i]); while (rows[k][5] >= 0 && !was.has(k)) { was.add(k); k = rows[k][5]; } r[5] = rows[k][5] >= 0 || k === i || !one(r[0], rows[k][0]) ? -1 : k; if (r[5] >= 0) count.fold = (count.fold || 0) + 1; });
 }
 for (const [k, v] of Object.entries(M)) {
   const ex = X[k] || [], at = new Map(), gone = new Set(), g2 = new Set(); ex.forEach((x, i) => x.r.forEach(p => { const q = [p[0], p[3], p[4]].join(); (at.get(q) ?? at.set(q, []).get(q)).push([p[5], p[6], i, p.length > 7]); }));

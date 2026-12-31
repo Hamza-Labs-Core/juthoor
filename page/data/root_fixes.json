@@ -1,5 +1,5 @@
 {
- "note": "Where the lexicon's root is not where the classical dictionaries file the word. First root is used; a second is also shown when the books list the word under both.",
+ "note": "How the word analysis itself names the root of these words, for the steps of a word (اسم is of س م و and not of و س م). The root on the page is the one that the books give, build/word_roots.py: this file decides none.",
  "fix": {
   "يَد": [
    "يدي"
