@@ -135,11 +135,11 @@ function both(trees) {
   b.replaceChildren(el('p', '', `${Object.values(model.a.more?.two || {}).flat().some(c => c[8] === 1) ? 'اختلفت المعاجم في أصلها' : `تذكرها المعاجم تحت ${n > 2 ? 'أكثر من جذرين' : 'جذرين'}`}، فلها ${['شجرتان', 'ثلاث شجرات', 'أربع شجرات', 'خمس شجرات', 'ست شجرات'][n - 2]}`));
 }
 // a word that a source calls wrong or weak, or that is the better of two: said beside the word in one line, with the way to the other form and the name of who says it. The rest is in the first tab
-const JUDGE = { wrong: ['wrong', 'spelling'], differ: ['wrong', 'accepted'], weak: ['weak'], people: ['people'], better: ['better'] };
+const JUDGE = { wrong: ['wrong', 'spelling'], differ: ['wrong', 'accepted'], usual: ['spelling'], weak: ['weak'], people: ['people'], better: ['better'] };
 function stand() {
   let p = $('stand'); const S = home || model.guess || model.a?.asRoot ? null : model.stand, s = S && JUDGE[S.is] && S.says.filter(s => !s.one && JUDGE[S.is].includes(s.is)).sort((a, b) => !!b.other - !!a.other || (typeof a.by === 'number' ? 0 : 1) - (typeof b.by === 'number' ? 0 : 1))[0]; if (!s) { if (p) p.hidden = true; return false; }
   if (!p) { p = el('p'); p.id = 'stand'; $('alts').before(p); lines_?.observe(p); } p.hidden = false; const name = b => (typeof b === 'number' ? titled(b) : model.names[b]?.title || b), q = Stand.sentence(s, name), who = Array.isArray(s.by) ? '' : `${s.who ? `قال ${s.who} ` : ''}في ${name(s.by)}: `; p.replaceChildren(who); q.says.forEach((t, i) => p.append(i === 1 && !/ /.test(t) ? link(t) : t)); p.append('.');
-  if (S.is === 'differ') { const ok = S.says.find(s => s.is === 'accepted'), l = ok ? ok.by.map(name) : (model.a.in || []).map(titled); if (l.length) p.append(` وهي في ${l.slice(0, 2).join('، ')}${l.length > 2 ? `، و${ar(l.length - 2)} غيرها` : ''}.`); } return true;
+  if (S.is === 'differ' || S.is === 'usual') { const ok = S.says.find(s => s.is === 'accepted'), l = ok ? ok.by.map(name) : (S.others || []).map(titled); if (l.length) p.append(` وهي في ${l.slice(0, 2).join('، ')}${l.length > 2 ? `، و${ar(l.length - 2)} غيرها` : ''}.`); } return true;
 }
 // A borrowed or spoken word: its fusha word on top, as the sources give it, with who says so one tap away. It is not said again where a source already corrects the word. Of a word that the books have, like يجب, it is said with the spoken words only. ليش is a word of the books only as ل and a rare form, so there it stays on top
 const toJudged = async () => { await same({ tab: 'm', spot: '' }); $('judged')?.scrollIntoView({ block: 'center', behavior: still() ? 'auto' : 'smooth' }); };
