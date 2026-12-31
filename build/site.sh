@@ -36,4 +36,4 @@ node build/voice_known.mjs page "$tmp/family" "$from/voice-words.txt"      # whi
 node build/voice_lands.mjs page "$from/voice-lands.txt"      # and which spoken words may be given their country's
 n=$(find page -type f | wc -l); echo "$n files in the site"; [ "$n" -lt 19900 ] || { echo 'Cloudflare takes 20,000 files at most on the free plan'; exit 1; }
 [ -z "${KEEP:-}" ] || cp "$tmp/word-roots.db" "$KEEP"                              # the list of words with its links, for the database (build/store/words.py)
-echo '{"kinds":{}}' > worker/store.json                    # until build/store/pack.mjs has packed the books, they are read as files
+echo '{"kinds":{}}' > worker/store.json                    # until build/store/pack.py has packed the books, they are read as files

@@ -145,7 +145,7 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: node build/store/pack.mjs page .store && node tests/store.mjs page .store && node build/store/send.mjs --packs .store && node build/store/pack.mjs --take page
+        run: python3 build/store/pack.py page .store && node tests/store.mjs page .store && node build/store/send.mjs --packs .store && python3 build/store/pack.py --take page
 
       # The database of readers' reports. It prints how many there are, never what they say. If it can't be made, the site is published without it and the reports wait in the store (docs/REPORTS.md)
       - name: Make the database for the reports

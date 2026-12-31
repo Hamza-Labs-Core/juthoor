@@ -1,5 +1,5 @@
 // The text of the books, from the site's own store (R2, docs/STORE.md). It is private: only this Worker reads it. /data/s/e-012.json and its like are asked for as files are, and answered from here.
-// build/store/pack.mjs wrote the pieces one after another, each gzipped, and worker/store.json says where each stands. A piece never changes under its short hash, so what is kept near the reader is never old.
+// build/store/pack.py wrote the pieces one after another, each gzipped, and worker/store.json says where each stands. A piece never changes under its short hash, so what is kept near the reader is never old.
 import list from './store.json' with { type: 'json' };
 const at = new Map(); for (const [kind, [w, runs]] of Object.entries(list.kinds)) at.set(kind, { w, runs: runs.map(([pack, from, sizes, tags]) => { let n = 0; const start = new Uint32Array(sizes.length + 1); sizes.forEach((s, i) => { start[i] = n; n += s; }); start[sizes.length] = n; return { pack, from, start, tags }; }) });
 // path: data/s/e-012.json

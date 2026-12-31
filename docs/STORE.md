@@ -28,7 +28,7 @@ Add it to `hidden_books` in `site.json` and publish. Then run `node build/store/
 2. Put its name and SHA-256 in `site.json`, together with the code that goes with it, and push.
 
 ## The scripts, in `build/store/`
-- `pack.mjs PAGE OUT` packs the pieces after `build/site.sh`; `tests/store.mjs` compares each with the file it came from; `send.mjs --packs OUT` sends what is not there yet; `pack.mjs --take PAGE` takes the pieces out of the files that are published. Few and large files on purpose: writing is what R2 counts.
+- `pack.py PAGE OUT` packs the pieces after `build/site.sh`; `tests/store.mjs` compares each with the file it came from; `send.mjs --packs OUT` sends what is not there yet; `pack.py --take PAGE` takes the pieces out of the files that are published. Few and large files on purpose: writing is what R2 counts.
 - `words.py` makes the database of words from the site's own list (`KEEP=word-roots.db build/site.sh`) and the big list. `tests/words_db.py` checks every place in it against the text. `spellings.py` makes the other one from its columns.
 - `load.mjs FILE.db NAME` copies a database to D1 and compares every table. It fills an empty database only.
 - `check.mjs` and `used.mjs` say whether the key works and how much room there is.

@@ -80,7 +80,7 @@ jobs:
       - name: Make the site
         run: KEEP=/tmp/word-roots.db build/site.sh > /tmp/build.log 2>&1 || { tail -3 /tmp/build.log | cut -c1-300; exit 1; }
       - name: Put the books in the store, each piece compared
-        run: node build/store/pack.mjs page .store && node tests/store.mjs page .store && node build/store/send.mjs --packs .store
+        run: python3 build/store/pack.py page .store && node tests/store.mjs page .store && node build/store/send.mjs --packs .store
       - name: Make the database of words, check every place in it, fill it and compare it
         if: needs.source.outputs.words == 'yes'
         run: |
@@ -91,4 +91,4 @@ jobs:
       - run: npm ci --ignore-scripts
       - name: The whole site from the store, beside the live one
         run: |
-          cp -r page /tmp/full; node build/store/pack.mjs --take page; node build/store/trial/books.mjs /tmp/full
+          cp -r page /tmp/full; python3 build/store/pack.py --take page; node build/store/trial/books.mjs /tmp/full
