@@ -64,7 +64,7 @@ jobs:
           else echo "::error::The data is missing. See docs/PUBLISHING.md."; exit 1; fi
       - name: Make the site
         if: steps.data.outputs.here == 'yes'
-        run: build/site.sh
+        run: KEEP="$RUNNER_TEMP/word-roots.db" build/site.sh
       # The table of the word check lies in the site's private store. The tests need it as a file, and it must be there before the site that asks for it goes out (docs/STORE.md)
       - name: Get the table of the word check
         if: steps.data.outputs.here == 'yes'
@@ -114,6 +114,7 @@ jobs:
           node tests/sarf.mjs
           node tests/data.mjs
           python3 tests/mended.py page/data
+          python3 tests/delta.py
           node tests/reports.mjs
           node tests/voice_page.mjs
           node tests/lands_page.mjs
@@ -150,7 +151,7 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: python3 build/store/pack.py page .store && node tests/store.mjs page .store && node build/store/send.mjs --packs .store && python3 build/store/pack.py --take page
+        run: python3 build/store/pack.py page .store && node tests/store.mjs page .store && node build/store/send.mjs --packs .store && cp -rl page/data "$RUNNER_TEMP/data" && python3 build/store/pack.py --take page
 
       # The database of readers' reports. It prints how many there are, never what they say. If it can't be made, the site is published without it and the reports wait in the store (docs/REPORTS.md)
       - name: Make the database for the reports
@@ -194,3 +195,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: build/release.sh
+
+      # The database of words follows what is online, and only the rows that changed are written. No page reads it, so when this fails the site is as it should be, and the next version makes up for it
+      - name: Bring the database of words up to date
+        if: steps.ready.outputs.yes
+        continue-on-error: true
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: node --no-warnings build/store/refresh.mjs "$RUNNER_TEMP/data" "$RUNNER_TEMP/word-roots.db"
