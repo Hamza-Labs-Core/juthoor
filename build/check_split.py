@@ -12,7 +12,7 @@ for d in 'wp':
         if cur and z + s > 34000: flush()
         cur.append(l); z += s
     flush(); assert frm == sorted(frm) and n < 1000; ix['from'] = frm; json.dump(ix, open(f'{out}/{d}/index.json', 'w'), ensure_ascii=False, separators=(',', ':')); print(d, len(L), had - len(L), 'left out', n, {k: v for k, v in ix.items() if k != 'from'})
-for f in ('common.txt', 'quran.txt'): shutil.copy(f'{src}/{f}', out)
+for f in ('quran.txt',): shutil.copy(f'{src}/{f}', out)
 # what the API needs in memory from its first moment, in one file
 J = lambda p: open(p, encoding='utf-8').read()
-json.dump({n: J(f'{out}/{n}') for n in ('w/index.json', 'p/index.json', 'common.txt', 'quran.txt')} | {'top.txt': J(f'{src}/top.txt')}, open(out + '/worker.json', 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+json.dump({n: J(f'{out}/{n}') for n in ('w/index.json', 'p/index.json', 'quran.txt')} | {'top.txt': J(f'{src}/top.txt')}, open(out + '/worker.json', 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
