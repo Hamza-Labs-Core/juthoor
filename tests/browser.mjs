@@ -2,9 +2,9 @@
 import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath, pathToFileURL } from 'node:url'; import { JSDOM } from 'jsdom'; import { createCanvas, Path2D } from '@napi-rs/canvas';
 export const page = path.join(path.dirname(fileURLToPath(import.meta.url)), '../page');
 let asked;
-export async function open({ site = 'https://x.test/', hash = '', width = 1440, height = 850, theme = 'light', motion = false, silent = false, letters = 1, slow = 0 } = {}) {
+export async function open({ site = 'https://x.test/', hash = '', width = 1440, height = 850, theme = 'light', motion = false, silent = false, letters = 1, slow = 0, stored = {} } = {}) {
   const html = fs.readFileSync(page + '/index.html', 'utf8'), w = new JSDOM(html.replace(/<script type="module"[\s\S]*?<\/script>/g, ''), { url: site + hash, pretendToBeVisual: true }).window, P = w.HTMLElement.prototype, get = (o, k, f) => Object.defineProperty(o, k, { get: f, configurable: true });
-  w.innerWidth = width; w.innerHeight = height; w.document.documentElement.dataset.theme = theme; for (const k of ['clientWidth', 'offsetWidth']) get(P, k, () => width); get(P, 'clientHeight', () => height);
+  for (const k in stored) w.localStorage.setItem(k, stored[k]); w.innerWidth = width; w.innerHeight = height; w.document.documentElement.dataset.theme = theme; for (const k of ['clientWidth', 'offsetWidth']) get(P, k, () => width); get(P, 'clientHeight', () => height);
   const map = new WeakMap(), C = w.HTMLCanvasElement.prototype; C.getContext = function () { let c = map.get(this); if (!c) map.set(this, c = createCanvas(this.width || 1, this.height || 1)); const x = c.getContext('2d'); if (!x.own) { x.own = x.drawImage; x.drawImage = (i, ...a) => x.own(map.get(i) || i, ...a); } return x; };
   for (const k of ['width', 'height']) { const D = Object.getOwnPropertyDescriptor(C, k); Object.defineProperty(C, k, { ...D, set(v) { D.set.call(this, v); const c = map.get(this); if (c) c[k] = Math.max(1, v); } }); }
   { const X = Object.getPrototypeOf(createCanvas(2, 2).getContext('2d')), own = X.createPattern; X.createPattern = function (img, rep) { const c = map.get(img) || img; try { return own.call(this, c, rep); } catch { return own.call(this, c.getContext('2d').getImageData(0, 0, c.width, c.height), rep); } }; }

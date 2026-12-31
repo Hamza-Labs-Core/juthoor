@@ -7,7 +7,7 @@ import { land, earth, sapling, seedling, turf, tuft, strip, shade, top, sheet, s
 import { kindOf } from './grow.js';
 import { address } from './trail.js';
 const $ = i => document.getElementById(i), html = document.documentElement, still = () => matchMedia('(prefers-reduced-motion: reduce)').matches, night = () => html.dataset.theme === 'dark', TW = 640, NAME = { ء: 'الهمزة' };
-let info, groves = [], total = 0, k = 1, FH = 0, ground = 0, W = 0, go, keep, made = '', tiles = new Map(), links = new Map(), at = 0, busy = false, been = false, near = null, soil, field;
+let info, groves = [], total = 0, k = 1, FH = 0, ground = 0, W = 0, go, keep, made = '', tiles = new Map(), links = new Map(), busy = false, near = null, soil, field, last;
 const walk = () => $('walk'), pos = () => -walk().scrollLeft, dpr = () => Math.min(devicePixelRatio || 1, 1.5), wide = x => x * k;
 // the few trees that every root's tree is stamped from, one set for day and one for night
 const sets = {}; let kinds;
@@ -49,6 +49,10 @@ function paint(i) {
 function sign(c, v, x, y, P) { const h = 150 * k, w = 116 * k, dark = night(); c.fillStyle = dark ? '#1b2440' : '#4a2f18'; for (const d of [-.3, .3]) c.fillRect(x + d * w - 4 * k, y - h, 8 * k, h + 6); slip(c, { x, y: y - h + 34 * k, w, h: 84 * k }, dark); c.fillStyle = dark ? '#ffd9a0' : '#3a1c06'; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.font = `400 ${62 * k}px Rakkas`; c.fillText(v.l, x, y - h + 56 * k); }
 
 let raf = 0; const paintSoon = () => { raf ||= requestAnimationFrame(step); };
+// the place of the reader: the letter, and how far into its trees the middle of the window is, so that it holds in a window of another size. It is kept in the reader's own browser, so home comes back to it after a refresh too, and when a word was opened from its address
+const PLACE = 'forest', spot = () => { const x = pos() + W / 2, g = groves.findLast(g => g.x <= x) || groves[0]; return `${g.l} ${Math.round((x - g.x) / k)}`; };
+const placeOf = s => { const [l, u] = String(s ?? '').split(' '), g = groves.find(g => g.l === l); return g && u && +u >= 0 ? clamp(g.x + wide(Math.min(+u, g.w)) - W / 2, 0, Math.max(0, total - W)) : null; };
+const note = () => { last = spot(); try { localStorage.setItem(PLACE, last); } catch {} return last; }, save = () => keep({ x: note() }), saved = () => { try { return localStorage.getItem(PLACE); } catch {} };
 function step() {
   raf = 0; const box = $('ground'); if (!box || $('forest').hidden) return; const p = pos(), i0 = Math.max(0, Math.floor((p - TW * .6) / TW)), i1 = Math.min(Math.ceil(total / TW) - 1, Math.floor((p + W + TW * .6) / TW)); load(p);
   for (const [i, t] of tiles) if (i < i0 - 1 || i > i1 + 1) { t.remove(); t.width = 1; tiles.delete(i); }
@@ -71,20 +75,20 @@ const glide = (x, now) => { const w = walk(), to = clamp(x, 0, Math.max(0, total
 
 // up to the tree, and in
 function enter(root, a) {
-  if (busy) return; keep({ x: at = pos() }); const open = () => { busy = false; go(root); }; if (still()) return open(); busy = true; const f = $('grove'), t = items(at - 400, at + W + 400).find(([t]) => t.root === root), x = t ? W - (t[1] - at) : W / 2, y = t ? foot(t[0], total - t[1]) : ground; f.style.transformOrigin = `${x}px ${y}px`; f.classList.add('near'); setTimeout(open, 620);
+  if (busy) return; save(); const at = pos(), open = () => { busy = false; go(root); }; if (still()) return open(); busy = true; const f = $('grove'), t = items(at - 400, at + W + 400).find(([t]) => t.root === root), x = t ? W - (t[1] - at) : W / 2, y = t ? foot(t[0], total - t[1]) : ground; f.style.transformOrigin = `${x}px ${y}px`; f.classList.add('near'); setTimeout(open, 620);
 }
 // a small tree under a great one is the one that is meant
 const hit = (x, y) => { const p = pos() + W - x; let best = null; for (const [t, X, h] of items(p - 200, p + 200)) { const f = foot(t, total - X), dx = Math.abs(X - p), up = f - y; if (up > -h * .45 * (t.row ? 0 : 1) - 26 && up < h * 1.02 && dx < h * (up > h * .3 ? .5 : .2) + 14 && (!best || h < best[1] * .7 || (h < best[1] * 1.4 && dx < best[2]))) best = [t, h, dx]; } return best?.[0]; };
 
 export async function open({ x, visit, keep: hold }) {
-  go = visit; keep = hold; const f = $('forest'); f.hidden = false; const g = $('grove'); g.classList.remove('near'); g.style.transformOrigin = ''; if (!info) build(); info ??= await get('data/forest/forest.json'); size(); if (x == null && been) x = at; been = true; if (x != null) { at = x; walk().scrollLeft = -x; } else {
+  go = visit; keep = hold; const f = $('forest'); f.hidden = false; const g = $('grove'); g.classList.remove('near'); g.style.transformOrigin = ''; if (!info) build(); info ??= await get('data/forest/forest.json'); size(); let at = placeOf(x) ?? placeOf(last ?? saved()); if (at == null) {
     // it opens on the root that gave the site its name
-    const v = groves.find(v => v.l === 'ج'); load(v.x); await v.wait; const t = v.items?.find(t => t.root === 'جذر'); at = t ? v.x + wide(t.x) - W / 2 : v.x; walk().scrollLeft = -at; }
+    const v = groves.find(v => v.l === 'ج'); load(v.x); await v.wait; const t = v.items?.find(t => t.root === 'جذر'); at = t ? v.x + wide(t.x) - W / 2 : v.x; } walk().scrollLeft = -at;
   paintSoon(); await new Promise(r => setTimeout(r)); return true;
 }
 // the roots with the most words. The count of a root with a weak letter runs a little high, so the page says "among the richest" and gives no number
 export const rich = () => info?.rich || [];
-export const close = () => { const f = $('forest'); if (!f.hidden) at = pos(); f.hidden = true; busy = false; };
+export const close = () => { const f = $('forest'); if (!f.hidden && info) note(); f.hidden = true; busy = false; };
 export const redraw = () => { made = ''; soil = field = null; for (const t of tiles.values()) t.remove(); tiles.clear(); size(true); paintSoon(); };
 function size(again) {
   W = html.clientWidth; const bars = $('ways').offsetHeight || 104, h = clamp(innerHeight - bars, 420, 1500), z = clamp(Math.min(h / 840, W / 460), .6, W < 1200 ? 1.6 : 1.02), id = [W, h, z, night()].join(); if (id === made) return; made = id; const mid = total ? (pos() + W / 2) / k : 0; FH = Math.round(h); k = z; ground = Math.round(FH * (W < 700 ? .8 : .8)); groves = info.groves.map(([l, n, w], i) => { const old = groves[i]; return { l, n, w, i, x: 0, items: old?.items, wait: old?.wait }; }); let x = 0; for (const g of groves) { g.x = x; x += wide(g.w); } total = Math.round(x + 60 * k); $('grove').style.height = FH + 'px'; $('ground').style.width = total + 'px'; for (const t of tiles.values()) t.remove(); tiles.clear(); for (const a of links.values()) a.remove(); links.clear(); letter = '';
@@ -92,7 +96,7 @@ function size(again) {
 }
 function build() {
   const w = walk(), L = $('letters'); for (const l of LETTERS) { const b = el('button', '', l === 'ء' ? 'أ' : l); b.type = 'button'; b.dataset.l = l; b.ariaLabel = 'حرف ' + (NAME[l] || l); b.onclick = () => glide(groves.find(g => g.l === l).x - 24); L.append(b); }
-  let t; w.addEventListener('scroll', () => { paintSoon(); clearTimeout(t); t = setTimeout(() => { if (!$('forest').hidden && !busy) keep({ x: pos() }); }, 160); }, { passive: true });
+  let t; w.addEventListener('scroll', () => { paintSoon(); clearTimeout(t); t = setTimeout(() => { if (!$('forest').hidden && !busy) save(); }, 160); }, { passive: true });
   // drag with a mouse, tap a tree
   let x0 = null, s0 = 0, moved = false, v = 0, lx = 0, lt = 0; w.addEventListener('pointerdown', e => { v = 0; if (e.pointerType !== 'mouse' || e.button) return; x0 = lx = e.clientX; lt = e.timeStamp; s0 = w.scrollLeft; moved = false; }); addEventListener('pointermove', e => { if (x0 != null) { if (Math.abs(e.clientX - x0) > 5) { moved = true; w.classList.add('drag'); } if (moved) { w.scrollLeft = s0 - (e.clientX - x0); v = lerp(v, (e.clientX - lx) / Math.max(1, e.timeStamp - lt), .4); lx = e.clientX; lt = e.timeStamp; } return; } if (e.pointerType === 'mouse' && e.target.closest?.('#walk')) { const r = w.getBoundingClientRect(), t = hit(e.clientX - r.left, e.clientY - r.top), a = t && links.get(t.root); if (near !== a) { near?.classList.remove('on'); near = a; near?.classList.add('on'); } w.style.cursor = t ? 'pointer' : ''; } });
   addEventListener('pointerup', () => { if (x0 == null) return; x0 = null; w.classList.remove('drag'); const roll = () => { if (Math.abs(v) < .02 || x0 != null) return; w.scrollLeft -= v * 16; v *= .94; requestAnimationFrame(roll); }; if (moved && !still()) roll(); });
