@@ -1,5 +1,5 @@
 // Small everyday words that many people write the same way by mistake, and the usual spelling of each. The one list for the page, the API and the MCP tool.
-// It decides nothing: whether a word is right is asked of the dictionaries (worker/words.js), and some of them print هاذا and ذالك. It only names the word that is likelier meant.
+// It decides nothing: whether a word is right is asked of the dictionaries (worker/words.js), and some of them print هاذا and ذالك. It names the word that is likelier meant, and the page opens on that one when no source has the spelling as a word of its own (lib/placed.js).
 // What is joined before one of these (و ف ب ل ك) or after it (a pronoun) changes nothing: وهاذا and لاكنهم are as هاذا is.
 const LIST = 'شئ شيء|شيئ شيء|هاذا هذا|هاذه هذه|هازا هذا|هادا هذا|ذالك ذلك|زلك ذلك|كذالك كذلك|لاكن لكن|لاكنه لكنه|لاكنها لكنها|هاؤلاء هؤلاء|هؤلائ هؤلاء|اللذي الذي|الاذي الذي|اللتي التي|الذيين الذين|إلاه إله|الرحمان الرحمن|انشالله إن شاء الله|إنشالله إن شاء الله|انشاءالله إن شاء الله|مسؤل مسؤول|رؤف رؤوف|أيظا أيضا|ايظا أيضا|ضهر ظهر|نضر نظر';
 export const SLIPS = new Map(LIST.split('|').map(l => { const i = l.indexOf(' '); return [l.slice(0, i), l.slice(i + 1)]; }));
