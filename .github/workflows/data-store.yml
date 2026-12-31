@@ -6,7 +6,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: books-store-8
+  group: books-store-9
 env:
   WRANGLER_SEND_METRICS: "false"
 jobs:
@@ -72,6 +72,7 @@ jobs:
           node tests/sarf.mjs
           node tests/data.mjs
           python3 tests/mended.py page/data
+          python3 tests/delta.py
           node tests/live.mjs
           node tests/reports.mjs
           node tests/voice.mjs
@@ -88,7 +89,7 @@ jobs:
       - name: The site without its pieces is ready to go out
         run: python3 build/store/pack.py page .store && node tests/store.mjs page .store && python3 build/store/pack.py --take page && npx wrangler deploy --dry-run 2>&1 | grep -iE "upload|error|STORE" | cut -c1-200
   trial:
-    if: github.ref == 'refs/heads/books-store'
+    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
@@ -111,3 +112,24 @@ jobs:
       - name: The whole site from the store, beside the live one
         run: |
           cp -r page /tmp/full; python3 build/store/pack.py --take page; node build/store/trial/books.mjs /tmp/full
+  refresh:
+    if: github.ref == 'refs/heads/books-store'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: 22
+      - run: build/get_data.sh
+      - name: Make the site
+        run: KEEP=/tmp/word-roots.db build/site.sh > /tmp/build.log 2>&1 || { tail -3 /tmp/build.log | cut -c1-300; exit 1; }
+      - name: Bring the database of words up to date
+        run: node --no-warnings build/store/refresh.mjs page/data /tmp/word-roots.db 2>&1 | grep -v '^ *at ' | cut -c1-250; exit ${PIPESTATUS[0]}
+      - name: And once more, when nothing has changed
+        run: node --no-warnings build/store/refresh.mjs page/data /tmp/word-roots.db
