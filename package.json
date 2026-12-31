@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "start": "wrangler dev",
-    "test": "node tests/run_cases.mjs && node tests/page_dom.mjs && node tests/page_dom.mjs 390 && node tests/ink.mjs && node tests/forest.mjs && node tests/small.mjs && node tests/quran.mjs && node tests/roots.mjs && node tests/word_first.mjs && node tests/tap.mjs 40 && node tests/source.mjs && node tests/standing.mjs && node tests/rule.mjs && node tests/wide.mjs && node tests/loud.mjs && node tests/check_words.mjs && node tests/slips.mjs && node tests/held.mjs && node tests/lists.mjs && node tests/heard.mjs && node tests/pages.mjs && node tests/api.mjs && node tests/data.mjs && node tests/live.mjs && node tests/reports.mjs && node tests/device.mjs && node tests/voice.mjs && node tests/voice_page.mjs && node tests/recite.mjs",
+    "test": "node tests/run_cases.mjs && node tests/page_dom.mjs && node tests/page_dom.mjs 390 && node tests/ink.mjs && node tests/title.mjs && node tests/forest.mjs && node tests/small.mjs && node tests/quran.mjs && node tests/roots.mjs && node tests/word_first.mjs && node tests/tap.mjs 40 && node tests/source.mjs && node tests/standing.mjs && node tests/rule.mjs && node tests/wide.mjs && node tests/loud.mjs && node tests/check_words.mjs && node tests/slips.mjs && node tests/held.mjs && node tests/lists.mjs && node tests/heard.mjs && node tests/pages.mjs && node tests/api.mjs && node tests/data.mjs && node tests/live.mjs && node tests/reports.mjs && node tests/device.mjs && node tests/voice.mjs && node tests/voice_page.mjs && node tests/recite.mjs",
     "deploy:check": "wrangler deploy --dry-run"
   },
   "devDependencies": {
