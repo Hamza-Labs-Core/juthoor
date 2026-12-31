@@ -36,13 +36,24 @@ def telling(w, r):                               # the books that have this very
 # A noun shows itself in print: ال before it, tanwin, or a damma or a kasra at its end. A word that never does and is spelled like a verb of its root is that verb, met where nothing told it: رَجَّع, أَكْرَب. So is one that has the build of a verb alone: تَرَقْرَق
 NOUN = re.compile(f'[\u064b-\u064d]\u0651?[اى]?$|\u0651?[\u064f\u0650]\u0651?$'); AL = re.compile('(?:^|[^\u0621-\u0652])[وفبك]?[\u064b-\u0650]?(?:ا[\u064b-\u0652]?ل|ل[\u0650]?ل)[\u0651\u0652]?$'); a_ = '\u064e'; H_ = '[\u0621-\u064a]'
 VERB = {'V': f'ت{a_}{H_}{a_}{H_}{a_}\u0651{H_}', 'VI': f'ت{a_}{H_}ا{H_}{a_}{H_}', 'VII': f'ان{H_}{a_}{H_}{a_}{H_}', 'VIII': f'ا{H_}ت{a_}{H_}{a_}{H_}', 'X': f'است{a_}{H_}{H_}{a_}{H_}', '': f'ت{a_}{H_}{a_}{H_}{H_}{a_}{H_}'}
+AR = '[\u0621-\u0652\u0670]+'
+def seems(r, w, p, before, after):               # a print that ends as a noun does, though it is none, or tells nothing
+    if re.search('ه[\u064f\u0650]$', p) and not (w[-1] in 'هة' and not re.search('ه\u064eه\u064f$', p)): return True      # وأضْغاهُ, أَخمرُهُ, وأوْجَهَهُ: the vowel is that of a pronoun
+    if p[-1] == '\u0650' and after.lstrip()[:1] == 'ا' or w[0] == 'ي' and p[-1] == '\u064f' or w[0] == 'ت' and r[0] != 'ت' and p[-1] in '\u064f\u0650': return True      # رَبَتِ الأرض, يَجُدُ, تَبَعْصَصُ
+    if re.search('\u064b\u0651?$', p):          # tanwin of a noun that is an object stands with an alif: وزَالً اللهُ زَوالَه and وأَطْفَأً الحَرْبَ are slips of the print for a verb
+        if not re.search('[اىةء]\u0651?\u064b\u0651?$|أ\u064b$', p) or re.match('\\s*(?:ال|ل(?!\u0650))', after) or w[0] == 'أ' and r[0] != 'ء' or re.match('\\s*[\u0621-\u0652]{4,}\u064eه(?![\u0621-\u0652])', after) and w[-1] in 'أئ': return True
+    if re.search('\u064d$', p) and re.fullmatch(f'{H_}\u064e?ا{H_}', w) and re.match(' ا?ل', after): return True          # وَبَاكٍ الحمار
+    if w[0] == 'أ' and p[-1] == '\u064f':        # or it is I who do it: هِعْتُ أَهاعُ, أَيْأَسُ يَأْساً, لأوْجَرُ, أزكنُ، أي علمته
+        own = lambda y: all(c in y for c in r if not re.match(WEAK, c)); near = re.findall(AR, before)[-3:]; then = re.findall(AR, after)[:1]
+        return bool(re.match('ل\u064e?أ', p) or any(re.search('\u0652ت\u064f$', y) and own(y) for y in near) or then and re.search('\u064bا?$|ا\u064b$', then[0]) and own(then[0]) or re.match('[^\u0621-\u0652]*(?:أ\u064e?ي\u0652?|يعني)[ :]+[\u0621-\u0652]+(?:\u0652ت\u064f|ته|ته\u064f)(?![\u0621-\u0652])', after))
+    return False
 def signs(src, r, w, k, least=3):                 # the books that print it; those that print it as only a noun can be; and those of them that leave no doubt: with ال or tanwin
     all_, sure, plain = set(), set(), set()
     for b, p, t in src.execute('select p.book,p.printed,p.passage from words w join places p on p.word=w.id where w.root=? and w.word=? and w.kind=? and w.sure>=?', (r, w, k, least)):
         at = t.find(p); all_.add(b); al = bool(re.match('[وفبك]?[\u064b-\u0650]?(?:ا[\u064b-\u0652]?ل|ل\u0650?ل)', p) and not re.match('ا?ل', w)) or at > 0 and bool(AL.search(t[max(0, at - 8):at]))
-        if not al and (re.search('\u064e\u0651?ه\u064f$', p) and w[-1] != 'ه' or re.search('\u0650$', p) and at >= 0 and t[at + len(p):].lstrip()[:1] == 'ا' or w[0] == 'ي' and re.search('\u064f$', p)): continue      # كَأَفْنَدَهُ and رَبَتِ الأرض and يَجُدُ are verbs: the last vowel is not theirs, or is one that a verb has too
+        if not al and p and seems(r, w, p, t[:max(at, 0)], t[at + len(p):] if at >= 0 else ''): continue
         if al or NOUN.search(p) and not (re.fullmatch('[\u0621-\u064a][\u064b-\u0652]?ا[\u0621-\u064a]', w) and re.search('[\u064d\u0650]$', p)):
-            sure.add(b); (al or re.search('[\u064b-\u064d]\u0651?[اى]?$', p)) and plain.add(b)
+            sure.add(b); (al or re.search('[\u064b-\u064d]\u0651?[اى]?$', p) or w[0] == 'أ' and p[-1] == '\u064f' and at >= 0 and re.match(' م\u0650?ن\u0652?\u0650? ', t[at + len(p):])) and plain.add(b)      # or أَزْكَنُ مِن إياس
     return len(all_), len(sure), len(plain)
 src_ = sqlite3.connect(DB); told = set(J(TWO)['words'])      # the books speak of the roots of those
 for r, rows in fam.items():
