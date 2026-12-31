@@ -3,7 +3,7 @@
 import { rootKey, dediac } from '../page/morph.js';
 import { clean, entriesOf, keysOf, MAX_LENGTH } from '../page/lookup.js';
 import { look } from '../page/lib/placed.js'; import { madeOf } from '../page/lib/standing.js';
-import { articleOf, says } from '../page/lib/small.js';
+import { articleOf, says, toldAs } from '../page/lib/small.js';
 import { matches, which } from '../page/lib/which.js';
 import { pathOf, wordAt, titleOf, slug } from '../page/lib/names.js';
 import man from '../page/data/said/manifest.json' with { type: 'json' };
@@ -13,13 +13,14 @@ const SITE = 'https://juthoor.hamzalabs.dev', wsp = k => [...k].join(' '), pad =
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt()};`), plain = s => dediac(s || '').replace(/[إأآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/^ال(?=..)/, '');
 const ar = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]), url = w => SITE + encodeURI(pathOf(w));
 const cut = (s, n) => s.length <= n ? s : s.slice(0, s.lastIndexOf(' ', n)) + ' …', tidy = s => s.replace(/⟦\d+:\d+⟧|[⟦⟧]/g, '').replace(/\s+/g, ' ').trim();
+const FULL = 40_000;                                       // letters of meanings in one page. A page that has more says how many it shows, of how many
 const count = (n, one, two, few, many) => n === 1 ? one : n === 2 ? two : n < 11 ? `${ar(n)} ${few}` : `${ar(n)} ${many}`;
 
 async function meanings(env, key) {
   const f = man.m; let a = 0, b = f.length - 1; while (a < b) { const m = (a + b + 1) >> 1; if (f[m] <= key) a = m; else b = m - 1; }
   return ((await (await asset(env, `data/said/m-${pad(a)}.json`)).json())[key]?.m || []).filter(Array.isArray);            // a 0 holds the place of a meaning that was taken out, so that the numbers of the others stay
 }
-const family = async (env, key) => entriesOf(await (await asset(env, `data/s/h-${String(roots.get(key)[1]).padStart(3, '0')}.json`)).text(), key).find(r => r[1] === 'words')?.[2].map(w => w[0]) || [];
+const family = async (env, key) => (entriesOf(await (await asset(env, `data/s/h-${String(roots.get(key)[1]).padStart(3, '0')}.json`)).text(), key).find(r => r[1] === 'words')?.[2] || (await (await asset(env, 'data/s/family.json')).json())[key] || []).map(w => w[0]);      // family.json: the roots that came after the h- files were made
 
 export async function page(request, env, ctx) {
   const at = new URL(request.url), w = clean(wordAt(at.pathname)), cache = caches.default, id = new Request(`${at.origin}${at.pathname}?of=${env.VERSION?.id || ''}`), had = await cache.match(id); if (had) return had;
@@ -42,19 +43,20 @@ async function ofWord(env, w) {
   if (!a || a.x === 'guess') return { of: w, rows: [], words: [], listed: false };
   if (a.asRoot) return { ...await ofRoot(env, wsp(a.key)), of: w, listed: false };
   const key = keysOf(a).find(k => roots.has(k)), lex = dediac(a.lex || a.diac), self = key && slug(key) === lex ? wsp(key) : lex; if (!key) {                                                                     // no root, and yet the books explain it: إذا, درهم
-    const k = await articleOf(a, async f => (await asset(env, f)).json()).catch(() => null), f = k && says(a.lex); if (!k || !roots.has(k)) return { of: w, self, a, rows: [], words: [], listed: false };
+    const k = await articleOf(a, async f => (await asset(env, f)).json()).catch(() => null), f = k && says(toldAs(a.lex)); if (!k || !roots.has(k)) return { of: w, self, a, rows: [], words: [], listed: false };
     const here = (await meanings(env, k)).map(r => [r, f(dediac(r[1]).replace(/[⟦⟧]/g, ''))]).filter(x => x[1] >= 0).sort((x, y) => x[1] - y[1]).map(x => x[0]); return { of: w, self, a, rows: here, words: [], listed: true };
   }
-  const keys = keysOf(a).filter(k => roots.has(k)), [lists, words] = await Promise.all([Promise.all(keys.map(k => meanings(env, k))), family(env, key)]), all = lists.flat(), me = plain(a.lex), said = t => Math.max(matches(a.lex, t), which(a.diac || a.lex, t)), at = r => plain(r[0]) === me ? said(r[0].trim().split(' ')[0]) : 0;      // the harakat inside a word make it another word: رَبّ is not رُبّ
+  const keys = keysOf(a).filter(k => roots.has(k)), [lists, trees] = await Promise.all([Promise.all(keys.map(k => meanings(env, k))), Promise.all(keys.map(k => family(env, k)))]), words = trees[keys.indexOf(key)], all = lists.flat(), me = plain(a.lex), said = t => Math.max(matches(a.lex, t), which(a.diac || a.lex, t)), at = r => plain(r[0]) === me ? said(r[0].trim().split(' ')[0]) : 0;      // the harakat inside a word make it another word: رَبّ is not رُبّ
   const mine = [2, 1].flatMap(n => all.filter(r => at(r) === n)), near = all.filter(r => !mine.includes(r) && plain(r[0]) !== me && r[1].split(/[^\u0621-\u0652\u0670\u0671]+/).some(x => plain(x) === me && said(x)));
-  return { of: w, self, key, both: keys.length > 1 ? keys.map(k => wsp(slug(k))).join('، ') : '', a, rows: [...mine, ...near, ...(mine.length + near.length ? [] : all)], words, made: madeOf(a), listed: words.some(x => dediac(x) === lex) && !madeOf(a) };      // a word that no dictionary here has is not offered to search engines
+  return { of: w, self, key, both: keys.length > 1 ? keys.map(k => wsp(slug(k))).join('، ') : '', a, rows: [...mine, ...near, ...(mine.length + near.length ? [] : all)], words, more: keys.map((k, i) => [k, trees[i]]).filter(([k]) => k !== key), made: madeOf(a), listed: trees.flat().some(x => dediac(x) === lex) && !madeOf(a) };      // a word that no dictionary here has is not offered to search engines
 }
 function fill(html, w, x) {
   const top = (x?.rows || []).filter(r => !(r[5] >= 0)), title = titleOf(w), root = x?.key ? wsp(slug(x.key)) : '', hex = b => [...b].map(c => books[parseInt(c, 16)]?.title).filter(Boolean);
   const made = x?.made ? `${x.made.of ? `${x.made.how} ${x.made.of}. ` : ''}${x.made.says} ` : '', facts = made + (!x ? 'لا كلمة في هذا العنوان. اكتب كلمة أو جذرا في خانة البحث.' : root ? `${x.both ? `جذورها في المعاجم: ${x.both}. الجذر ${root}` : `الجذر ${root}`}${x.words.length ? `، وله ${count(x.words.length, 'كلمة واحدة', 'كلمتان', 'كلمات', 'كلمة')}` : ''}. ` : ''), first = made ? '' : top[0] ? tidy(top[0][1]) : '', text = cut((first ? `${first} ` : '') + facts, 165);
   const self = x?.self ? url(x.self) : SITE + '/', index = x?.listed && first, name = w ? (/^\S( \S)+$/.test(w) ? slug(w) : w) : 'جذور';
   const link = (q, t = q) => `<a href="${esc(encodeURI(pathOf(q)))}">${esc(t)}</a>`, i = x?.key ? order.indexOf(x.key) : -1, by = i < 0 ? [] : [...order.slice(Math.max(0, i - 4), i), ...order.slice(i + 1, i + 5)];
-  const read = `<article id="read"><h1>${esc(/^\S( \S)+$/.test(w) ? `معنى الجذر ${slug(w)}` : w ? `معنى ${w}` : 'جذور')}</h1><p>${esc(facts)}${root && !/^\S( \S)+$/.test(w) ? link(root, `كل ما في الجذر ${root}`) : ''}</p>${top.length ? `<h2>في المعاجم</h2><ol>${top.slice(0, 14).map(r => `<li><p>${esc(cut(tidy(r[1]), 700))}</p><cite>${esc(hex(r[2]).join('، '))}</cite></li>`).join('')}</ol>` : ''}${x?.words.length ? `<h2>كلمات الجذر ${esc(root)}</h2><p>${[...new Set(x.words)].map(k => link(dediac(k), k)).join('، ')}</p>` : ''}${by.length ? `<h2>جذور تجاوره</h2><p>${by.map(k => link(wsp(k), wsp(slug(k)))).join('، ')}</p>` : ''}<p>${link('', 'جذور: معجم عربي على الجذور')}</p></article>`;
+  let here = 0; for (let n = 0; here < top.length && n < FULL; here++) n += Math.min(700, top[here][1].length);
+  const read = `<article id="read"><h1>${esc(/^\S( \S)+$/.test(w) ? `معنى الجذر ${slug(w)}` : w ? `معنى ${w}` : 'جذور')}</h1><p>${esc(facts)}${root && !/^\S( \S)+$/.test(w) ? link(root, `كل ما في الجذر ${root}`) : ''}</p>${top.length ? `<h2>في المعاجم</h2><ol>${top.slice(0, here).map(r => `<li><p>${esc(cut(tidy(r[1]), 700))}</p><cite>${esc(hex(r[2]).join('، '))}</cite></li>`).join('')}</ol>${here < top.length ? `<p>هذه أول ${ar(here)} من ${ar(top.length)}.</p>` : ''}` : ''}${(x ? [[x.key, x.words], ...(x.more || [])] : []).map(([k, l]) => l.length ? `<h2>كلمات الجذر ${esc(wsp(slug(k)))}</h2><p>${[...new Set(l)].map(k => link(dediac(k), k)).join('، ')}</p>` : '').join('')}${by.length ? `<h2>جذور تجاوره</h2><p>${by.map(k => link(wsp(k), wsp(slug(k)))).join('، ')}</p>` : ''}<p>${link('', 'جذور: معجم عربي على الجذور')}</p></article>`;
   const data = !index ? '' : `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@graph': [{ '@type': 'DefinedTerm', '@id': self, name, url: self, inLanguage: 'ar', description: cut(first, 300), inDefinedTermSet: { '@type': 'DefinedTermSet', name: 'جذور', url: SITE + '/' } }, { '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'جذور', item: SITE + '/' }, { '@type': 'ListItem', position: 2, name, item: self }] }] }).replace(/</g, '\\u003c')}</script>`;
   // The files of the page are named from the top, because this address has folders in it
   return html.replace(/\b(href|src)="(?![a-z]+:|\/|#)([^"]+)"/g, '$1="/$2"').replace(/<title>[^<]*<\/title>/, () => `<title>${esc(title)}</title>`)

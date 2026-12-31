@@ -4,7 +4,9 @@ The steps before cut each entry into short passages and join those that say the 
 alone often starts in the middle of a thought. Here each entry is put back into units: from the words that open a subject to where the next one opens,
 also across a paragraph. Units that share most of their passages are one meaning. Its lead is one book's own words, whole and unbroken.
 m   as before, and: a place may run on into a later paragraph (j2); "o": where each paragraph of the lead begins in t, in letters; "k": other words the unit explains
-x r d s   as before, with the new numbers of the meanings"""
+x r d s   as before, with the new numbers of the meanings
+Nothing that a book says is left out in silence. An entry that no step before this one read (those that came later, build/roots.py) gives its own paragraphs as meanings. What a later book adds is kept when it is new to that meaning, or when two of its words stand in no meaning of the root;
+what repeats the rest in other words stays in the book's whole entry, and is counted in the last line"""
 import json,re,os,sys,glob,shutil
 from collections import defaultdict
 from multiprocessing import get_context
@@ -37,6 +39,7 @@ def opens(s,a,root,start,size=0):
         if full or (half and g) or (g and ':' in rest[:14]): return 2
     if full and T[0][0].translate(F) in SAY and any(derived(x[0],root) and x[0].translate(F) not in NOTHEAD for x in T[1:9]): return 1
     return 0
+stem=lambda w:(lambda x:re.sub('(?<=...)(?:هما|ها|هم|هن|ات|ان|ون|ين|وا|نا|ه|ا|ت|ي)$','',x))(re.sub('^[وفبكل]?(?:ال)?(?=...)','',w))      # a word without what is joined to it, only to tell a new word from one that is there
 key_=lambda w:re.sub('^(?:وال|فال|ال|و)','',L(w))
 def root_(a):
     root,M,ents,n0=a; E={}; by=defaultdict(list)
@@ -99,7 +102,7 @@ def root_(a):
             v=U[k]; sh=sum(max(1,t-f) for f,t,g,_ in v['p'] if g in u['g'])/v['w']
             if sh>=.6: kids.append(k); done.add(k)
         K.append((i,kids))
-    new={}; R=[]
+    new={}; R=[]; over=0; lead={i:clean(text(U[i])[0]) for i,_ in K}; every={stem(x) for t in lead.values() for x in words(t)}
     for i,kids in K:
         u=U[i]; t,o=text(u); t=clean(t); full=L(t); kids.sort(key=lambda k:(U[k]['b'],U[k]['n'],U[k]['f'])); grp=[i]+kids; add=[]; ys=[]; xs=[]; heads=[]; said=[full]
         def place(v):
@@ -107,8 +110,10 @@ def root_(a):
         known=set(words(t))
         def fresh(w):
             l=L(w); q=words(w)
-            if len(l)<5 or any(l in x for x in said) or sum(x not in known for x in q)<max(2,.4*len(q)): return False
-            said.append(l); known.update(q); return True
+            nonlocal over; more=[x for x in q if x not in known]; own={stem(x) for x in more}-every      # own: words of it that no meaning of the root has
+            if len(l)<5 or any(l in x for x in said): return False
+            if len(more)<max(2,.4*len(q)) and len(own)<2: over+=len(more)>1; return False
+            said.append(l); known.update(q); every.update(own); return True
         def sentence(v,f,e):                                    # from the stop before it to the stop after it
             pos,s=v['pos'],v['s_']; a=pos[f]; z=pos[min(e,len(pos))-1]+1
             while f>v['f'] and not (STOPS.search(s[pos[f-1]+1:pos[f]])): f-=1
@@ -159,7 +164,7 @@ def root_(a):
         for g in x[2]: new.setdefault(g,i)
     for i,x in enumerate(R):
         for g in x[3]: new.setdefault(g,i)
-    return root,[x[1] for x in R],new,[x[4] for x in R]
+    return root,[x[1] for x in R],new,[x[4] for x in R],over
 def _at(t,b):
     k=0
     for i,c in enumerate(t):
@@ -186,18 +191,30 @@ def shards(f,recs,cap=100_000):
         buf.append((k,v)); z+=len(v)
     flush(); return first
 if __name__=='__main__':
-    man=json.load(open(REL+'/manifest.json')); HIDE|={man['books'].index(b) for b in (sys.argv[4] if len(sys.argv)>4 else '').split(',') if b}; M=load('m'); ents=defaultdict(lambda:defaultdict(list))
+    man=json.load(open(REL+'/manifest.json')); HIDE|={man['books'].index(b) for b in (sys.argv[4] if len(sys.argv)>4 else '').split(',') if b}; M=load('m'); ents=defaultdict(lambda:defaultdict(list)); at={}
     for f in sorted(glob.glob(TXT+'/e-*.json')):
-        for e in json.load(open(f,encoding='utf-8')): ents[e[0]][e[1]].append(e[6])
+        for e in json.load(open(f,encoding='utf-8')): ents[e[0]][e[1]].append(e[6]); at[e[0],e[1],len(ents[e[0]][e[1]])-1]=e[3:5]
+    # an entry that nothing was read from: each of its paragraphs is what it says
+    read={(r,p[0],p[3]) for r,v in M.items() for m in v['m'] for p in m['r']}; late=0
+    for r in sorted(ents):
+        for b,l in sorted(ents[r].items()):
+            for n,ps in enumerate(l):
+                if b in HIDE or (r,b,n) in read: continue
+                late+=1; v,p=at[r,b,n]
+                for j,x in enumerate(ps):
+                    if (k:=len(LET.findall(PM.sub('',x)))): M.setdefault(r,{'has':{},'n':0,'m':[]})['m'].append({'h':'','t':PM.sub('',x),'r':[[b,v,p,n,j,0,k]]})
+                    if (k:=re.findall(r'⟦(\d+):(\d+)⟧',x)): v,p=map(int,k[-1])
     if os.path.exists(OUT): sys.exit(OUT+' is already there')
     shutil.copytree(REL,OUT,ignore=lambda d,n:[x for x in n if d==REL and x in 'mxrds']); only=os.environ.get('ROOTS_ONLY','').split(',') if os.environ.get('ROOTS_ONLY') else sorted(M)
     # each worker needs HIDE as it is now, and newer Pythons no longer hand it on by themselves
     with get_context('fork').Pool(os.cpu_count()) as p: res=list(p.imap_unordered(root_,((r,M[r]['m'],{b:l for b,l in ents[r].items() if b not in HIDE},0) for r in only if M[r]['m']),20))
     new={}; st=[0,0,0]; before=0; tot=0
-    for r,m,n,o in res:
+    left=0
+    for r,m,n,o,k in res:
+        left+=k
         before+=len(M[r]['m']); M[r]['m']=m; M[r]['n']=len(m); new[r]=n; tot+=len(m)
         for x in o: st[x]+=1
-    print('meanings',before,'->',tot,'| leads that lean on what is before',st[0],'a sentence of its own',st[1],'the word itself',st[2])
+    print('meanings',before,'->',tot,'| leads that lean on what is before',st[0],'a sentence of its own',st[1],'the word itself',st[2],'|',late,'entries that no step had read','|',left,'sentences of later books that say the same in other words, left to their entries')
     def recs(o,big):
         for r in sorted(o):
             v=o[r]

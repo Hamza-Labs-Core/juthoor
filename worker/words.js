@@ -4,7 +4,7 @@
 export const RIGHT = 1, SPOKEN = 2, NAME = 3, LOOSE = 4, SLIP = 5, SAID = 6, DOUBT = 7;      // from LOOSE on: seen, but a much commoner word is one slip away. SAID: only a spoken list writes it so (مريظ). DOUBT: a list or the lexicon has it, and it is still likelier a slip
 const MARKS = /[\u0610-\u061a\u064b-\u065f\u0670\u06d6-\u06ed\u0640]/g;
 export const bare = s => s.normalize('NFC').replace(MARKS, '').replace(/ٱ/g, 'ا').replace(/ی/g, 'ي').replace(/ک/g, 'ك');
-import { AB, RUNS } from './letters.js';
+import { AB, RUNS } from './letters.js'; import { slip } from '../page/lib/slips.js';
 let A = 0, F = 0;                              // the two parts of the last hash: where to look, and what to find there
 export function hash(w) { let a = 0x811c9dc5, b = 0x9e3779b9; for (let i = 0; i < w.length; i++) { const c = w.charCodeAt(i); a = Math.imul(a ^ c, 0x01000193); b = Math.imul(b ^ c, 0x85ebca6b); b ^= b >>> 13; } a ^= a >>> 15; a = Math.imul(a, 0x2c1b3c6d); a ^= a >>> 12; b = Math.imul(b ^ a, 0xc2b2ae35); b ^= b >>> 16; A = a >>> 0; F = (b >>> 8) || 1; }
 export const parts = w => { hash(w); return [A, F]; };
@@ -94,7 +94,7 @@ export class Words {
   }
   // right, or not and why: 'mistake' only with a real sign of one, else 'not known'. near: may it look for the nearest words? (the slow part)
   check(w, near = true) {
-    if (FIXED[w]) return { answer: 'mistake', nearest: [FIXED[w]] };
+    const usual = slip(w); if (usual) return { answer: 'mistake', nearest: [usual] };
     const k = this.kind(w), cut = /ائ$/.test(w);          // علمائ is only right with an ending after it (علمائهم), so it is never a word alone, and never offered
     if (k && k < LOOSE && !cut) return k === SPOKEN ? this.formal(w) : RIGHT_ANSWER;
     const marked = cut || k === LOOSE || k >= SAID; if (!marked && this.joined(w)) return RIGHT_ANSWER;
@@ -106,5 +106,3 @@ export class Words {
 }
 const SAID_AS = { د: 'ذ', ت: 'ث', ط: 'ث', ز: 'ذظ', ض: 'ظ', ظ: 'ض', ي: 'ئ', ا: 'أ', و: 'ؤ', ى: 'ي' };
 const RIGHT_ANSWER = { answer: 'right' }, SPOKEN_ANSWER = { answer: 'right', spoken: true };
-// spellings that are always a slip
-const FIXED = { "شئ":"شيء", "شيئ":"شيء", "هاذا":"هذا", "هاذه":"هذه", "هازا":"هذا", "هادا":"هذا", "ذالك":"ذلك", "زلك":"ذلك", "كذالك":"كذلك", "لاكن":"لكن", "لاكنه":"لكنه", "لاكنها":"لكنها", "ولاكن":"ولكن", "هاؤلاء":"هؤلاء", "هؤلائ":"هؤلاء", "اللذي":"الذي", "الاذي":"الذي", "اللتي":"التي", "الذيين":"الذين", "إلاه":"إله", "الرحمان":"الرحمن", "إنشاء الله":"إن شاء الله", "انشالله":"إن شاء الله", "إنشالله":"إن شاء الله", "انشاءالله":"إن شاء الله", "مسؤل":"مسؤول", "رؤف":"رؤوف", "أيظا":"أيضا", "أيظاً":"أيضاً", "ايظا":"أيضا", "ضهر":"ظهر", "نضر":"نظر" };

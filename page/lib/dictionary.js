@@ -25,7 +25,7 @@ export const known = async w => { await ready(); return M.known(w); }, analyze =
 export const first = async w => { await ready(); return opens(M, R, w, get); };
 // what a word that was touched in a text opens: the word itself, without the letters that are joined to it
 export const itself = async w => { try { await ready(); return await touched(M, R, w, get); } catch { return { q: w, at: 0 }; } };
-export const ready = () => full ??= Promise.all([get('data/s/roots.txt'), get('data/root_fixes.json'), get('data/s/old.json').catch(() => ({}))]).then(([t, fx, was]) => { R = new Map(); R.old = was.old || {}; R.names = new Set(was.names); order = []; t.split('\n').forEach((l, n) => l.split(' ').forEach(k => { R.set(k, [k, n]); order.push(k); })); M = new Morph(n => get('data/morph/' + n), R, fx.fix); return M.init(); }).catch(e => { full = null; throw e; });
+export const ready = () => full ??= Promise.all([get('data/s/roots.txt'), get('data/root_fixes.json'), get('data/s/old.json')]).then(([t, fx, was]) => { R = new Map(); R.old = was.old || {}; R.names = new Set(was.names); order = []; t.split('\n').forEach((l, n) => l.split(' ').forEach(k => { R.set(k, [k, n]); order.push(k); })); M = new Morph(n => get('data/morph/' + n), R, fx.fix); return M.init(); }).catch(e => { full = null; throw e; });
 const WEAK = 'ويء', SEAT = 'اوىيءئؤأإآ';
 // Which letters of the word are the root's own. Letters are given with their marks: [{t, r: 0..3 or -1, part: pre|stem|suf}]
 export function lettersOf(a) {
@@ -41,14 +41,14 @@ export function lettersOf(a) {
   return out;
 }
 // A word that only the books have gives way to one that is said the same: it would stand on the tree twice and open the same page.
-// A verb and a noun that are said the same are two words, غَدَقَ and الغَدَق, and each opens its own page: when four books or more have the one that the analysis lacks, or more books than have the other
-const many = b => { let n = 0; for (; b; b &= b - 1) n++; return n; }, side = w => (w.kind === 'v' ? 'v' : 'n');
+// A verb and a noun that are said the same are two words, غَدَقَ and الغَدَق, and each opens its own page. Whether the books have both is settled once, by how they print them (build/word_roots.py, signs), and none is left out here
+const side = w => (w.kind === 'v' ? 'v' : 'n');
 const once = l => {
   const known = w => w.en || w.form || w.common, seen = new Map(); for (const w of l) if (known(w)) { const s = sounds(w.word); (seen.get(s) || seen.set(s, []).get(s)).push(w); }
-  const out = l.filter(w => { if (known(w)) return true; const s = sounds(w.word), had = seen.get(s) || seen.set(s, []).get(s), n = many(w.books); if (had.some(o => side(o) === side(w)) || (had.length && n < 4 && n <= Math.max(...had.map(o => many(o.books))))) return false; had.push(w); return true; });
+  const out = l.filter(w => { if (known(w)) return true; const s = sounds(w.word), had = seen.get(s) || seen.set(s, []).get(s); if (had.some(o => side(o) === side(w))) return false; had.push(w); return true; });
   for (const w of out) if (!w.nth && MARK.test(w.word) && seen.get(sounds(w.word))?.some(o => side(o) !== side(w))) w.nth = TWIN[side(w)]; return out;
 };
-const words = l => once(l.map(([word, kind, form, en, common, sure = 0, books = 0, note = '', nth = 0]) => ({ word, kind, form, en, common, sure, books, note: note || '', nth })));      // sure 3: a book explains it; books: a bit for each of them; note: pl, place, person;
+export const words = l => once(l.map(([word, kind, form, en, common, sure = 0, books = 0, note = '', nth = 0]) => ({ word, kind, form, en, common, sure, books, note: note || '', nth })));      // sure 3: a book explains it; books: a bit for each of them; note: pl, place, person;
 // A word the list does not know but the books have: the root of the article it stands in, the books that have it, and its marks as a book prints them
 const flatten = s => bare(s).replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي');
 async function attested(w) {

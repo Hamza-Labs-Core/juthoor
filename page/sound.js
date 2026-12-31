@@ -4,8 +4,10 @@
 const C = { ء: 'ʔ', أ: 'ʔ', إ: 'ʔ', ؤ: 'ʔ', ئ: 'ʔ', ب: 'b', ت: 't', ث: 'θ', ج: 'dʒ', ح: 'ħ', خ: 'x', د: 'd', ذ: 'ð', ر: 'r', ز: 'z', س: 's', ش: 'ʃ', ص: 'sˤ', ض: 'dˤ', ط: 'tˤ', ظ: 'ðˤ', ع: 'ʕ', غ: 'ɣ', ف: 'f', ق: 'q', ك: 'k', ل: 'l', م: 'm', ن: 'n', ه: 'h', و: 'w', ي: 'j', ة: 't', پ: 'p', چ: 'tʃ', ڤ: 'v', گ: 'ɡ', ڨ: 'ɡ', ژ: 'ʒ' };
 const V = { '\u064e': 'a', '\u064f': 'u', '\u0650': 'i' }, T = { '\u064b': 'a', '\u064c': 'u', '\u064d': 'i' }, LONG = { a: 'aː', u: 'uː', i: 'iː' };
 const SUN = new Set([...'تثدذرزسشصضطظلن']), MARK = /[\u064b-\u0652\u0670]/;
-// words whose long a is not written
-const HIDDEN = [[/^([وفبك]?)هذ/, '$1هَاذ'], [/^([وفبك]?)ه(?=ؤلاء)/, '$1هَا'], [/^([وفبك]?)ذلك/, '$1ذَالِك'], [/^([وف]?)لكن/, '$1لَاكِن'], [/^([وف]?)أولئك/, '$1أُلَائِك'], [/^([وف]?)(ال)?إله/, '$1$2إِلَاه'], [/الرحمن/, 'الرَّحْمَان'], [/^داود$/, 'دَاوُود'], [/^طه$/, 'طَاهَا'], [/^يس$/, 'يَاسِين']];
+// Small words and names whose long a is said and not written. Each is a whole word, with what can be joined to it, and the last letter that is matched is the one the a comes after: هَذَا, ذَلِكَ, لَكِن. A word that only begins like one of them is left alone (هَذَّبَ, لُكْنَة, إِلْهَام), and so is one whose own harakat say otherwise
+const JOIN = '[وف]?[بكل]?', AFTER = '(?:ي|ه|ها|هم|هن|هما|ك|كم|كن|كما|نا|ني)?';
+const HIDDEN = [`^${JOIN}(?:أي)?ه(?=(?:ذ[اهي]|ذان|ذين|ذاك|ؤلاء|كذا|هنا|هناك|أنتم|أنذا|أنا)$)`, `^${JOIN}ذ(?=لك(?:م|ما|ن)?$)`, `^[وف]?ل(?=كن(?:ما|${AFTER.slice(3)}$)`, `^${JOIN}أول(?=ئك(?:م)?$)`, `^${JOIN}(?:ال)?إل(?=ه(?:ي|ا|ة|ية|يات|ان|ين|${AFTER.slice(3)}$)`, `^${JOIN}(?:ال)?رحم(?=ن$)`].map(r => RegExp(r));
+const NAMES = { داود: 'دَاوُود', طه: 'طَاهَا', يس: 'يَاسِين' };
 const strip = s => s.replace(/[\u064b-\u0652\u0670\u0640]/g, '');
 export const VOWEL = p => 'aeiouəɪʊæɛɔ'.includes(p[0]), isLong = p => p.endsWith('ː');
 
@@ -15,7 +17,8 @@ export function say(word, { full = false } = {}) {
   let w = word.normalize('NFC').replace(/[^\u0621-\u0652\u0670\u0671\u067e\u0686\u0698\u06a4\u06a8\u06af]/g, '').replace(/\u0640/g, '').replace(/ٱ/g, 'ا');
   const bare = strip(w);
   if (/^([وفبتلك]?)(ا?لله)([هم]*)$/.test(bare)) { const pre = bare.match(/^([وفبتلك]?)/)[1]; const a = { و: ['w', 'a'], ف: ['f', 'a'], ت: ['t', 'a'], ب: ['b', 'i'], ل: ['l', 'i'], ك: ['k', 'a'] }[bare.startsWith('لله') ? 'ل' : pre]; return { p: [...(a || ['ʔ', 'a']), 'l', 'l', 'aː', 'h', ...(bare.endsWith('م') ? ['u', 'm', 'm', 'a'] : [])], sure: true }; }
-  for (const [r, to] of HIDDEN) { const m = bare.match(r); if (m && !/\u0670/.test(w)) { const n = strip(to).length; w = splice(w, bare, r, to); break; } }
+  if (w === bare) w = w.replace(/^([وف]?)لكن(?=ما$|ه?ا?م?$)/, '$1لَ\u0670كِن').replace(/^الرحمن$/, 'الرَّحْمَ\u0670ن');
+  if (!/\u0670/.test(w)) { if (NAMES[bare]) w = NAMES[bare]; else for (const r of HIDDEN) { const m = bare.match(r); if (!m) continue; let n = m[0].length, i = 0; for (; i < w.length && n; i++) if (!MARK.test(w[i])) n--; const [own] = w.slice(i).match(/^[\u064b-\u0652]*/), next = w.slice(i + own.length).match(/^.([\u064b-\u0652]*)/)?.[1] || ''; if (!/^\u064e?$/.test(own) || /[\u0651\u0652]/.test(next) || /[\u064e\u064f]/.test(next) && /ل$/.test(m[0]) && /^كن/.test(bare.slice(m[0].length))) continue; w = w.slice(0, i) + '\u0670' + w.slice(i + own.length); break; } }
   const L = []; for (const ch of w) { if (MARK.test(ch)) { if (L.length) L.at(-1).m += ch; } else L.push({ c: ch, m: '' }); }
   const out = []; let sure = true, i = 0;
   if (/^هُ?وَ?$/.test(w)) return { p: ['h', 'u', 'w', 'a'], sure: true };
@@ -62,13 +65,6 @@ export function say(word, { full = false } = {}) {
 const pv0 = o => o.at(-1);
 const nextLong = (L, i) => { const n = L[i + 1]; return n && ('اىة'.includes(n.c) || ('وي'.includes(n.c) && !/[\u064e\u064f\u0650\u0651]/.test(n.m) && !L[i + 2]?.c.match(/[اة]/))); };
 const needs = (L, i) => !(L[i].c === 'ل' && i <= 2) && !/[\u064e-\u0652]/.test(L[i].m);
-function splice(w, bare, r, to) {   // put the hidden long vowel into a vowelled spelling without losing its marks
-  const m = bare.match(r), from = m.index, n = m[0].length; let k = 0, a = 0, b = w.length;
-  for (let j = 0; j < w.length; j++) { if (MARK.test(w[j])) continue; if (k === from) a = j; if (k === from + n) { b = j; break; } k++; }
-  const lastMarks = w.slice(a, b).match(/[\u064b-\u0652]*$/)[0];
-  return w.slice(0, a) + m[0].replace(r, to) + lastMarks + w.slice(b);
-}
-
 // ---- for people
 const READ = { ʔ: 'ʾ', θ: 'th', dʒ: 'j', ħ: 'ḥ', x: 'kh', ð: 'dh', ʃ: 'sh', 'sˤ': 'ṣ', 'dˤ': 'ḍ', 'tˤ': 'ṭ', 'ðˤ': 'ẓ', 'zˤ': 'ẓ', ʕ: 'ʿ', ɣ: 'gh', j: 'y', ɡ: 'g', tʃ: 'ch', ʒ: 'zh', aː: 'ā', iː: 'ī', uː: 'ū', eː: 'ē', oː: 'ō', ə: 'e' };
 export function syllables(p) {                     // every syllable starts with one consonant

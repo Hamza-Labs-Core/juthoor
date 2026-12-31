@@ -3,6 +3,7 @@
 // Runs in the page, in the Worker and in Node. It uses the site's own morph.js and a few small files it is given a way to load.
 import { dediac } from './morph.js';
 import { say, show } from './sound.js';
+import { slip } from './lib/slips.js';
 
 const MARKS = /[\u064b-\u0650\u0652]/, clean = w => w.normalize('NFC').replace(/[^\u0621-\u0652\u0670\u0671\u067e\u0686\u0698\u06a4\u06a8\u06af]/g, '').replace(/\u0640/g, '');
 export const loose = s => dediac(s).replace(/[إأآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي');
@@ -27,8 +28,7 @@ export class Checker {
   constructor(morph, text) { this.m = morph; this.text = text; this.f = new Map(); this.memo = new Map(); }
   async init() {
     if (this.ix) return;
-    const [ix, sp, cm, qu] = await Promise.all([this.text('w/index.json'), this.text('p/index.json'), this.text('common.txt'), this.text('quran.txt')]);
-    this.common = new Map(cm.trim().split('\n').map(l => l.split('\t')));
+    const [ix, sp, qu] = await Promise.all([this.text('w/index.json'), this.text('p/index.json'), this.text('quran.txt')]);
     this.px = JSON.parse(sp);
     this.quran = new Set(qu.trim().split('\n')); this.ix = JSON.parse(ix);
   }
@@ -120,7 +120,7 @@ export class Checker {
   // judge(word) -> { answer, nearest }. It is one large file, so the page asks the Worker. When it can't be asked, nothing is called a mistake
   async check(input, o) {
     const out = await this.lists(input, o), said = out.grade === 'spoken', { made, seen, heads } = out; delete out.made; delete out.seen; delete out.heads; const word = !said && !made && out.verdict === 'word' && out.grade !== 'letter' && !out.quran, known = heads > 4 && !CUT.test(out.word); if (!this.judge || !(said || made || word || /^(mistake|unknown)$/.test(out.verdict))) return out; const j = await this.judge(out.word).catch(() => null);
-    if (word && known) { if (j?.nearest?.[0] && (j.answer === 'mistake' || j.doubt)) out.likelier = j.nearest[0]; return out; }      // كزب is a word of five dictionaries, and yet far likelier كذب misspelled: both are said
+    if (word && known) { if (j?.nearest?.[0] && (j.answer === 'mistake' || j.doubt)) out.likelier ||= j.nearest[0]; return out; }      // كزب is a word of five dictionaries, and yet far likelier كذب misspelled: both are said
     if (word && heads && j?.doubt && j.nearest[0]) { out.likelier = j.nearest[0]; return out; }
     if ((word || made) && j?.doubt && j.nearest[0]) { out.verdict = out.grade = 'unknown'; out.near = j.nearest.map(w => ({ word: w, likely: 0.5 })); delete out.readings; delete out.root; return out; }      // المبي
     if (said || word) { if (j?.answer === 'mistake' && j.nearest[0]) { out.verdict = out.grade = 'spelling'; out.write = j.nearest.slice(0, 1); delete out.readings; delete out.root; } else if (said && j?.nearest?.[0] && j.answer === 'right') out.formal = j.nearest[0]; return out; }      // a list of spoken words has مريظ too: the table knows that it is مريض misspelled. out.spoken still names the places, and out.formal the formal spelling of a word such as كداب
@@ -142,11 +142,12 @@ export class Checker {
     const best = exact[0], common = exact.filter(a => a.pos !== 'noun_prop');
     // the readings in the order of the page, so that أنت is "you" here too; what only the word analysis has comes after them
     const inOrder = l => { const at = new Map(); (its_ || []).forEach((a, i) => { if (a.diac && !a.asRoot && a.x !== 'guess' && a.x !== 'near' && dediac(a.diac).replace(/ٱ/g, 'ا') === w && !at.has(a.diac)) at.set(a.diac, i); }); const mine = [...at].map(([, i]) => its_[i]).filter(a => a.gloss || a === its || a.listed); return mine.length ? [...mine, ...l.filter(a => !at.has(a.diac))] : l; };
-    const readingsOf = l => { const seen = new Set(), o = []; for (const a of l) { const d = a.diac, u = sound(d); if (!seen.has(d) && (a.gloss || !o.some(x => x.latin === u.latin))) { seen.add(d); o.push({ word: d, root: a.root || null, type: a.pos, english: a.gloss?.split(';')[0] || '', ...u }); } } return o.slice(0, 4); };
+    const readingsOf = l => { const seen = new Set(), o = []; for (const a of l) { const d = a.diac, u = sound(d); if (!seen.has(d) && (a.gloss || !o.some(x => x.latin === u.latin))) { seen.add(d); o.push({ word: d, root: a.root || null, type: a.pos, english: a.gloss?.split(';')[0] || '', ...u }); } } const few = o.slice(0, 4); if (o.length > 4) few.more = o.length - 4; return few; };      // more: how many readings are left out, for an answer that has to be short
     const alt = async () => { const o = new Map(); for (const a of real) if (!a.exact) { const x = dediac(a.diac); if (x !== w && !o.has(x)) o.set(x, a); } const l = []; for (const [x, a] of o) l.push({ word: x, k: await this.weight(x), diac: a.diac }); return l.sort((p, q) => q.k - p.k || (p.word < q.word ? -1 : 1)); };
 
-    const usual = this.common.get(w);               // the few everyday words people keep writing the same wrong way
-    if (usual) { out.verdict = 'spelling'; out.grade = 'spelling'; out.write = [usual]; out.readings = readingsOf((await this.m.analyze(usual)).list.filter(a => a.exact)); out.root = out.readings[0]?.root ?? null; return out; }
+    const usual = slip(w), known = out.heads > 4;   // the few everyday words people keep writing the same wrong way. One that the books explain, as نضر, is a word all the same, and the likelier one is named beside it
+    if (usual && known) out.likelier = usual;
+    else if (usual) { out.verdict = 'spelling'; out.grade = 'spelling'; out.write = [usual]; out.readings = readingsOf((await this.m.analyze(usual)).list.filter(a => a.exact)); out.root = out.readings[0]?.root ?? null; return out; }
 
     if (its?.slip) { out.verdict = out.grade = 'spelling'; out.slip = true; out.write = [its.full]; out.readings = readingsOf([its]); out.root = its.root || null; return out; }       // another word can be written so, but hardly ever is
 
