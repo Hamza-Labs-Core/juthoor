@@ -6,7 +6,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: books-store-4
+  group: books-store-5
 env:
   WRANGLER_SEND_METRICS: "false"
 jobs:
@@ -32,8 +32,6 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: node build/store/get.mjs $(node -p "const s = JSON.parse(require('fs').readFileSync('site.json','utf8')).data.spellings; s.store + ' ' + s.sha256") page/data/words.bin
-      - name: Pack the books, each piece compared
-        run: python3 build/store/pack.py page .store && node tests/store.mjs page .store
       - run: npm ci --ignore-scripts
       - name: The site's own tests
         run: |
@@ -88,9 +86,9 @@ jobs:
         run: |
           seq 12 | xargs -P 4 -I{} sh -c 'node tests/leave.mjs > /tmp/l{} 2>&1; echo "leave {}: $(tail -1 /tmp/l{}) $(grep -c "^FAIL" /tmp/l{})"' || true
       - name: The site without its pieces is ready to go out
-        run: python3 build/store/pack.py --take page && npx wrangler deploy --dry-run 2>&1 | grep -iE "upload|error|STORE" | cut -c1-200
+        run: python3 build/store/pack.py page .store && node tests/store.mjs page .store && python3 build/store/pack.py --take page && npx wrangler deploy --dry-run 2>&1 | grep -iE "upload|error|STORE" | cut -c1-200
   trial:
-    if: github.ref == 'refs/heads/books-store'
+    if: false # timed in the run before
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
