@@ -49,6 +49,7 @@ def seems(r, w, p, before, after):               # a print that ends as a noun d
     return False
 def signs(src, r, w, k, least=3):                 # the books that print it; those that print it as only a noun can be; and those of them that leave no doubt: with ال or tanwin
     all_, sure, plain = set(), set(), set()
+    if k == 'n' and re.fullmatch(f'ت\u064e{H_}\u064e(?:{H_}(?:\u0651\u064e|\u064e\u0651)|ا{H_}\u064e){H_}', w): return 1, 0, 0          # no noun is built so: والتأَرَّضُ is a slip of the print for التَّأَرُّضُ
     for b, p, t in src.execute('select p.book,p.printed,p.passage from words w join places p on p.word=w.id where w.root=? and w.word=? and w.kind=? and w.sure>=?', (r, w, k, least)):
         at = t.find(p); all_.add(b); al = bool(re.match('[وفبك]?[\u064b-\u0650]?(?:ا[\u064b-\u0652]?ل|ل\u0650?ل)', p) and not re.match('ا?ل', w)) or at > 0 and bool(AL.search(t[max(0, at - 8):at]))
         if not al and p and seems(r, w, p, t[:max(at, 0)], t[at + len(p):] if at >= 0 else ''): continue
