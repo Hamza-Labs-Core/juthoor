@@ -77,7 +77,8 @@ jobs:
         if: steps.data.outputs.here == 'yes'
         run: |
           # Each stands on its own, so four run at a time. A test prints when it is through, and one that fails fails the step
-          mkdir -p /tmp/tests; xargs -P 4 -d '\n' -I{} bash -c 'o=/tmp/tests/$(echo "$1" | tr -c "a-zA-Z0-9\n" _); if timeout 400 $1 > "$o" 2>&1; then r=0; else r=1; fi; echo "== $1"; cat "$o"; exit $r' _ {} <<'TESTS'
+          mkdir -p /tmp/tests; all() { xargs -P "$1" -d '\n' -I{} bash -c 'o=/tmp/tests/$(echo "$1" | tr -c "a-zA-Z0-9\n" _); if timeout 400 $1 > "$o" 2>&1; then r=0; else r=1; fi; echo "== $1"; cat "$o"; exit $r' _ {}; }
+          all 4 <<'TESTS'
           node tests/page_dom.mjs
           node tests/page_dom.mjs 390
           node tests/address.mjs
@@ -88,8 +89,6 @@ jobs:
           node tests/tap.mjs 40
           node tests/source.mjs
           node tests/standing.mjs
-          node tests/leave.mjs
-          node tests/leave.mjs 390
           node tests/rule.mjs
           node tests/wide.mjs
           node tests/loud.mjs
@@ -115,15 +114,20 @@ jobs:
           node tests/data.mjs
           python3 tests/mended.py page/data
           python3 tests/delta.py
-          node tests/live.mjs
           node tests/reports.mjs
-          node tests/voice.mjs
-          node tests/voice_silma.mjs
           node tests/voice_page.mjs
           node tests/lands_page.mjs
           node tests/recite.mjs
           node tests/policy.mjs
           TESTS
+          # These measure how long something takes, so they do not share the machine with the rest
+          all 2 <<'TIMED'
+          node tests/leave.mjs
+          node tests/leave.mjs 390
+          node tests/live.mjs
+          node tests/voice.mjs
+          node tests/voice_silma.mjs
+          TIMED
 
       # Nothing goes public until "open" in site.json is true and every piece is there. Until then main stays green and says what is missing.
       - name: Check that the site is ready to publish
