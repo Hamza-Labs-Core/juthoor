@@ -30,7 +30,7 @@ const width = (font, t) => { C ??= pen(document.createElement('canvas')); C.font
 let tips = { up: .8, down: .4 };
 function sit(size) { const { wide, small } = sized(), h = $('word'), r = seat(size, tips, wide ? 'wide' : small ? 'narrow' : 'middle'); h.style.fontSize = size.toFixed(1) + 'px'; h.style.lineHeight = r.line + 'px'; h.style.height = r.height + 'px'; return r.height; }
 function spell(small, W, most) {
-  const h = $('word'), L = parts.letters; h.replaceChildren(); if (model.a?.asRoot) { h.classList.add('open'); } else h.classList.remove('open');
+  const h = $('word'), L = parts.letters; h.replaceChildren(); h.classList.remove('inked'); h.classList.toggle('open', !!model.a?.asRoot);
   const bits = parts.map(p => { if (model.a?.asRoot) return p.t; let t = ''; for (let k = p.from; k < p.from + p.n; k++) { const l = L[k], a = L[k - 1], n = L[k + 1]; t += (a && !lone(a.t[0]) && l.t[0] !== 'ء' && k === p.from ? ZWJ : '') + l.t + (n && !lone(l.t[0]) && n.t[0] !== 'ء' && k === p.from + p.n - 1 ? ZWJ : ''); } return t; }), sum = bits.reduce((s, t) => s + width('100px Rakkas', t), 0) + (model.a?.asRoot ? 50 * (bits.length - 1) : 0), size = Math.min(W * (small ? .88 : .9) / sum * 100, most || (small ? 108 : 184)); tips = reach(model.a?.asRoot ? bits : [bits.join('')]); sit(size); wordW = sum * size / 100;
   parts.forEach((p, i) => { const s = el('span', p.kind, bits[i] + (model.a?.asRoot && i + 1 < parts.length ? '\u200c' : '')); s.dataset.p = p.lead ?? p.id; if (p.say && (p.lead ?? p.id) === p.id) { s.tabIndex = 0; s.setAttribute('role', 'button'); s.ariaLabel = p.whole ? `الجذر ${p.whole}` : `${p.t}، ${p.title}`; } h.append(s); });
   // Some browsers set each part alone and lose the closeness of neighbouring letters: bring the parts back to where the whole word has them
@@ -39,7 +39,7 @@ function spell(small, W, most) {
 }
 // The letters keep their joins only when the word is written as one, so it is drawn whole over its parts (ink.js). The parts stay under it, unseen, to be touched and read aloud
 function asOne(h, L, size) {
-  h.classList.remove('inked'); let to = 0; const ends = parts.map(p => { for (let k = p.from; k < p.from + p.n; k++) to += L[k].t.length; const k = p.from + p.n - 1, n = L[k + 1]; return { to, joined: !!n && !lone(L[k].t[0]) && n.t[0] !== 'ء' }; }), spans = [...h.children]; if (!spans.length || parts.some((p, i) => p.from !== (i ? parts[i - 1].from + parts[i - 1].n : 0))) return;
+  let to = 0; const ends = parts.map(p => { for (let k = p.from; k < p.from + p.n; k++) to += L[k].t.length; const k = p.from + p.n - 1, n = L[k + 1]; return { to, joined: !!n && !lone(L[k].t[0]) && n.t[0] !== 'ء' }; }), spans = [...h.children]; if (!spans.length || parts.some((p, i) => p.from !== (i ? parts[i - 1].from + parts[i - 1].n : 0))) return;
   let r = null; try { r = ink(L.map(l => l.t).join(''), ends.map((e, i) => ({ ...e, color: getComputedStyle(spans[i]).color })), size, Math.min(devicePixelRatio || 1, 3)); } catch (e) { console.warn('ink', e); } if (!r) return;
   const box = el('span', 'inkbox'), foot = el('i'); box.append(foot, ...spans); h.append(box); const em = v => (v / size).toFixed(4) + 'em'; r.canvas.style.cssText = `width:${em(r.w)};height:${em(r.h)};margin-left:${em(-r.w / 2)};top:calc(50% + ${em(foot.offsetTop + foot.offsetHeight - box.offsetHeight / 2 - r.up)})`; r.canvas.ariaHidden = 'true'; box.append(r.canvas); h.classList.add('inked');
 }
