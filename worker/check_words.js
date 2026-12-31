@@ -1,6 +1,7 @@
 // The MCP tool check_words: words in; for each one right or not, and the nearest right words. Nothing else: no meanings, no text of the books, no roots.
 import { Words, bare } from './words.js';
 import { BadRequest } from './refuse.js';
+import { whole } from './store.js'; import site from '../site.json' with { type: 'json' };
 export const MAX = 2000, LOOK = 12;            // words in one call; how many words that are not right get their nearest words in one call (the slow part, kept inside 10 ms)
 const WORD = /[\u0621-\u064a\u0671\u067e\u0686\u0698\u06a4\u06a8\u06af]+/g;
 export const TOOL = { name: 'check_words', title: 'Check the spelling of Arabic words', annotations: { readOnlyHint: true, openWorldHint: false },
@@ -8,7 +9,8 @@ export const TOOL = { name: 'check_words', title: 'Check the spelling of Arabic 
   inputSchema: { type: 'object', required: ['words'], additionalProperties: false, properties: { words: { type: 'array', items: { type: 'string' }, minItems: 1, maxItems: MAX, description: 'The words. Each one once is enough.' } } } };
 
 let table = null;                              // read once, then kept for as long as the Worker lives
-export const open = env => table ||= env.ASSETS.fetch('https://assets.local/data/words.bin').then(async r => { if (!r.ok) throw new Error('words.bin ' + r.status); return new Words(await r.arrayBuffer()); }).catch(e => { table = null; throw e; });
+const read = async env => { if (env.STORE) return whole(env, site.data.spellings.store); const r = await env.ASSETS.fetch('https://assets.local/data/words.bin'); if (!r.ok) throw new Error('words.bin ' + r.status); return r.arrayBuffer(); };      // from the site's store. The tests in Node read it as a file
+export const open = env => table ||= read(env).then(b => new Words(b)).catch(e => { table = null; throw e; });
 
 export async function checkWords(env, words, q) {
   if (words === undefined && typeof q === 'string') words = q.split(/\s+/).filter(Boolean);      // as it was asked before: one string in q. It gets the same answer as a list

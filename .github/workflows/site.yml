@@ -64,6 +64,13 @@ jobs:
       - name: Make the site
         if: steps.data.outputs.here == 'yes'
         run: build/site.sh
+      # The table of the word check lies in the site's private store. The tests need it as a file, and it must be there before the site that asks for it goes out (docs/STORE.md)
+      - name: Get the table of the word check
+        if: steps.data.outputs.here == 'yes'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: node build/store/get.mjs $(node -p "const s = JSON.parse(require('fs').readFileSync('site.json','utf8')).data.spellings; s.store + ' ' + s.sha256") page/data/words.bin
       - run: npm ci --ignore-scripts
       - name: Test the page, the API, the settings and the rate limit
         if: steps.data.outputs.here == 'yes'

@@ -1,0 +1,2 @@
+# The table of the word check: the tests in Node read it here, and the site reads it from its store (docs/STORE.md)
+data/words.bin
