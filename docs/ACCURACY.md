@@ -70,7 +70,7 @@ The word a word comes from is worked out by the plain rules of derivation and sh
 | News, many hamzas missing | 43,651 | 92.4% | 6.8% | 0.6% | 0.1% |
 | News and encyclopedia | 15,587 | 96.3% | 0.2% | 3.1% | 0.4% |
 
-It checks words, not sentences. Foreign names are the main gap: of 1,093, 341 were not found. For misspelled words the right one comes first in 50% (typing slips) to 85% (sound-alike letters) on the page. The API uses a lighter search and does worse.
+It checks words, not sentences. Foreign names are the main gap: of 1,093, 341 were not found. For misspelled words the right one comes first in 50% (typing slips) to 85% (sound-alike letters) on the page. The API uses a lighter search and does worse. These numbers are of the site's own lists. Since then a word that they lack is asked for in the table of printed spellings (docs/DATA.md), so fewer real words are not found. The nearest words are looked for by ear as well: letters that sound alike, a vowel drawn out or lost, and two of these in one word. Of words misheard in lecture captions, kept apart for testing, the right one comes first in 42% and among the three in 67%.
 
 ## Sound
 

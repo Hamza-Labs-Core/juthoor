@@ -1,6 +1,6 @@
 // Runs for /api/* and /mcp (run_worker_first in wrangler.jsonc) and for an address that is not a file, such as /كلمة/كتاب (pages.js). The files never reach this code.
 import { lookup, listBooks, lexicon, BadRequest } from './api.js';
-import { checkWords } from './check.js';
+import { checkWords, spelling } from './check.js';
 import { mcp } from './mcp.js';
 import { page } from './pages.js';
 import { report, sweep } from './reports.js';
@@ -43,7 +43,7 @@ export default {
       else if (request.method !== 'GET' && request.method !== 'HEAD') r = say('method_not_allowed', 'Use GET.', 405, { allow: 'GET' });
       else if (url.pathname === '/api/lookup') { const p = url.searchParams; r = Response.json(await lookup(env, { q: p.get('q'), reading: p.get('reading') ?? undefined, book: p.get('book') ?? undefined, chars: p.get('chars') ?? undefined }), { headers: { 'cache-control': 'public, max-age=86400' } }); }
       else if (url.pathname === '/api/books') r = Response.json(listBooks(), { headers: { 'cache-control': 'public, max-age=86400' } });
-      else if (url.pathname === '/api/check') { lexicon(env); r = Response.json(await checkWords(url.searchParams.get('q')), { headers: { 'cache-control': 'public, max-age=86400' } }); }
+      else if (url.pathname === '/api/check') { const p = url.searchParams; if (!p.has('spelling')) lexicon(env); r = Response.json(p.has('spelling') ? await spelling(env, p.get('spelling')) : await checkWords(env, p.get('q')), { headers: { 'cache-control': 'public, max-age=86400' } }); }
       else r = say('not_found', 'There is /api/lookup, /api/check and /api/books. See /llms.txt.', 404);
     } catch (e) {
       if (e instanceof BadRequest) r = say('bad_request', e.message, 400);

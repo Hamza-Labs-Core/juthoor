@@ -11,5 +11,5 @@
   "visits": true,
   "text": {"about": "texts/shamela.json"},
   "data": {"release": "data-1", "file": "juthoor-data-1.tar.xz", "sha256": "9109a200fb8126aa7d2d8fa7ca8d541dabefeaa7c331057768a24cf6945d7839",
-    "added": {"file": "juthoor-added-1.tar.xz", "sha256": "585b4a0b054020c2b4a696421f8c49f61de5a46096a24c6427b4895060f9223d"}}
+    "added": {"file": "juthoor-added-1.tar.xz", "sha256": "585b4a0b054020c2b4a696421f8c49f61de5a46096a24c6427b4895060f9223d"}, "spellings": {"store": "words/21cb6bfb54217465.bin", "sha256": "21cb6bfb54217465e2e66e6fd6c5db431c183499d28ea303f05b1f82a4badc9c"}}
 }

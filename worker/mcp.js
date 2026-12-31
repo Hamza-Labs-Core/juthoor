@@ -1,7 +1,7 @@
 // A small MCP server over HTTP. It keeps no state, so it needs no sessions, storage or streams.
 // Speaks 2026-07-28 (every request describes itself) and the older versions that open with "initialize".
-import { checkWords, MAX_WORDS } from './check.js';
-import { lookup, listBooks, lexicon, BadRequest, DEFAULT_CHARS, MAX_CHARS } from './api.js';
+import { checkWords, TOOL as CHECK_WORDS } from './check_words.js';
+import { lookup, listBooks, BadRequest, DEFAULT_CHARS, MAX_CHARS } from './api.js';
 
 const NOW = '2026-07-28', OLD = ['2025-11-25', '2025-06-18', '2025-03-26'], P = 'io.modelcontextprotocol/';
 const SERVER = { name: 'juthoor', title: 'Juthoor', version: '1.0.0' };
@@ -15,9 +15,7 @@ const TOOLS = [
       reading: { type: 'integer', minimum: 0, description: 'Which of the readings to open, from 0. Default 0, the most common.' },
       book: { type: 'string', description: 'Only these books: ids from list_books, separated by commas, such as lisan,taj.' },
       chars: { type: 'integer', minimum: 1, maximum: MAX_CHARS, description: `Longest text per entry, in characters. Default ${DEFAULT_CHARS}. Raise it together with book to read one entry in full.` } } } },
-  { name: 'check_words', title: 'Check the spelling of Arabic words', annotations: READ,
-    description: 'Says of each word whether it is found in the dictionaries, the lexicon or the lists of spoken Arabic, gives the full spelling of a loosely spelled word, and the nearest words when it is not found. It checks words, not sentences, and a word that is not found is not proven wrong.',
-    inputSchema: { type: 'object', required: ['q'], additionalProperties: false, properties: { q: { type: 'string', description: `Up to ${MAX_WORDS} Arabic words with spaces between them.` } } } },
+  CHECK_WORDS,
   { name: 'list_books', title: 'List the dictionaries', annotations: READ, description: 'The dictionaries, oldest first, with their ids, authors and editions.', inputSchema: { type: 'object', additionalProperties: false } },
 ];
 const decode = v => { const m = v?.match(/^=\?base64\?(.*)\?=$/); if (!m) return v; try { return new TextDecoder().decode(Uint8Array.from(atob(m[1]), c => c.charCodeAt(0))); } catch { return null; } };
@@ -50,7 +48,7 @@ export async function mcp(request, env) {
       const { name, arguments: args = {} } = m.params ?? {};
       if (!TOOLS.some(t => t.name === name)) return fail(-32602, `Unknown tool: ${name}`, modern ? 400 : 200);
       try {
-        const r = name === 'list_books' ? listBooks() : name === 'check_words' ? (lexicon(env), await checkWords(args?.q)) : await lookup(env, args ?? {});
+        const r = name === 'list_books' ? listBooks() : name === 'check_words' ? await checkWords(env, args?.words, args?.q) : await lookup(env, args ?? {});
         return done({ content: [{ type: 'text', text: JSON.stringify(r) }], structuredContent: r });
       } catch (e) { if (!(e instanceof BadRequest)) throw e; return done({ content: [{ type: 'text', text: e.message }], isError: true }); }
     }

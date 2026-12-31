@@ -1,6 +1,7 @@
 // Starts the site as Cloudflare runs it (wrangler dev) and checks the parts Node alone can't: static files, routing and the real rate limiter.
-import { spawn } from 'node:child_process'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
+import { spawn, execFileSync } from 'node:child_process'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
 const kept = fs.mkdtempSync(path.join(os.tmpdir(), 'juthoor-live-'));   // a fresh count every run
+execFileSync('npx', ['wrangler', 'r2', 'object', 'put', 'juthoor/' + JSON.parse(fs.readFileSync('site.json', 'utf8')).data.spellings.store, '--file', 'page/data/words.bin', '--local', '--persist-to', kept], { env: { ...process.env, WRANGLER_SEND_METRICS: 'false' }, stdio: 'ignore' });      // the store, with the table of the word check in it
 const port = 8791, base = `http://127.0.0.1:${port}`, p = spawn('npx', ['wrangler', 'dev', '--local', '--ip', '127.0.0.1', '--port', port, '--persist-to', kept], { env: { ...process.env, WRANGLER_SEND_METRICS: 'false', WRANGLER_HIDE_BANNER: 'true', NO_PROXY: '127.0.0.1' }, detached: true });
 let log = '', bad = 0; for (const s of [p.stdout, p.stderr]) s.on('data', d => { log += d; });
 const ok = (n, c, x = '') => { if (!c) bad++; console.log(c ? 'ok  ' : 'FAIL', n, x); }, stop = c => { try { process.kill(-p.pid); } catch {} process.exit(c); };
