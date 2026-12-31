@@ -7,6 +7,7 @@ import { spelled, which } from './which.js';
 import { waznOf } from './wazn.js';
 import { dress, HARAKA, modern, same } from './exact.js';
 import { isTool } from './small.js';
+import { slip } from './slips.js';
 export const TWIN = { v: 90, n: 91 };          // in place of the number of a reading: the verb, or the noun, of two that are spelled the same
 export const SHARDS = 256, MARKS = /[\u064b-\u065f\u0670]/g;
 export const letters = w => w.replace(MARKS, '').replace(/[أإآٱ]/g, 'ا').replace(/ى$/, 'ا').replace(/ى/g, 'ي').replace(/^ا[ءئويت]ت(?=..)/, 'ات');
@@ -124,6 +125,8 @@ function sorted(one, list) {
   return list.map(c => [c, v(c), nth(c), c.fit > 1 && nth(c) ? 0 : worth(c)]).sort((a, b) => b[1] - a[1] || b[2] - a[2] || b[3] - a[3] || a[0].i - b[0].i).map(x => x[0]);
 }
 
+// Is the reading a word of the books that is written just so, with nothing joined to it but ال
+const isOwn = (y, one) => !!y.in?.length && !!y.listed && (letters(y.listed) === letters(one) || 'ال' + letters(y.listed) === letters(one)) && !y.segs?.some(s => s.k === 'suf' || (s.k === 'pre' && !/تعريف/.test(s.ar)));
 // What a search means, from the letters to the roots: the one way in for the page, the Worker's pages, the API and the word check. M: the analysis; R: the roots; load: a file by its address; at: 99 and up for a fruit that would open as another word: its number among the words of the list that are spelled so. A smaller one is a place in the answer, and the page takes it from there
 // sure: false where the word came with its harakat and no source here has it so. The readings are then only near ones
 export async function look(M, R, q, load, at = 0, inside = false) {
@@ -146,6 +149,12 @@ export async function look(M, R, q, load, at = 0, inside = false) {
   list = list.map(y => (y.x === 'deriv' && !y.wazn && y.key ? { ...y, wazn: waznOf(y.lex, y.key) } : y));
   // = the same word written shorter (بن is ابن), ~ a slip for a word that is hundreds of times as common (لذيد for لذيذ). That word comes first, and what the letters can also be comes after it
   if (usual && /^[=~]/.test(usual) && !inside) { const y = (await look(M, R, usual.slice(1), load, 0, true)).list[0]; if (y && !none(y) && !y.asRoot) list.unshift({ ...y, full: usual.slice(1), ...(usual[0] === '~' && { slip: 1 }) }); }
+  // A spelling that no source has as a word of its own, and that the letters allow only as a form of another one (هاذا: the plural هاذ with an ending), opens on the word that is meant by it. The others come after it.
+  // By rule: a long a that the usual spelling leaves out, written as it is said (هَاذَا is هَٰذَا, ذالك is ذَٰلِكَ, with what is joined to them; not a name, whose two spellings are both usual); and the everyday slips (lib/slips.js), unless its harakat say otherwise
+  if (!inside && at < 99 && !list[0]?.full && !list.some(y => y.asRoot || isOwn(y, one))) {
+    const b = bare(nfc(one)), long = async () => { for (let i = 1; i < b.length; i++) if (b[i] === 'ا') { const w = b.slice(0, i) + b.slice(i + 1), y = w.length > 2 && (await look(M, R, w, load, 0, true)).list.find(y => /\u0670/.test(y.diac || '') && !none(y) && !y.out && y.pos !== 'noun_prop' && bare(nfc(y.diac).replace(/\u064e?\u0670/, 'ا')) === b && (!marked || close(one, nfc(y.diac).replace(/\u064e?\u0670/, '\u064eا'), true) > 0)); if (y) return { ...y, full: w, long: 1 }; } },
+      said = await long(), to = !said && !marked && slip(b), y = said || (to && !/ /.test(to) && (await look(M, R, to, load, 0, true)).list[0]); if (y && !none(y) && !y.asRoot) list = [said || { ...y, full: to, slip: 1 }, ...list];
+  }
   const sure = !marked || (!!l[0] && l[0].how !== 'root' && l[0].fit > 0), top = list[0], more = at < 99 && (!top || /^(guess|obj2?)$/.test(top.x) || (!sure && !top.asRoot)) ? await byRule(one, load) : [];
   // A written form that the analysis cannot take apart (وكواسجهم), with the word that it is of; two words run together; or a likely slip (texts/all-words/spellings.tsv.xz: data/f/NNN.json)
   if (!more.length && !inside && at < 99 && (!top || /^(guess|obj2?)$/.test(top.x))) { const [kind, ...ws] = (await load(spelledFile(one)).catch(() => ({})))[bare(nfc(one)).replace(/ٱ/g, 'ا')] || [];

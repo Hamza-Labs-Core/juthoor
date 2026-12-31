@@ -151,7 +151,7 @@ export class Checker {
     if (usual && known) out.likelier = usual;
     else if (usual) { out.verdict = 'spelling'; out.grade = 'spelling'; out.write = [usual]; out.readings = readingsOf((await this.m.analyze(usual)).list.filter(a => a.exact)); out.root = out.readings[0]?.root ?? null; return out; }
 
-    if (its?.slip) { out.verdict = out.grade = 'spelling'; out.slip = true; out.write = [its.full]; out.readings = readingsOf([its]); out.root = its.root || null; return out; }       // another word can be written so, but hardly ever is
+    if (its?.slip || its?.long) { out.verdict = out.grade = 'spelling'; out.slip = true; out.write = [its.full]; out.readings = readingsOf([its]); out.root = its.root || null; return out; }       // another word can be written so, but hardly ever is
 
     const odd = /[ةى][\u0621-\u064a]/.test(w) || /^ء/.test(w) || CUT.test(w);   // ة or ى inside a word, a word starting with a bare hamza, or one cut off before its ending
     if (exact.length && !(odd && !(b && b.books > 2))) {

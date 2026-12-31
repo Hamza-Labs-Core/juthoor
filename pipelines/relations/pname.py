@@ -2,7 +2,7 @@ import pickle,re,json
 from collections import Counter,defaultdict
 from poe import nrm
 from lib import DIA
-from multiprocessing import Pool
+from multiprocessing import get_context; Pool=get_context('fork').Pool          # Python 3.14 starts a worker without what this file has read
 R=pickle.load(open('poe.pkl','rb'))
 for r in R: r['js']=None
 R+=pickle.load(open('half.pkl','rb'))
