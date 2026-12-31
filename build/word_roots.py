@@ -36,7 +36,7 @@ def telling(w, r):                               # the books that have this very
 # A noun shows itself in print: ال before it, tanwin, or a damma or a kasra at its end. A word that never does and is spelled like a verb of its root is that verb, met where nothing told it: رَجَّع, أَكْرَب. So is one that has the build of a verb alone: تَرَقْرَق
 NOUN = re.compile(f'[\u064b-\u064d]\u0651?[اى]?$|\u0651?[\u064f\u0650]\u0651?$'); AL = re.compile('(?:^|[^\u0621-\u0652])[وفبك]?[\u064b-\u0650]?(?:ا[\u064b-\u0652]?ل|ل[\u0650]?ل)[\u0651\u0652]?$'); a_ = '\u064e'; H_ = '[\u0621-\u064a]'
 VERB = {'V': f'ت{a_}{H_}{a_}{H_}{a_}\u0651{H_}', 'VI': f'ت{a_}{H_}ا{H_}{a_}{H_}', 'VII': f'ان{H_}{a_}{H_}{a_}{H_}', 'VIII': f'ا{H_}ت{a_}{H_}{a_}{H_}', 'X': f'است{a_}{H_}{H_}{a_}{H_}', '': f'ت{a_}{H_}{a_}{H_}{H_}{a_}{H_}'}
-AR = '[\u0621-\u0652\u0670]+'
+AR = '[\u0621-\u0652\u0670]+'; FIFTH = f'ت\u064e?(?!ا){H_}\u064e?(?!ا){H_}(?:\u0651\u064e|\u064e\u0651|\u0651(?=[ىا]))(?!ة){H_}'      # no noun is built so: والتأَرَّضُ is a slip of the print for التَّأَرُّضُ. (التَّفَاوَتُ is a noun, beside التَّفَاوُت)
 def seems(r, w, p, before, after):               # a print that ends as a noun does, though it is none, or tells nothing
     if re.search('ه[\u064f\u0650]$', p) and not (w[-1] in 'هة' and not re.search('ه\u064eه\u064f$', p)): return True      # وأضْغاهُ, أَخمرُهُ, وأوْجَهَهُ: the vowel is that of a pronoun
     if p[-1] == '\u0650' and after.lstrip()[:1] == 'ا' or w[0] == 'ي' and p[-1] == '\u064f' or w[0] == 'ت' and r[0] != 'ت' and p[-1] in '\u064f\u0650': return True      # رَبَتِ الأرض, يَجُدُ, تَبَعْصَصُ
@@ -47,11 +47,11 @@ def seems(r, w, p, before, after):               # a print that ends as a noun d
         own = lambda y: all(c in y for c in r if not re.match(WEAK, c)); near = re.findall(AR, before)[-3:]; then = re.findall(AR, after)[:1]
         return bool(re.match('ل\u064e?أ', p) or any(re.search('\u0652ت\u064f$', y) and own(y) for y in near) or then and re.search('\u064bا?$|ا\u064b$', then[0]) and own(then[0]) or re.match('[^\u0621-\u0652]*(?:أ\u064e?ي\u0652?|يعني)[ :]+[\u0621-\u0652]+(?:\u0652ت\u064f|ته|ته\u064f)(?![\u0621-\u0652])', after))
     return False
-def signs(src, r, w, k, least=3):                 # the books that print it; those that print it as only a noun can be; and those of them that leave no doubt: with ال or tanwin
+def signs(src, r, w, k, least=3):                 # the books that print it; those that print it as only a noun can be; and those of them that leave no doubt: with ال or tanwin. فالْضَجَعْ is no noun with ال, but فاضطجع as some said it
     all_, sure, plain = set(), set(), set()
-    if k == 'n' and re.fullmatch(f'ت\u064e{H_}\u064e(?:{H_}(?:\u0651\u064e|\u064e\u0651)|ا{H_}\u064e){H_}', w): return 1, 0, 0          # no noun is built so: والتأَرَّضُ is a slip of the print for التَّأَرُّضُ
+    if k == 'n' and re.fullmatch(FIFTH, w): return 1, 0, 0
     for b, p, t in src.execute('select p.book,p.printed,p.passage from words w join places p on p.word=w.id where w.root=? and w.word=? and w.kind=? and w.sure>=?', (r, w, k, least)):
-        at = t.find(p); all_.add(b); al = bool(re.match('[وفبك]?[\u064b-\u0650]?(?:ا[\u064b-\u0652]?ل|ل\u0650?ل)', p) and not re.match('ا?ل', w)) or at > 0 and bool(AL.search(t[max(0, at - 8):at]))
+        at = t.find(p); all_.add(b); al = bool(re.match('[وفبك]?[\u064b-\u0650]?(?:ا[\u064b-\u0652]?ل|ل\u0650?ل)', p) and not re.match('ا?ل', w) and not re.match('[وف]?\u064e?[ا]?ل\u0652[تثدذرزسشصضطظن](?![\u064b-\u0650]?\u0651).*\u0652$', p)) or at > 0 and bool(AL.search(t[max(0, at - 8):at]))
         if not al and p and seems(r, w, p, t[:max(at, 0)], t[at + len(p):] if at >= 0 else ''): continue
         if al or NOUN.search(p) and not (re.fullmatch('[\u0621-\u064a][\u064b-\u0652]?ا[\u0621-\u064a]', w) and re.search('[\u064d\u0650]$', p)):
             sure.add(b); (al or re.search('[\u064b-\u064d]\u0651?[اى]?$', p) or w[0] == 'أ' and p[-1] == '\u064f' and at >= 0 and re.match(' م\u0650?ن\u0652?\u0650? ', t[at + len(p):])) and plain.add(b)      # or أَزْكَنُ مِن إياس
@@ -61,7 +61,7 @@ for r, rows in fam.items():
     verb = {said(w[0]): w for w in rows if w[1] == 'v'}; out_ = []
     for w in rows:
         if w[1] == 'v' or w[3] or w[4] or len(w) < 7 or said(w[0]) in told: out_.append(w); continue
-        v = verb.get(said(w[0])); f = None if v else next((f for f, x in VERB.items() if re.fullmatch(x, said(w[0]))), None)
+        v = verb.get(said(w[0])); f = None if v else 'V' if w[1] == 'n' and re.fullmatch(FIFTH, w[0]) else next((f for f, x in VERB.items() if re.fullmatch(x, said(w[0]))), None)
         if v is None and f is None: out_.append(w); continue
         n, sure, plain = signs(src_, r, w[0], w[1])
         if v is not None and w[0][-1] == 'ى' and not re.search('[\u064b-\u0652]', w[0]): continue      # الغادى is الغادي as some printings write it, and no غَادَى
@@ -163,8 +163,8 @@ heard_ = collections.defaultdict(set)
 for x_ in src_.execute("select distinct root,word,kind from words where kind<>'v'"): heard_[x_[0], said(x_[1])].add((x_[1], x_[2]))
 for r, rows in fam.items():
     verb = {said(w[0]): w for w in rows if w[1] == 'v'}
-    for w in [w for w in rows if w[1] in 'nl' and not w[3] and not w[4] and not any(w[7:]) and said(w[0]) in verb and said(w[0]) not in told]:
-        ks_ = heard_[r, said(w[0])]
+    for w in [w for w in rows if w[1] in 'nl' and not w[3] and not w[4] and said(w[0]) in verb and (re.fullmatch(FIFTH, w[0]) or not any(w[7:]) and said(w[0]) not in told)]:
+        ks_ = set() if re.fullmatch(FIFTH, w[0]) else heard_[r, said(w[0])]
         of_ = [signs(src_, r, x, k, 0) for x, k in ks_]
         if any(k == 'a' for _, k in ks_) or sum(n[1] for n in of_) > 1 or any(n[2] for n in of_): continue
         v = verb[said(w[0])]; v += [0] * (7 - len(v)); v[6] |= w[6] if len(w) > 6 else 0; rows.remove(w); count_['nouns of the lists that are the verb beside them'] += 1
@@ -193,6 +193,11 @@ for r, w, k, b_ in cand_:
     if any(same_.endswith(e) and any(re.fullmatch(re.escape(same_[:-len(e)]) + t, letters(x)) and len(letters(x)) > 2 for x in near_) for e, t in ENDS if e != 'ة' and (e != 'ي' or w[-1] != '\u0651') and (e != 'ت' or k == 'v')): count_['used words that are a form of one that is listed'] += 1; continue
     fam[r].append([w, k, '', '', 0, 3, sum(1 << b for b in b_)]); there_[said(w)].add(r); adopted.add((r, said(w))); extra[said(w)] = {'use': 1}; used_.add((r, w)); count_['words that books use and none explains'] += 1
 if os.environ.get('SHOW_USED'): print('\n'.join(f'{r} {w}' for r, w in sorted(used_)), file=open(os.environ['SHOW_USED'], 'w'))
+for r, rows in fam.items():                       # and what the lists brought in as such a noun is the verb: تعمَّق
+    for w in [w for w in rows if w[1] == 'n' and not w[3] and not w[4] and re.fullmatch(FIFTH, w[0])]:
+        v = next((x for x in rows if x[1] == 'v' and said(x[0]) == said(w[0])), None); count_['nouns with the build of a verb'] += 1
+        if v: v += [0] * (7 - len(v)); v[6] |= w[6] if len(w) > 6 else 0; rows.remove(w)
+        else: w[1], w[2] = 'v', 'V'
 lists = collections.defaultdict(lambda: collections.defaultdict(list))       # word -> root -> its rows
 for r, rows in fam.items():
     for w in rows: lists[said(w[0])][r].append(w)
@@ -205,7 +210,9 @@ for r, rows in fam.items():
     for w in rows:
         k = said(w[0]); to = full.get(letters(w[0]), ())
         if MARKED.search(w[0]) or 'آ' in w[0] or not to or k in to and re.fullmatch('[\u0621-\u064a]ا[\u0621-\u064a]', w[0]) or r not in lists.get(k, {}): continue      # غاب is said as غَاب: it stands in the same list already
-        lists[min(sorted(to), key=lambda t: -max(bits(x[6] if len(x) > 6 else 0) + 20 * (x[4] or 0) for x in lists[t][r]))][r].append(w); lists[k][r] = [x for x in lists[k][r] if x is not w]; count_['joined to the same word with its vowels'] += 1
+        t_ = min(sorted(to), key=lambda t: -max(bits(x[6] if len(x) > 6 else 0) + 20 * (x[4] or 0) for x in lists[t][r]))
+        if w[1] == 'n' and not w[3] and re.fullmatch(FIFTH, t_): w[1], w[2] = 'v', 'V'      # تأنق
+        lists[t_][r].append(w); lists[k][r] = [x for x in lists[k][r] if x is not w]; count_['joined to the same word with its vowels'] += 1
         if not lists[k][r]: del lists[k][r]
         if not lists[k]: del lists[k]
 two = J(TWO)['words']                                                         # what a book says of the root of a word: the quotes for the signs, and أصلها منه. A word that is not there has its trees all the same
