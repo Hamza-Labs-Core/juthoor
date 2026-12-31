@@ -25,7 +25,7 @@ Parameters of /api/lookup:
 - `book`: only these books, by id, separated by commas (`lisan,taj`).
 - `chars`: the longest text per entry, from 1 to 50000. Default 800. An entry that was cut has `truncated` and `full_length`.
 
-In an entry's text, `⟦14:391⟧` means that volume 14, page 391 starts there. `roots` is there when the dictionaries themselves give a word two roots or more: each root, with the books' own words for it. `root_inferred` means that the book does not print the root at that entry.
+In an entry's text, `⟦14:391⟧` means that volume 14, page 391 starts there. `roots` is there when the dictionaries themselves give a word two roots or more: each root, with the `books` that put the word under it, and their own words for it where they say so. `root_inferred` means that the book does not print the root at that entry.
 
 When the site shows the modern editors' notes, an entry that has some carries `editor_notes`: a list of `label` (the number as printed), `at` (its place in the entry's `text`, counted in UTF-16 units from 0) and `text`. Only notes inside the text you got are listed. They are the words of the modern editor of that printed edition, not of the author: never quote them as the dictionary. The entry's own `text` carries no numbers. When the notes are off, the field is absent.
 
@@ -43,4 +43,4 @@ A word that people say today carries `as_a_spoken_word`, whatever its letters ar
 
 ## Quoting
 
-Name the book, volume and page. Every answer carries `credits`; keep them with what you quote. Word splitting and roots come from automatic analysis and can be wrong. The books' own words are quoted as printed.
+Name the book, volume and page. An answer that leaves something out says so: `truncated`, `more_readings`, `more_english`, `not_read` (only the first word of a phrase is read). Every answer carries `credits`; keep them with what you quote. Word splitting and roots come from automatic analysis and can be wrong. The books' own words are quoted as printed.

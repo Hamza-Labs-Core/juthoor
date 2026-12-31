@@ -50,7 +50,7 @@ for r, rows in fam.items():
         if v is None and f is None: out_.append(w); continue
         n, sure = signs(src_, r, w[0], w[1])
         if v is not None and w[0][-1] == 'ى' and not re.search('[\u064b-\u0652]', w[0]): continue      # الغادى is الغادي as some printings write it, and no غَادَى
-        if not n or sure > 1 or sure and (n < 4 or v is None): out_.append(w); continue
+        if sure > 1 or w[1] == 'a' or v is None and (not n or sure): out_.append(w); continue      # two books print it as only a noun can be, or they explain it as an adjective: مَتَه and دَعِك stand beside their verbs. The page keeps every word that it is given (page/lib/dictionary.js, once)
         if v is not None: v += [0] * (7 - len(v)); v[6] |= w[6]; v[5] = max(v[5], w[5]); count_['nouns that are the verb beside them'] += 1
         else: w[1], w[2] = 'v', f; out_.append(w); count_['nouns with the build of a verb'] += 1
     fam[r] = out_

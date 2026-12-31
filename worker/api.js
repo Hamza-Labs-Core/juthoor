@@ -64,8 +64,8 @@ async function fushaOf(a, q, env) {
 
 // The same letters as a word of today's spoken Arabic: what it means there, where it is said, and the lists that say so. Each list has its own licence
 let info; async function spokenOf(q, get) {
-  info ??= await get('data/said/ammiya.json').catch(() => null); if (!info) return null; const l = await cards(info, q, get).catch(() => []); if (!l.length) return null; const s = sense(l, q), by = [...new Set([...s.en.slice(0, 4), ...s.ar.slice(0, 2)].flatMap(x => x.by))]; if (!s.en.length && !s.ar.length) return null;
-  return { ...(s.en.length && { english: s.en.slice(0, 4).map(x => x.t) }), ...(s.ar.length && { arabic: s.ar.slice(0, 2).map(x => x.t) }), said_in: s.at.map(p => info.places[p]?.[1] || p), by: by.map(b => info.sources[b]?.name || b), licences: '/data/said/ammiya-licences.txt' };
+  info ??= await get('data/said/ammiya.json').catch(() => null); if (!info) return null; const l = await cards(info, q, get).catch(() => []); if (!l.length) return null; const s = sense(l, q), by = [...new Set([...s.en.slice(0, 12), ...s.ar.slice(0, 6)].flatMap(x => x.by))]; if (!s.en.length && !s.ar.length) return null;
+  return { ...(s.en.length && { english: s.en.slice(0, 12).map(x => x.t), ...(s.en.length > 12 && { more_english: s.en.length - 12 }) }), ...(s.ar.length && { arabic: s.ar.slice(0, 6).map(x => x.t), ...(s.ar.length > 6 && { more_arabic: s.ar.length - 6 }) }), said_in: s.at.map(p => info.places[p]?.[1] || p), by: by.map(b => info.sources[b]?.name || b), licences: '/data/said/ammiya-licences.txt' };
 }
 
 export async function lookup(env, { q, reading: at = 0, book, chars = DEFAULT_CHARS }) {
@@ -92,7 +92,7 @@ export async function lookup(env, { q, reading: at = 0, book, chars = DEFAULT_CH
     }
   }
   const spoken = a?.asRoot || / /.test(q) ? null : await spokenOf(q, json(env));
-  return { query: q, reading: a ? at : null, ...(list[0]?.slip ? { perhaps_meant: [list[0].full] } : list[0]?.full && { short_for: list[0].full }), ...(hint && (hint.kind === 'two' ? { two_words: hint.words } : { perhaps_meant: hint.words })), ...(!sure && list.length && { exact: false, note: 'No list or analysis here has this word with these vowel marks. The readings are the nearest words.' }), readings: await Promise.all(list.map(async (x, i) => ({ ...reading(x), ...(i === at && !x.asRoot && { ...(x.x !== 'guess' && await stands(x, env)), ...await fushaOf(x, q, env) }) }))), ...(spoken && { as_a_spoken_word: spoken }), entries, credits };
+  return { query: q, ...(/ /.test(q) && a && !a.asRoot && { read: q.split(' ')[0], not_read: q.split(' ').slice(1).join(' ') }), reading: a ? at : null, ...(list[0]?.slip ? { perhaps_meant: [list[0].full] } : list[0]?.full && { short_for: list[0].full }), ...(hint && (hint.kind === 'two' ? { two_words: hint.words } : { perhaps_meant: hint.words })), ...(!sure && list.length && { exact: false, note: 'No list or analysis here has this word with these vowel marks. The readings are the nearest words.' }), readings: await Promise.all(list.map(async (x, i) => ({ ...reading(x), ...(i === at && !x.asRoot && { ...(x.x !== 'guess' && await stands(x, env)), ...await fushaOf(x, q, env) }) }))), ...(spoken && { as_a_spoken_word: spoken }), entries, credits };
 }
 function cut(s, n) {                                // at a space, never between a letter and its vowel mark
   if (s.length <= n) return s; const t = s.slice(0, n), sp = t.lastIndexOf(' ');

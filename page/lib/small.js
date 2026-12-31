@@ -7,7 +7,7 @@ const NAME = { 'conj_sub إذا': 'ظرف للمستقبل فيه معنى ال�
 const DERIVED = /^(عسى|سوى|سيما|عدا|حاشا)$/; export const rootless = a => !a.key && isTool(a.pos) && !DERIVED.test(bare(a.lex)) && !!AT[bare(a.lex)];
 export const isTool = pos => /^(conj|part|prep|pron|interj|verb_pseudo|verb_nom|adv)/.test(pos);
 export const nameOf = a => NAME[`${a.pos} ${bare(a.lex)}${/نّ|ن\u0651/.test(a.lex) && /^[أإ]ن/.test(bare(a.lex)) && bare(a.lex).length === 2 ? 'ّ' : ''}`] || (/^part_interrog/.test(a.pos) ? 'اسم استفهام' : '');
-let named; export async function articleOf(a, get) { const w = bare(a.lex); if (/\u064b/.test(a.lex) && w === 'إذا') return AT['إذًا']; if (isTool(a.pos)) return AT[w] || ''; named ??= get('data/said/plain.json').catch(() => ({})); return (await named)[a.lex.normalize('NFC')] || ''; }
+let named; export async function articleOf(a, get) { const w = bare(a.lex); if (/\u064b/.test(a.lex) && w === 'إذا') return AT['إذًا']; if (isTool(a.pos)) return AT[w] || ''; named ??= get('data/said/plain.json').catch(() => { named = null; return {}; }); return (await named)[a.lex.normalize('NFC')] || ''; }
 // Where a passage says what the word is: "إذا: اسم يدل على زمان مستقبل". The place in the text, or -1
 const SAYS = 'حرف|حرفان|كلمة|كلمتان|ظرف|اسم|اسما|أداة|من حروف|من الحروف|من أدوات|من الأدوات|تكون|يكون|معناه|معناها|بمعنى|تأتي|يأتي|للاستفهام|للنفي|نفي|يعبر|تدل|يدل|استفهام|جواب|كناية|إشارة|يقع إشارة|يستثنى|زجر|بسيطة|بسيط|ضمير|سؤال|المكسورة|المفتوحة|مبني|على وجهين|لغتان|فهي|كأخ';
 const words = s => s.replace(/[\u0621-\u064a]/g, c => c + M);
