@@ -35,12 +35,14 @@ def telling(w, r):                               # the books that have this very
 # A noun shows itself in print: ال before it, tanwin, or a damma or a kasra at its end. A word that never does and is spelled like a verb of its root is that verb, met where nothing told it: رَجَّع, أَكْرَب. So is one that has the build of a verb alone: تَرَقْرَق
 NOUN = re.compile(f'[\u064b-\u064d]\u0651?[اى]?$|\u0651?[\u064f\u0650]\u0651?$'); AL = re.compile('(?:^|[^\u0621-\u0652])[وفبك]?[\u064b-\u0650]?(?:ا[\u064b-\u0652]?ل|ل[\u0650]?ل)[\u0651\u0652]?$'); a_ = '\u064e'; H_ = '[\u0621-\u064a]'
 VERB = {'V': f'ت{a_}{H_}{a_}{H_}{a_}\u0651{H_}', 'VI': f'ت{a_}{H_}ا{H_}{a_}{H_}', 'VII': f'ان{H_}{a_}{H_}{a_}{H_}', 'VIII': f'ا{H_}ت{a_}{H_}{a_}{H_}', 'X': f'است{a_}{H_}{H_}{a_}{H_}', '': f'ت{a_}{H_}{a_}{H_}{H_}{a_}{H_}'}
-def signs(src, r, w, k):                          # the books that print it, and those that print it as only a noun can be
-    all_, sure = set(), set()
-    for b, p, t in src.execute('select p.book,p.printed,p.passage from words w join places p on p.word=w.id where w.root=? and w.word=? and w.kind=? and w.sure=3', (r, w, k)):
-        at = t.find(p); all_.add(b)
-        if NOUN.search(p) and not (re.fullmatch('[\u0621-\u064a][\u064b-\u0652]?ا[\u0621-\u064a]', w) and re.search('[\u064d\u0650]$', p)) or re.match('[وفبك]?[\u064b-\u0650]?(?:ا[\u064b-\u0652]?ل|ل\u0650?ل)', p) or at > 0 and AL.search(t[max(0, at - 8):at]): sure.add(b)
-    return len(all_), len(sure)
+def signs(src, r, w, k, least=3):                 # the books that print it; those that print it as only a noun can be; and those of them that leave no doubt: with ال or tanwin
+    all_, sure, plain = set(), set(), set()
+    for b, p, t in src.execute('select p.book,p.printed,p.passage from words w join places p on p.word=w.id where w.root=? and w.word=? and w.kind=? and w.sure>=?', (r, w, k, least)):
+        at = t.find(p); all_.add(b); al = bool(re.match('[وفبك]?[\u064b-\u0650]?(?:ا[\u064b-\u0652]?ل|ل\u0650?ل)', p) and not re.match('ا?ل', w)) or at > 0 and bool(AL.search(t[max(0, at - 8):at]))
+        if not al and (re.search('\u064e\u0651?ه\u064f$', p) and w[-1] != 'ه' or re.search('\u0650$', p) and at >= 0 and t[at + len(p):].lstrip()[:1] == 'ا' or w[0] == 'ي' and re.search('\u064f$', p)): continue      # كَأَفْنَدَهُ and رَبَتِ الأرض and يَجُدُ are verbs: the last vowel is not theirs, or is one that a verb has too
+        if al or NOUN.search(p) and not (re.fullmatch('[\u0621-\u064a][\u064b-\u0652]?ا[\u0621-\u064a]', w) and re.search('[\u064d\u0650]$', p)):
+            sure.add(b); (al or re.search('[\u064b-\u064d]\u0651?[اى]?$', p)) and plain.add(b)
+    return len(all_), len(sure), len(plain)
 src_ = sqlite3.connect(DB); told = set(J(TWO)['words'])      # the books speak of the roots of those
 for r, rows in fam.items():
     verb = {said(w[0]): w for w in rows if w[1] == 'v'}; out_ = []
@@ -48,9 +50,9 @@ for r, rows in fam.items():
         if w[1] == 'v' or w[3] or w[4] or len(w) < 7 or said(w[0]) in told: out_.append(w); continue
         v = verb.get(said(w[0])); f = None if v else next((f for f, x in VERB.items() if re.fullmatch(x, said(w[0]))), None)
         if v is None and f is None: out_.append(w); continue
-        n, sure = signs(src_, r, w[0], w[1])
+        n, sure, plain = signs(src_, r, w[0], w[1])
         if v is not None and w[0][-1] == 'ى' and not re.search('[\u064b-\u0652]', w[0]): continue      # الغادى is الغادي as some printings write it, and no غَادَى
-        if sure > 1 or w[1] == 'a' or v is None and (not n or sure): out_.append(w); continue      # two books print it as only a noun can be, or they explain it as an adjective: مَتَه and دَعِك stand beside their verbs. The page keeps every word that it is given (page/lib/dictionary.js, once)
+        if sure > 1 or plain or w[1] == 'a' or v is None and (not n or sure): out_.append(w); continue      # a book prints it with ال or tanwin, two books with the end of a noun, or they explain it as an adjective: مَتَه and دَعِك stand beside their verbs. The page keeps every word that it is given (page/lib/dictionary.js, once)
         if v is not None: v += [0] * (7 - len(v)); v[6] |= w[6]; v[5] = max(v[5], w[5]); count_['nouns that are the verb beside them'] += 1
         else: w[1], w[2] = 'v', f; out_.append(w); count_['nouns with the build of a verb'] += 1
     fam[r] = out_
@@ -143,6 +145,20 @@ for r, rows in fam.items():
         if old: old += [0] * (7 - len(old)); old[6] |= w[6] if len(w) > 6 else 0; rows.remove(w)
         else: w[0] = x; there_[said(x)].add(r)
 bare_ = [b for b in bare_ if not (alone(b[1], '') and said(alone(b[1], '')) in there_)]
+# The lists above can bring a verb once more as a noun: تَقاوَى, اِتَّصَف. A noun that is said as a verb of its root needs the same signs
+heard_ = collections.defaultdict(set)
+for x_ in src_.execute("select distinct root,word,kind from words where kind<>'v'"): heard_[x_[0], said(x_[1])].add((x_[1], x_[2]))
+for r, rows in fam.items():
+    verb = {said(w[0]): w for w in rows if w[1] == 'v'}
+    for w in [w for w in rows if w[1] in 'nl' and not w[3] and not w[4] and not any(w[7:]) and said(w[0]) in verb and said(w[0]) not in told]:
+        ks_ = heard_[r, said(w[0])]
+        of_ = [signs(src_, r, x, k, 0) for x, k in ks_]
+        if any(k == 'a' for _, k in ks_) or sum(n[1] for n in of_) > 1 or any(n[2] for n in of_): continue
+        v = verb[said(w[0])]; v += [0] * (7 - len(v)); v[6] |= w[6] if len(w) > 6 else 0; rows.remove(w); count_['nouns of the lists that are the verb beside them'] += 1
+    # and the other way: no verb is built like وُقُوف, مُحِبّ or جَدِيد. One that an explanation was taken for (وُقوفهم) is the noun beside it
+    noun = {said(w[0]): w for w in rows if w[1] != 'v'}
+    for w in [w for w in rows if w[1] == 'v' and not w[3] and said(w[0]) in noun and len(letters(w[0])) > 3 and re.search(f'^م[\u064f\u0650]|^ي|[وي]{H_}\u0651?$', said(w[0]))]:
+        n = noun[said(w[0])]; n += [0] * (7 - len(n)); n[6] |= w[6] if len(w) > 6 else 0; rows.remove(w); count_['verbs that are the noun beside them'] += 1
 lists = collections.defaultdict(lambda: collections.defaultdict(list))       # word -> root -> its rows
 for r, rows in fam.items():
     for w in rows: lists[said(w[0])][r].append(w)

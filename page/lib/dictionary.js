@@ -48,7 +48,7 @@ const once = l => {
   const out = l.filter(w => { if (known(w)) return true; const s = sounds(w.word), had = seen.get(s) || seen.set(s, []).get(s); if (had.some(o => side(o) === side(w))) return false; had.push(w); return true; });
   for (const w of out) if (!w.nth && MARK.test(w.word) && seen.get(sounds(w.word))?.some(o => side(o) !== side(w))) w.nth = TWIN[side(w)]; return out;
 };
-const words = l => once(l.map(([word, kind, form, en, common, sure = 0, books = 0, note = '', nth = 0]) => ({ word, kind, form, en, common, sure, books, note: note || '', nth })));      // sure 3: a book explains it; books: a bit for each of them; note: pl, place, person;
+export const words = l => once(l.map(([word, kind, form, en, common, sure = 0, books = 0, note = '', nth = 0]) => ({ word, kind, form, en, common, sure, books, note: note || '', nth })));      // sure 3: a book explains it; books: a bit for each of them; note: pl, place, person;
 // A word the list does not know but the books have: the root of the article it stands in, the books that have it, and its marks as a book prints them
 const flatten = s => bare(s).replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي');
 async function attested(w) {
