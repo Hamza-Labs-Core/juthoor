@@ -1,5 +1,6 @@
 // Which reading do people mean by a spelling without harakat? يجب is يَجِبُ, and not يُجِبْ. Counted once, here, and kept as a list of leading forms: texts/usual.tsv.xz, which build/usual.mjs brings into the site.
 // usage: usual_count.mjs COUNTS.tsv PART PARTS OUT.tsv       needs a finished page/data. Run the parts side by side, then: sort OUT* | xz -9 > texts/usual.tsv.xz
+// Where a new count is silent on a spelling that had a lead, the lead stays (sort -u of both, the new one first): without it اليمن opens on اليُمْنُ, and وآله on وَإِلَهٍ
 // COUNTS.tsv   spelling, times in a large library of printed books, times in modern texts, and its printed forms with harakat as form:times. It is private: no count of it is kept here, only which form leads
 // Each printed form is given to the readings that its harakat allow, in the shares that explain all the forms best. How common the words are today (Camel Morph) counts too, and more so for a spelling that modern texts use more.
 // A reading leads only when it is more than twice as common as the one that opens now, and a word with something joined to it only when the plain word is hardly ever meant.
