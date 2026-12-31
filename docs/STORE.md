@@ -7,6 +7,7 @@ Git holds the code. The books' text and the words are data, and live in the site
 | R2, bucket `juthoor`, `packs/` | the text that readers see: entries, editors' notes, meanings, examples. Every piece is gzipped by itself and stands in a pack with its like |
 | R2, `words/` | the table of the word check (`worker/check_words.js`), one file of 14 MB, read once and kept for as long as a Worker lives |
 | R2, `source/` | the files that the site and the databases are made from (`site.json`, `data`) |
+| R2, `source/words-….db.xz` | what `juthoor-words` holds, as a file, so that the next version can tell what changed. `source/words.json` names it |
 | D1, `juthoor-words` | sources, roots, entries, words, and a row for each book that puts a word under a root: volume, page, and which entry. `entry.piece` names the piece in R2 that holds its text. No text of a book |
 | D1, `juthoor-spellings` | every spelling of the owner's library, with its counts and readings |
 
@@ -23,7 +24,7 @@ No page waits for D1. It is where the words are kept, looked up and corrected.
 A pack, and a table, is named by what is in it and never changes. Each published version carries its own list of packs, so old and new never mix. Going back to an earlier version of the Worker brings its text back too: `build/store/keep.mjs` keeps the packs of the last two sets of text, and deletes older ones after each publish.
 
 ## Taking a book down
-Add it to `hidden_books` in `site.json` and publish. Then run `node build/store/keep.mjs --only-this`, which deletes every older pack at once, and delete the book's rows in `juthoor-words`.
+Add it to `hidden_books` in `site.json` and publish. Then run `node build/store/keep.mjs --only-this`, which deletes every older pack at once. The book's rows leave `juthoor-words` with the publish.
 
 ## A new table for the word check
 1. Send it: `node build/store/send.mjs words.bin=words/THE_FIRST_16_OF_ITS_SHA256.bin`.
@@ -32,6 +33,7 @@ Add it to `hidden_books` in `site.json` and publish. Then run `node build/store/
 ## The scripts, in `build/store/`
 - `pack.py PAGE OUT` packs the pieces after `build/site.sh`; `tests/store.mjs` compares each with the file it came from; `send.mjs --packs OUT` sends what is not there yet; `pack.py --take PAGE` takes the pieces out of the files that are published. Few and large files on purpose: writing is what R2 counts.
 - `words.py` makes the database of words from the site's own list (`KEEP=word-roots.db build/site.sh`) and the big list. `tests/words_db.py` checks every place in it against the text. `spellings.py` makes the other one from its columns.
+- `refresh.mjs PAGE_DATA word-roots.db` runs after each publish. When a word, a root or an entry has changed, it makes the database again, lets `delta.py` find the rows that differ, writes those alone, and compares every table. A word, a root and an entry keep their number. More than a million rows at once stop it, because D1 counts what is written.
 - `load.mjs FILE.db NAME` copies a database to D1 and compares every table. It fills an empty database only.
 - `check.mjs` and `used.mjs` say whether the key works and how much room there is.
 
