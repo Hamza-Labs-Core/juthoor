@@ -37,7 +37,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
-      contents: write # to read the draft release with the data, which GitHub shows only to those who can write, and to tag and release a version. Only these two steps are given the token
+      contents: write # to tag and release a version. Only that step is given the token
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -56,7 +56,8 @@ jobs:
       - name: Get the data
         id: data
         env:
-          GH_TOKEN: ${{ github.token }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           if build/get_data.sh; then echo "here=yes" >> "$GITHUB_OUTPUT"
           elif [ "$(node -p "JSON.parse(require('fs').readFileSync('site.json','utf8')).open === true")" != true ]; then echo "::notice::The data is not here yet, so only the word analysis is tested."
@@ -131,12 +132,20 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           missing=""
-          [ "${{ steps.data.outputs.here }}" = yes ] || missing="$missing data(draft release)"
+          [ "${{ steps.data.outputs.here }}" = yes ] || missing="$missing data(the store)"
           [ -n "$CLOUDFLARE_API_TOKEN" ] || missing="$missing CLOUDFLARE_API_TOKEN"
           [ -n "$CLOUDFLARE_ACCOUNT_ID" ] || missing="$missing CLOUDFLARE_ACCOUNT_ID"
           [ -n "$(node -p "JSON.parse(require('fs').readFileSync('site.json','utf8')).contact")" ] || missing="$missing contact(site.json)"
           [ "$(node -p "JSON.parse(require('fs').readFileSync('site.json','utf8')).open === true")" = true ] || missing="$missing open(site.json)"
           if [ -n "$missing" ]; then echo "::notice::Not published. Still missing:$missing. See docs/PUBLISHING.md."; else echo "yes=1" >> "$GITHUB_OUTPUT"; fi
+
+      # The books' text goes to the site's private store, where only the site reads it, and leaves the files that are published. Each piece is compared first. A pack that is there already is not sent again (docs/STORE.md)
+      - name: Put the books in the store
+        if: steps.ready.outputs.yes
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: node build/store/pack.mjs page .store && node tests/store.mjs page .store && node build/store/send.mjs --packs .store && node build/store/pack.mjs --take page
 
       # The database of readers' reports. It prints how many there are, never what they say. If it can't be made, the site is published without it and the reports wait in the store (docs/REPORTS.md)
       - name: Make the database for the reports
@@ -166,6 +175,13 @@ jobs:
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           wranglerVersion: "4.177.0"
           command: deploy --secrets-file ${{ runner.temp }}/keys.json
+
+      - name: Let go of packs that no recent version reads
+        if: steps.ready.outputs.yes
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: node build/store/keep.mjs
 
       # A version is what went online. It holds the code alone: the data is not in the repository
       - name: Tag and release this version

@@ -1,5 +1,5 @@
 name: Pictures
-# Pictures of a change from a real browser, to be looked at before it goes online. It runs only on the branch "pictures", publishes nothing, and has no key of the site
+# Pictures of a change from a real browser, to be looked at before it goes online. It runs only on the branch "pictures", publishes nothing, and has only the key that gets the data
 on:
   push:
     branches: [pictures]
@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
-      contents: write # to read the draft release with the data, as in site.yml. Only that step is given the token
+      contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -22,7 +22,8 @@ jobs:
           node-version: 22
       - name: Get the data
         env:
-          GH_TOKEN: ${{ github.token }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: build/get_data.sh
       - run: build/site.sh
       - run: node build/pictures.mjs

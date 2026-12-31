@@ -4,7 +4,7 @@ import { Morph } from '../page/morph.js';
 import { MAX_LENGTH, clean, keysOf, textFile, noteFile, entriesOf, volumeOf } from '../page/lookup.js';
 import { look, opens } from '../page/lib/placed.js'; import { standing, sources, fusha, borrowed, letters } from '../page/lib/standing.js';
 import { cards, sense } from '../page/lib/spoken.js'; import { setup } from './check.js';
-import { BadRequest } from './refuse.js';
+import { BadRequest } from './refuse.js'; import { placeOf, text } from './store.js';
 import core from '../page/data/morph/core.json' with { type: 'json' };
 import fixes from '../page/data/root_fixes.json' with { type: 'json' };
 import index from '../page/data/s/index.json' with { type: 'json' };
@@ -20,7 +20,7 @@ const EDITORS = 'editor_notes are the words of the modern editor of that printed
 export const credits = { text: TEXT, analysis: ANALYSIS, ...(NOTES && { editor_notes: EDITORS }) };
 
 const json = env => async f => (await asset(env, f)).json();
-export const asset = async (env, path) => { const r = await env.ASSETS.fetch(`https://assets.local/${path}`); if (!r.ok) throw Error(`${path}: ${r.status}`); return r; };
+export const asset = async (env, path) => { const x = placeOf(path); if (x) return new Response(await text(env, x)); const r = await env.ASSETS.fetch(`https://assets.local/${path}`); if (!r.ok) throw Error(`${path}: ${r.status}`); return r; };
 // Set up while the Worker starts, which has a second of its own, so that a request spends its 10 ms on the lookup alone.
 const morph = new Morph(async () => core, roots, fixes.fix); await morph.init();
 let ASSETS; await setup(morph, async n => lists[n] ?? (await asset(ASSETS, 'data/check/' + n)).text(), lists['top.txt'], async w => opens(morph, roots, w, json(ASSETS)), async w => spokenOf(w, json(ASSETS)));
