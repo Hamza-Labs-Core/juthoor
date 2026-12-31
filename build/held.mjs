@@ -1,0 +1,21 @@
+// Everything that the dictionaries print, for the word check (worker/words.js): a word that stands anywhere in them is right, however rare it is. usage: node build/held.mjs PAGE     some seconds. Runs after build/shards.py and build/standing.py
+// Writes PAGE/data/held.bin: a table of the spellings without harakat, 32 bits each: 24 of the hash, 1 to say that the cell is taken, 1 for a word that is only blamed, 1 for one that the dictionaries have. No words, no text.
+// Read: the entries whole, the words that they explain, and the editors' notes (the table of printed spellings has every word of the Quran). A word is blamed when an editor's note, or a book that lists mistakes, calls it one; it counts as a mistake only if no dictionary has it anywhere else.
+// (Whether any other book has it, another copy of the same dictionary among them, worker/words.js asks the table of printed spellings.) There is no list of words here: a new book, or a new note, changes the answer by itself.
+import fs from 'node:fs'; import path from 'node:path'; import { bare, parts } from '../worker/words.js';
+const D = path.join(process.argv[2] || 'page', 'data'), J = f => JSON.parse(fs.readFileSync(path.join(D, f), 'utf8')), files = (d, re) => fs.readdirSync(path.join(D, d)).filter(f => re.test(f)).sort().map(f => J(d + '/' + f));
+const WORD = /[\u0621-\u064a\u0671\u067e\u0686\u0698\u06a4\u06a8\u06af]+/g, held = new Set(), times = new Map(), blamed = new Map(), words = s => bare(s).match(WORD) || [];
+const put = w => { if (w.length > 1) held.add(w); }, up = (m, w) => m.set(w, (m.get(w) || 0) + 1);
+for (const l of files('s', /^e-\d+\.json$/)) for (const e of l) for (const w of words(e[2] + '\n' + e[6].join('\n'))) { put(w); up(times, w); }
+for (const x of files('w', /^\d+\.json$/)) for (const [k, l] of Object.entries(x)) if (!'!?+'.includes(k)) for (const r of l) if (parseInt(r[2], 16)) words(r[0]).forEach(put);
+// what a note blames: the word that it quotes right beside تصحيف, تحريف, خطأ or the like
+const L = '([\u0621-\u064a\u067e\u0686\u06a4\u06af]+)', BLAME = '(?:تصحيف|تحريف|خطأ|غلط|سهو|لحن|مصحفة?|محرفة?|سبق قلم)', COPY = '(?:الأصل|الأصول|المطبوع|المطبوعة|المطبوعة الاولى|المطبوعة الأولى|النسخ|جميع النسخ|اللسان|التهذيب|التاج|القاموس|الصحاح|المحكم|[(]?[طصسم][)]?(?: و[طصسم])*)';
+const BY = [`[«"“(]\\s*${L}\\s*[»"”)]\\s*[،,.:;]*\\s*(?:وهو |وهي |وهذا |ولعله |وكله |وأظنه |فهو )?${BLAME}`, `${COPY}\\s*:\\s*${L}\\s*[،,.]*\\s*(?:بال[^.،]{3,18})?[،]?\\s*(?:وهو |وهي |ولعله )?${BLAME}`].map(s => new RegExp(s, 'g')), noted = new Map();
+for (const l of files('s', /^n-\d+\.json$/)) for (const r of l) for (const x of r[3]) { const t = bare(x[3]); for (const w of words(t)) up(noted, w); const seen = new Set(); for (const p of BY) for (const m of t.matchAll(p)) if (!seen.has(m.index)) { seen.add(m.index); if (!seen.has(m[1])) { seen.add(m[1]); up(blamed, m[1]); } } }
+for (const w of noted.keys()) if (noted.get(w) > (blamed.get(w) || 0)) put(w);          // a note that only mentions a word does not blame it
+const wrong = new Map(), good = new Set(); for (const x of files('st', /^\d+\.json$/)) for (const [k, l] of Object.entries(x)) if (k !== '~') for (const [w, , said] of l) for (const [what, , , , , , other, , part] of said) { const b = bare(w); if (what === 'wrong' && !part && bare(other || '') !== b) up(wrong, b); else if (what !== 'spelling') good.add(b); }
+// each of these books quotes the word to blame it: as often as that, it is no use of it
+for (const [w, n] of wrong) if (!good.has(w) && (times.get(w) || 0) <= n) { held.delete(w); up(blamed, w); }
+const bad = [...blamed.keys()].filter(w => w.length > 1 && !held.has(w)), all = [...held].map(w => [w, 1]).concat(bad.map(w => [w, 16]));
+const cells = Math.ceil(all.length / 0.7), t = new Uint32Array(cells); for (const [w, v] of all) { const [a, f] = parts(w); let i = a % cells; while (t[i] && t[i] >>> 8 !== f) i = i + 1 === cells ? 0 : i + 1; if (!t[i] || (t[i] & 16 && v < 16)) t[i] = f << 8 | 32 | v; }
+fs.writeFileSync(path.join(D, 'held.bin'), Buffer.from(t.buffer)); console.log(`held.bin: ${held.size} spellings of the dictionaries, ${bad.length} that are only blamed, ${(t.byteLength / 1e6).toFixed(1)} MB`); if (process.env.SHOW) fs.writeFileSync(process.env.SHOW, bad.join('\n'));

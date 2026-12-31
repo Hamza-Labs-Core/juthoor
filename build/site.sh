@@ -23,6 +23,7 @@ python3 build/word_roots.py "$tmp/words/site/family" "$tmp/words/juthoor-words.d
 python3 build/shards.py "$tmp/text" "$tmp/family" page/data/s
 python3 build/rule.py page/data                             # and the words that open only when they are looked for
 python3 build/standing.py page/data                         # what the sources say of a word: wrong, weak, borrowed, the better of two
+node build/held.mjs page                                     # every spelling that the dictionaries print, and those that are only called mistakes: the word check
 node build/first.mjs page                                    # a spelling that is a verb and a noun: which one it opens with
 node build/quran.mjs page                                    # every word of the Quran opens on itself, under its own root
 node build/usual.mjs page                                    # a spelling without harakat opens on the reading that people mean: texts/usual.tsv.xz. Before the trees are made, since a fruit keeps the number of its reading

@@ -1,5 +1,5 @@
 // Is each of these words right, and if not, which right words are nearest? Words only: no meanings, no text of the books.
-// Everything is in one table that is read once (build/table.mjs makes it), so thousands of words cost a few milliseconds and open no file.
+// Everything is in two tables that are read once (build/table.mjs makes the one of printed spellings, build/held.mjs the one of the dictionaries), so thousands of words cost a few milliseconds and open no file.
 // A cell is 32 bits: 24 of the spelling's hash, 4 of how common it is, 4 of what is known of it. A spelling that is not in the table is taken for one fewer than once in a million times.
 export const RIGHT = 1, SPOKEN = 2, NAME = 3, LOOSE = 4, SLIP = 5, SAID = 6, DOUBT = 7;      // from LOOSE on: seen, but a much commoner word is one slip away. SAID: only a spoken list writes it so (مريظ). DOUBT: a list or the lexicon has it, and it is still likelier a slip
 const MARKS = /[\u0610-\u061a\u064b-\u065f\u0670\u06d6-\u06ed\u0640]/g;
@@ -22,7 +22,8 @@ const run = (a, b, c) => { const t = (IX[a] * NL + IX[b]) * NL + IX[c]; return R
 const PRE = ['وال', 'فال', 'بال', 'كال', 'لل', 'ال', 'و', 'ف', 'ب', 'ل', 'ك', 'س'], SUF = ['هما', 'كما', 'ها', 'هم', 'هن', 'كم', 'كن', 'نا', 'ني', 'ه', 'ك', 'ي'];
 
 export class Words {
-  constructor(buffer) { this.t = new Int32Array(buffer); }
+  // held: the table of what the dictionaries have (build/held.mjs), of the same make: 16 for a word that is only blamed, 1 for one that they have
+  constructor(buffer, held) { this.t = new Int32Array(buffer); this.held = held ? new Words(held) : null; }
   cell(w) { hash(w); const t = this.t, n = t.length, f = F; for (let i = A % n; t[i]; i = i + 1 === n ? 0 : i + 1) if (t[i] >>> 8 === f) return t[i] & 255; return 0; }
   // the cell of a word whose letters are hashed as in hash(), but for the last steps
   at(a, b) { a ^= a >>> 15; a = Math.imul(a, 0x2c1b3c6d); a ^= a >>> 12; b = Math.imul(b ^ a, 0xc2b2ae35); b ^= b >>> 16; const t = this.t, n = t.length, f = (b >>> 8) || 1; let i = ((a >>> 1) % n) * 2 + (a & 1), c; if (i >= n) i -= n; while ((c = t[i])) { if (c >>> 8 === f) return c & 255; if (++i === n) i = 0; } return 0; }          // (a >>> 1) % n and so on: a % n in whole numbers, which is much faster
@@ -92,17 +93,32 @@ export class Words {
     let best = 0, word; if (w.length > 3) for (let i = 0; i < w.length; i++) for (const ch of SAID_AS[w[i]] || '') { if (ch === 'ئ' && (!i || i === w.length - 1)) continue; if (ch === 'أ' && (i > 1 || (i && !/[يتنمو]/.test(w[0])))) continue; const x = w.slice(0, i) + ch + w.slice(i + 1), k = this.kind(x); if (k === RIGHT) { const f = this.k(x); if (f > best && f >= 0.5) { best = f; word = x; } } }
     return best ? { answer: 'right', spoken: true, nearest: [word] } : SPOKEN_ANSWER;
   }
-  // right, or not and why: 'mistake' only with a real sign of one, else 'not known'. near: may it look for the nearest words? (the slow part)
+  // Does a dictionary have it? One that stands anywhere in them, or is made of one of theirs with و ف ال ب ل ك س before it or a pronoun after it
+  has(w) {
+    const H = this.held; if (!H) return false; const at = x => { const c = H.cell(x); return !!c && !(c & 16); }; if (at(w)) return true;
+    const pre = x => { for (const p of PRE) if (x.startsWith(p) && x.length - p.length > 2 && (p !== 'س' || /[يتنأ]/.test(x[1])) && at(x.slice(p.length))) return true; const m = /^[وف](?:[بلك]|[بك]ال|لل)/.exec(x)?.[0]; return !!m && x.length - m.length > 2 && !!at(x.slice(m.length)); };
+    if (/[ةى][\u0621-\u064a]/.test(w)) return false; if (pre(w)) return true; if (/^[وفبك]?(ال|لل)/.test(w)) return false;          // no pronoun after ال
+    for (const e of SUF) { const x = w.slice(0, -e.length); if (!w.endsWith(e) || x.length < 3) continue; if (at(x) || pre(x)) return true; const y = x.endsWith('ت') ? x.slice(0, -1) + 'ة' : x.endsWith('ا') ? x.slice(0, -1) + 'ى' : /[ئؤ]$/.test(x) ? x.slice(0, -1) + 'ء' : ''; if (y && (at(y) || pre(y))) return true; }
+    return false;
+  }
+  // Right, a mistake, or not known. The rule (the owner's, 31 December 2026): what the dictionaries have is right, and is never judged by how common it is. A mistake is what a note calls one, and nobody has anywhere else.
+  // All other words are looked up in the table of printed spellings: right, or not known. likelier: a right word that is far rarer than another one a slip away (كزب, كذب). slip: a word not known that looks like a slip of the first nearest one.
+  // near: may it look for the nearest words? (the slow part). null: it would have to
   check(w, near = true) {
-    const usual = slip(w); if (usual) return { answer: 'mistake', nearest: [usual] };
-    const k = this.kind(w), cut = /ائ$/.test(w);          // علمائ is only right with an ending after it (علمائهم), so it is never a word alone, and never offered
+    const usual = slip(w), r = this.look(w, near && !usual); if (!usual) return r;          // the everyday slips (page/lib/slips.js) decide nothing: they only name the word that is likelier meant
+    return r?.answer === 'right' ? { ...RIGHT_ANSWER, likelier: usual } : r?.answer === 'mistake' ? r : this.has(w) ? { ...RIGHT_ANSWER, likelier: usual } : { answer: 'not known', slip: true, nearest: [usual] };
+  }
+  look(w, near) {
+    const c = this.cell(w), k = c & 15, cut = /ائ$/.test(w), noted = this.held && this.held.cell(w) & 16 && !(c >> 4) && !this.has(w);          // علمائ is only right with an ending after it (علمائهم), so it is never a word alone, and never offered
+    if (noted) { if (!near) return null; return { answer: 'mistake', noted: true, nearest: this.near(w, 3).map(x => x.word) }; }
     if (k && k < LOOSE && !cut) return k === SPOKEN ? this.formal(w) : RIGHT_ANSWER;
     const marked = cut || k === LOOSE || k >= SAID; if (!marked && this.joined(w)) return RIGHT_ANSWER;
-    if (!marked && this.spoken(w)) return SPOKEN_ANSWER;
+    const has = this.has(w); if (!marked && !has && this.spoken(w)) return SPOKEN_ANSWER;
     if (!near) return null;
-    const o = this.near(w, 3), sign = ((cut || k === LOOSE || k === SAID) && o.length) || /[ةى][\u0621-\u064a]/.test(w) || (o[0]?.sign <= 0.45 && o[0].k >= (k ? 0.65 : 0.5))   /* k: the books print it now and then */;
-    return { answer: sign ? 'mistake' : 'not known', ...(k === SAID && { spoken: true }), ...(k === DOUBT && { doubt: true }), nearest: o.filter(x => x.score <= o[0].score + P.show).map(x => x.word) };
+    const o = this.near(w, 3), sign = !!((cut || k === LOOSE || k >= SAID) && o.length) || (o[0]?.sign <= 0.45 && o[0].k >= (k ? 0.65 : 0.5));
+    if (has) return sign ? { ...HELD, likelier: o[0].word } : HELD;
+    return { answer: 'not known', ...(sign && { slip: true }), ...(k === SAID && { spoken: true }), nearest: o.filter(x => x.score <= o[0].score + P.show).map(x => x.word) };
   }
 }
 const SAID_AS = { د: 'ذ', ت: 'ث', ط: 'ث', ز: 'ذظ', ض: 'ظ', ظ: 'ض', ي: 'ئ', ا: 'أ', و: 'ؤ', ى: 'ي' };
-const RIGHT_ANSWER = { answer: 'right' }, SPOKEN_ANSWER = { answer: 'right', spoken: true };
+const RIGHT_ANSWER = { answer: 'right' }, HELD = { answer: 'right', held: true }, SPOKEN_ANSWER = { answer: 'right', spoken: true };

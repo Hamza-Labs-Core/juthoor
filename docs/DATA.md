@@ -72,10 +72,21 @@ The source files name an entry by its heading, and a heading is not always a roo
 - `texts/all-words/spellings.tsv.xz` (by `build/spellings.mjs`) has the written forms that the analysis cannot take apart, each with its word, two words run together, and likely slips: `data/f/`. It has no counts and no text of a book.
 - In samples read by eye about 1 in 20 of the made words that are said to be used was wrong, 1 in 12 of the names, and 1 in 25 of the slips.
 - To take a label or a word out for good, add it to `NOT` in `build/all_words.py`.
-## The table of printed spellings
-`words.bin` (14 MB) lies in the site's own store (docs/STORE.md), under the name that `spellings` in `site.json` gives. For each spelling that dictionaries, lists or more than 7,300 counted books have, it holds a hash, how common it is and what is known of it: no words and no text. `worker/words.js` reads it once for as long as the Worker lives. The MCP tool `check_words` (up to 2,000 words a call), `/api/check` and the page ask it, so they give one answer: where the site's own lists lack a word, the table says right, mistake or not known. The page asks the Worker for that (`/api/check?spelling=`), and when it can't, it calls nothing a mistake.
+## The word check
 
-A spelling that a list or a book has can still be a slip: مريظ، كزب، أعضائ. The table marks one when a far commoner word is one usual slip away (ض for ظ, ز for ذ, ث for س, a hamza on the wrong seat or left out, ه for ة), judged by how often each is used in old books, modern books and Wikipedia. No word is dropped, only the answer changes. Words of the Quran are never marked, and words that a dictionary has an article for need a much larger gap. Where only spoken lists write it so, the answer is `mistake` with `spoken: true`. A spelling that is only right with an ending after it (علمائ, as in علمائهم) is never a word alone and is never offered. `/api/check` and the page ask the table too for a word that their own lists take for one, unless five books or more explain it or it is in the Quran.
+The MCP tool `check_words` (up to 2,000 words a call), `/api/check` and the page give one answer, from `worker/words.js`. The rule:
+
+1. **Right**: the word stands anywhere in the dictionaries here (articles, headings, notes), or in the table of printed spellings below. So does one that is made of such a word with و ف ال ب ل ك س before it or a pronoun after it. How rare it is changes nothing.
+2. **Mistake**: an editor's note, or a book of errors, calls the word one, and nobody has it anywhere else: no dictionary, no other copy of the same book, no other book that was counted. There are fewer than a hundred of these.
+3. **Not known**: all other words. That is no proof of a mistake. `slip` says that it looks like a slip of the first of its nearest words.
+
+A right word can be a slip all the same: كزب is in five dictionaries, and most who write it mean كذب. When a far commoner word is one usual slip away (ض for ظ, ز for ذ, ث for س, a hamza on the wrong seat or left out, ه for ة), it is named in `likelier`. It never changes the answer. `page/lib/slips.js` has a few everyday ones (هاذا, هذا) and is only used for that. A word that only spoken lists write so (مريظ) is not known, with `spoken: true`.
+
+`held.bin` (3 MB) says what the dictionaries have. `build/held.mjs` makes it with the site at each build, from the books' text, the notes and the labels of the books of errors, so a new book or a new note changes the answers by itself. It holds hashes: no words and no text. What a note blames is found by how it is worded: the quoted word right beside تصحيف, تحريف, خطأ and the like. A note that blames in other words is not seen, and then its word is right if a book prints it.
+
+`words.bin` (14 MB) is the table of printed spellings. It lies in the site's own store (docs/STORE.md), under the name that `spellings` in `site.json` gives. For each spelling that dictionaries, lists or more than 7,300 counted books have, it holds a hash, how common it is and what is known of it: no words and no text. It does not say which books are copies of the same one. The rule does not need that, since any other copy that has the word makes it right.
+
+The Worker reads both tables once for as long as it lives. The page asks it (`/api/check?spelling=`). When it can't, the page's own lists answer alone and call nothing a mistake.
 
 ## Words and roots
 

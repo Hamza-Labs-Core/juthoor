@@ -7,7 +7,7 @@
 Server address: https://juthoor.hamzalabs.dev/mcp (Streamable HTTP, no sign-in)
 
 - `look_up`: q (a word or a root), and optionally reading, book, chars
-- `check_words`: words (a list, up to 2000 in one call, a whole lesson for example). Which of them are not spelled right: `mistake` or `not known`, each with the nearest right words. Words that are right only in spoken Arabic are named in `spoken`; a mistake marked `spoken: true` is how some spoken lists write it. `formal` gives the formal spelling of a spoken word where it is one letter away. Words only, no meanings
+- `check_words`: words (a list, up to 2000 in one call, a whole lesson for example). A word that stands anywhere in the dictionaries or in the counted books is right. The others come back in `not_right`: `mistake` (a note calls it one, and it is found nowhere else) or `not known` (found nowhere, which proves nothing), each with the nearest right words, and `slip: true` when it looks like a slip of the first. `likelier` gives, for a rare right word, the far commoner word that is a slip away (كزب: كذب). Words that are right only in spoken Arabic are named in `spoken`, and `formal` gives their formal spelling where it is one letter away. Words only, no meanings
 - `list_books`: the dictionaries and their ids
 
 ## HTTP

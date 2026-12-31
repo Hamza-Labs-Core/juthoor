@@ -96,6 +96,7 @@ jobs:
           node tests/pages.mjs
           node tests/check_words.mjs
           node tests/slips.mjs
+          node tests/held.mjs
           node tests/lists.mjs
           node tests/roots.mjs
           node tests/fits.mjs 320
