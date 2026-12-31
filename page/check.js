@@ -21,6 +21,7 @@ export const spokenKey = s => [...dediac(s)].map(c => c in SK ? SK[c] : c).join(
 const shelf = (a, w) => { let lo = 0, hi = a.length - 1; while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (a[mid] <= w) lo = mid; else hi = mid - 1; } return lo; };
 const TO = /(ل(?:ي|ك|ه|ها|و|نا|كم|كو|هم|هن))$/;
 
+const CUT = /ائ$/;                             // علمائ is only right with an ending after it (علمائهم)
 export class Checker {
   // morph: the site's Morph. text(name) -> the text of a file in data/check
   constructor(morph, text) { this.m = morph; this.text = text; this.f = new Map(); this.memo = new Map(); }
@@ -78,7 +79,7 @@ export class Checker {
 
   // every spelling one likely slip away, with what the slip costs
   edits(w, c, wide) {
-    const put = (x, cost) => { if (x !== w && x.length > 1 && !(c.get(x) <= cost)) c.set(x, cost); };
+    const put = (x, cost) => { if (x !== w && x.length > 1 && !CUT.test(x) && !(c.get(x) <= cost)) c.set(x, cost); };
     const letters = 'ابتثجحخدذرزسشصضطظعغفقكلمنهويءأإئؤةىآ', ok = (ch, i, n) => (ch !== 'ة' && ch !== 'ى') || i === n - 1;
     const n = w.length; if (w[n - 1] === 'ا') put(w.slice(0, -1) + 'ى', 0.35); if (w[n - 1] === 'ى') put(w.slice(0, -1) + 'ا', 0.35);
     for (let i = 0; i < n; i++) {
@@ -118,8 +119,11 @@ export class Checker {
   // A word that the lists here lack is asked for in the table of printed spellings (worker/words.js), so that the page, /api/check and the MCP tool say the same: it is right, or a mistake, or not known.
   // judge(word) -> { answer, nearest }. It is one large file, so the page asks the Worker. When it can't be asked, nothing is called a mistake
   async check(input, o) {
-    const out = await this.lists(input, o), said = out.grade === 'spoken', { made, seen } = out; delete out.made; delete out.seen; if (!this.judge || !(said || made || /^(mistake|unknown)$/.test(out.verdict))) return out; const j = await this.judge(out.word).catch(() => null);
-    if (said) { if (j?.answer === 'mistake' && j.nearest[0]) { out.verdict = out.grade = 'spelling'; out.write = j.nearest.slice(0, 1); } return out; }      // a list of spoken words has مريظ too: the table knows that it is مريض misspelled. out.spoken still names the places
+    const out = await this.lists(input, o), said = out.grade === 'spoken', { made, seen, heads } = out; delete out.made; delete out.seen; delete out.heads; const word = !said && !made && out.verdict === 'word' && out.grade !== 'letter' && !out.quran, known = heads > 4 && !CUT.test(out.word); if (!this.judge || !(said || made || word || /^(mistake|unknown)$/.test(out.verdict))) return out; const j = await this.judge(out.word).catch(() => null);
+    if (word && known) { if (j?.nearest?.[0] && (j.answer === 'mistake' || j.doubt)) out.likelier = j.nearest[0]; return out; }      // كزب is a word of five dictionaries, and yet far likelier كذب misspelled: both are said
+    if (word && heads && j?.doubt && j.nearest[0]) { out.likelier = j.nearest[0]; return out; }
+    if ((word || made) && j?.doubt && j.nearest[0]) { out.verdict = out.grade = 'unknown'; out.near = j.nearest.map(w => ({ word: w, likely: 0.5 })); delete out.readings; delete out.root; return out; }      // المبي
+    if (said || word) { if (j?.answer === 'mistake' && j.nearest[0]) { out.verdict = out.grade = 'spelling'; out.write = j.nearest.slice(0, 1); delete out.readings; delete out.root; } else if (said && j?.nearest?.[0] && j.answer === 'right') out.formal = j.nearest[0]; return out; }      // a list of spoken words has مريظ too: the table knows that it is مريض misspelled. out.spoken still names the places, and out.formal the formal spelling of a word such as كداب
     if (made && j?.answer !== 'mistake') return out;      // a word that only other books have is one, unless a far more usual spelling lies next to it (تائفة, طائفة)
     if (j?.answer === 'right') { out.verdict = 'word'; out.grade = j.spoken ? 'spoken' : 'printed'; if (j.spoken) out.spoken ||= { places: [] }; delete out.near; delete out.write; }
     else if (j?.answer === 'mistake') { out.verdict = 'mistake'; const had = new Map((out.near || []).map(x => [x.word, x])); out.near = [...j.nearest.map(w => had.get(w) || { word: w, likely: 0.5 }), ...[...had.values()].filter(x => !j.nearest.includes(x.word))].slice(0, 5); out.write = j.nearest.slice(0, 1); if (!out.write.length) delete out.write; }
@@ -132,6 +136,7 @@ export class Checker {
     if (w.length === 1) return { word: w, verdict: 'word', grade: 'letter' };
     const A = (await this.m.analyze(w0)).list, real = A.filter(a => a.x !== 'guess'), exact = real.filter(a => a.exact), its_ = this.first ? await this.first(w0).catch(() => null) : null, its = its_?.[0], listed = its?.in?.length && its.listed && dediac(its.diac).replace(/ٱ/g, 'ا') === w ? its : null, b = await this.inBooks(w), sp = await this.spoken(w);
     const out = { word: w, verdict: 'unknown', grade: 'unknown' };
+    if (listed && dediac(listed.lex || '').replace(/ٱ/g, 'ا') === w) out.heads = listed.in.length;          // how many dictionaries explain this very word, not one it is made from
     if (b || listed) out.books = { times: b?.n || 0, books: Math.max(b?.books || 0, listed?.in.length || 0) };
     if (sp) out.spoken = { places: sp.places };
     const best = exact[0], common = exact.filter(a => a.pos !== 'noun_prop');
@@ -143,7 +148,7 @@ export class Checker {
     const usual = this.common.get(w);               // the few everyday words people keep writing the same wrong way
     if (usual) { out.verdict = 'spelling'; out.grade = 'spelling'; out.write = [usual]; out.readings = readingsOf((await this.m.analyze(usual)).list.filter(a => a.exact)); out.root = out.readings[0]?.root ?? null; return out; }
 
-    const odd = /[ةى][\u0621-\u064a]/.test(w) || /^ء/.test(w);   // ة or ى inside a word, or a word starting with a bare hamza
+    const odd = /[ةى][\u0621-\u064a]/.test(w) || /^ء/.test(w) || CUT.test(w);   // ة or ى inside a word, a word starting with a bare hamza, or one cut off before its ending
     if (exact.length && !(odd && !(b && b.books > 2))) {
       out.verdict = 'word'; out.root = (its_ ? its : best)?.root || null; out.readings = readingsOf(inOrder(listed ? [listed, ...exact] : exact));
       out.grade = listed || (b && b.books > 1) ? 'books' : !common.length ? 'name' : common.every(a => !a.root) && common.every(a => /^(noun|adj)/.test(a.pos)) ? 'borrowed' : 'form';

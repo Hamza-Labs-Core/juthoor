@@ -66,7 +66,7 @@ export class Words {
       let a = HA[p], b = HB[p]; for (let j = p; j < m; j++) { const c = o[j]; if ((c === TA || c === MAQ) && j < m - 1) return; a = Math.imul(a ^ c, 0x01000193); b = Math.imul(b ^ c, 0x85ebca6b); b ^= b >>> 13; }
       const c = this.at(a, b), kind = c & 15; if (!kind || kind >= LOOSE) return;
       const k = (1 + (c >> 4)) / 16, score = cost + P.often * (1 - k) - (seat ? P.seat : 0); let x = w.slice(0, p); for (let j = p; j < m; j++) x += String.fromCharCode(o[j]);
-      if (x !== w && !(found.get(x)?.score <= score)) found.set(x, { word: x, k, score, sign: sign || 9 });
+      if (x !== w && !/ائ$/.test(x) && !(found.get(x)?.score <= score)) found.set(x, { word: x, k, score, sign: sign || 9 });
     };
     for (let i = 0; i < n; i++) {
       const c = w[i], v = 'اوي'.includes(c);
@@ -76,6 +76,8 @@ export class Words {
     }
     for (let i = 0; i <= n; i++) for (const ch of VOWELS) { const e = [INS, i, ch, i === n && ch === 0x627 && w[n - 1] === 'و' ? 0.3 : i && i < n ? P.short : P.edge];   /* قالو: the ا of "they" left out */ one.push(e); if (e[3] <= P.ear) ear.push(e); }
     for (const e of one) put(e[3], e[0], e[1], e[2], 0, 0, 0, e[4], e[3] === 0.3);
+    if (w[n - 1] === 'ئ') put(0.3, SUB, n - 1, 0x64a, INS, n, 0x621, 0.3, true);          // الشئ, مجئ
+    if (w[n - 1] === 'ا' && n > 3) put(0.3, SUB, n - 1, MAQ, 0, 0, 0, 0, true);          // مجرا, صلا
     const best = () => { let b = 9; for (const x of found.values()) if (x.score < b) b = x.score; return b; };
     if (best() > P.enough) {
       ear.sort((x, y) => x[1] - y[1]);
@@ -85,17 +87,24 @@ export class Words {
       for (let i = 0; i <= n; i++) for (const ch of CODES) { put(ch === W[i] || ch === W[i - 1] ? P.once : P.lost, INS, i, ch, 0, 0, 0, 9, false); if (i < n) put(P.other, SUB, i, ch, 0, 0, 0, 9, false); }
     return [...found.values()].sort((a, b) => a.score - b.score || (a.word < b.word ? -1 : 1)).slice(0, max);
   }
+  // a word of a spoken list, and the formal word that is one letter away as speech changes it, if a common one is: كداب, كذاب
+  formal(w) {
+    let best = 0, word; if (w.length > 3) for (let i = 0; i < w.length; i++) for (const ch of SAID_AS[w[i]] || '') { if (ch === 'ئ' && (!i || i === w.length - 1)) continue; if (ch === 'أ' && (i > 1 || (i && !/[يتنمو]/.test(w[0])))) continue; const x = w.slice(0, i) + ch + w.slice(i + 1), k = this.kind(x); if (k === RIGHT) { const f = this.k(x); if (f > best && f >= 0.5) { best = f; word = x; } } }
+    return best ? { answer: 'right', spoken: true, nearest: [word] } : SPOKEN_ANSWER;
+  }
   // right, or not and why: 'mistake' only with a real sign of one, else 'not known'. near: may it look for the nearest words? (the slow part)
   check(w, near = true) {
     if (FIXED[w]) return { answer: 'mistake', nearest: [FIXED[w]] };
-    const k = this.kind(w); if (k && k < LOOSE) return k === SPOKEN ? SPOKEN_ANSWER : RIGHT_ANSWER;
-    const marked = k === LOOSE || k >= SAID; if (!marked && this.joined(w)) return RIGHT_ANSWER;
+    const k = this.kind(w), cut = /ائ$/.test(w);          // علمائ is only right with an ending after it (علمائهم), so it is never a word alone, and never offered
+    if (k && k < LOOSE && !cut) return k === SPOKEN ? this.formal(w) : RIGHT_ANSWER;
+    const marked = cut || k === LOOSE || k >= SAID; if (!marked && this.joined(w)) return RIGHT_ANSWER;
     if (!marked && this.spoken(w)) return SPOKEN_ANSWER;
     if (!near) return null;
-    const o = this.near(w, 3), sign = ((k === LOOSE || k === SAID) && o.length) || /[ةى][\u0621-\u064a]/.test(w) || (o[0]?.sign <= 0.45 && o[0].k >= (k ? 0.65 : 0.5))   /* k: the books print it now and then */;
-    return { answer: sign ? 'mistake' : 'not known', ...(k === SAID && { spoken: true }), nearest: o.filter(x => x.score <= o[0].score + P.show).map(x => x.word) };
+    const o = this.near(w, 3), sign = ((cut || k === LOOSE || k === SAID) && o.length) || /[ةى][\u0621-\u064a]/.test(w) || (o[0]?.sign <= 0.45 && o[0].k >= (k ? 0.65 : 0.5))   /* k: the books print it now and then */;
+    return { answer: sign ? 'mistake' : 'not known', ...(k === SAID && { spoken: true }), ...(k === DOUBT && { doubt: true }), nearest: o.filter(x => x.score <= o[0].score + P.show).map(x => x.word) };
   }
 }
+const SAID_AS = { د: 'ذ', ت: 'ث', ط: 'ث', ز: 'ذظ', ض: 'ظ', ظ: 'ض', ي: 'ئ', ا: 'أ', و: 'ؤ', ى: 'ي' };
 const RIGHT_ANSWER = { answer: 'right' }, SPOKEN_ANSWER = { answer: 'right', spoken: true };
 // spellings that are always a slip
 const FIXED = { "شئ":"شيء", "شيئ":"شيء", "هاذا":"هذا", "هاذه":"هذه", "هازا":"هذا", "هادا":"هذا", "ذالك":"ذلك", "زلك":"ذلك", "كذالك":"كذلك", "لاكن":"لكن", "لاكنه":"لكنه", "لاكنها":"لكنها", "ولاكن":"ولكن", "هاؤلاء":"هؤلاء", "هؤلائ":"هؤلاء", "اللذي":"الذي", "الاذي":"الذي", "اللتي":"التي", "الذيين":"الذين", "إلاه":"إله", "الرحمان":"الرحمن", "إنشاء الله":"إن شاء الله", "انشالله":"إن شاء الله", "إنشالله":"إن شاء الله", "انشاءالله":"إن شاء الله", "مسؤل":"مسؤول", "رؤف":"رؤوف", "أيظا":"أيضا", "أيظاً":"أيضاً", "ايظا":"أيضا", "ضهر":"ظهر", "نضر":"نظر" };
