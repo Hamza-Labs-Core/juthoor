@@ -23,4 +23,4 @@ jobs:
           node-version: 22
       - run: npm ci --ignore-scripts
       - name: Measure
-        run: node build/store/trial/tail.mjs
+        run: node build/store/trial/gone.mjs; node build/store/trial/tail.mjs; node build/store/trial/gone.mjs

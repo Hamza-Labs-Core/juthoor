@@ -1,0 +1,3 @@
+// Takes down trial Workers of this branch that stayed behind. It touches no other name
+import { ask } from '../ask.mjs'; const l = await ask('/workers/scripts'); if (!l.ok) throw Error('no list: HTTP ' + l.status);
+const mine = l.result.map(s => s.id).filter(n => /^juthoor-(books-trial|near|tail|word-trial)(-[0-9a-f]+)?(-files)?$/.test(n)); for (const n of mine) { let a; for (let i = 0; i < 4 && !(a = await ask('/workers/scripts/' + n + '?force=true', { method: 'DELETE' })).ok; i++) await new Promise(r => setTimeout(r, 4000)); console.log(a.ok ? 'one trial taken down' : `one is still there (HTTP ${a.status})`); } console.log(mine.length, 'were there');
