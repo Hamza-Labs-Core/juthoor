@@ -23,7 +23,7 @@ for k in order:
     cur.append(k); z += s
 files.append(cur); at = {k: i for i, f in enumerate(files) for k in f}
 here = J(fam + '/here.json') if os.path.exists(fam + '/here.json') else {}
-family = {k: v for f in glob.glob(fam + '/f-*.json') for k, v in J(f).items()}
+family = {k: v for f in sorted(glob.glob(fam + '/f-*.json')) for k, v in J(f).items()}
 def verse(p):
     i = p.find(' ... ')
     return i > 0 and p.find(' ... ', i + 1) < 0 and all(9 < len(bare(h)) < 60 for h in (p[:i], p[i + 5:]))

@@ -7,7 +7,7 @@ if not os.path.exists(ALL): sys.exit()
 V = '\u064b-\u0650'; roots = {k for l in open(f'{OUT}/s/roots.txt', encoding='utf-8') for k in l.split()}; was = json.load(open(f'{OUT}/s/old.json', encoding='utf-8')).get('old', {})
 plain = lambda w: re.sub('[\u064b-\u065f\u0670]', '', w); sure = lambda w: re.sub(f'[{V}]+$', '', w.replace('\u0652', ''))
 have = {}
-for f in glob.glob(f'{OUT}/w/*.json'):
+for f in sorted(glob.glob(f'{OUT}/w/*.json')):
     for c, l in json.load(open(f, encoding='utf-8')).items():
         if c not in ('!', '+'): have[c] = [(sure(r[0]), r[1].split(' ')[0]) for r in l]
 root_of = {}

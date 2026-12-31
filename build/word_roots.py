@@ -180,6 +180,15 @@ def entry(root, b, n):
     return text[f][root, b][n]
 def quote(root, b, n, j, f, t):                                               # the words of the book, as it prints them
     p = entry(root, b, n)[6][j]; at = [m.start() for m in LET.finditer(p)]; q = p[at[f]:at[t - 1] + 1]; return re.sub('⟦\\d+:\\d+⟧ ?', '', q + re.match('[\u064b-\u0652\u0670]*', p[at[t - 1] + 1:])[0])
+# السِّيد: الأَسَد explains another word of that article by this one, and does not put أسد under س ي د. So does وـ الأَسَدَ: طَرَدَهُ, what a verb is said of. The word before the colon is one of the article's own root, and nobody is quoted
+SAY = re.compile('(?:^|\\s)[وف]?(?:[يتن]?ق[او]ل|قال|قيل|يقال|تقول|قولك|قولهم|قولهما|قالوا|يقولون|انشد|روي|حكي|سمعت|اي|معني|الاصمعي|الليث|الاعرابي|الجوهري|ابو|ابن)(?=\\s|$)'); plain_ = lambda t: re.sub('[إأآٱ]', 'ا', re.sub('[\u064b-\u065f\u0670]', '', t))
+def of_root(w, r):
+    s = re.sub('[ءويا]', '', r); x = iter(w := re.sub('^[وفبكل]*(?:ال|لل)?', '', w)); return bool(s) and all(c in x for c in s) and (len(w) <= 7 if len(s) == 3 else len(s) == 2 and bool(re.search('[اويىئؤء]', w)))
+def gloss(r, b, n, j, f, t):
+    p = entry(r, b, n)[6][j]; at = [m.start() for m in LET.finditer(p)]; before = p[max(0, at[f] - 60):at[f]]
+    if re.search('ـ\\s*$', before) and re.match('ال[\u0621-\u0652]*\u064e(?![\u0621-\u0652])', p[at[f]:]): return True
+    if not re.search(':\\s*[(]?$', before): return False
+    x = re.split('[.؛:\n]', plain_(before)[:plain_(before).rstrip(' (').rfind(':')])[-1]; return not SAY.search(x) and any(of_root(w, r) for w in re.findall('[\u0621-\u064a]+', x))
 def best(rows):                                                               # the plainest spelling: today's list first, and اتخذ before ائتخذ
     return min(rows, key=lambda w: (bool(re.match('^[اٱ][\u064b-\u0652]*(?:[ئءوي]\u0652?ت|ت\u0652ت)', w[0])), -(w[4] or 0), not w[3], -bits(w[6] if len(w) > 6 else 0)))
 # a second root needs what a book says of the word itself: مؤتخذ is of أ خ ذ alone, though its verb اتخذ has two
@@ -253,7 +262,7 @@ for i, (k, nth, same, rs, frm, by, claims) in enumerate(words):
     for er in frm:
         l = sorted({(b, n) for b, v, p, n, j, f, t, ex in places[k, er] if ex >= 2})
         if l: more.setdefault('from', {})[er] = l
-    at_ = {r: sum({1 << b for b, *_, ex in places[k, r] if ex >= 2} | {1 << z[0] for z in more.get('two', {}).get(r, [])}) for r in [*rs, *frm]} if len(rs) + len(frm) > 1 else {}
+    at_ = {r: sum({1 << b for b, _, _, n, j, f, t, ex in places[k, r] if ex >= 2 and (r in rs or not gloss(r, b, n, j, f, t))} | {1 << z[0] for z in more.get('two', {}).get(r, [])}) for r in [*rs, *frm]} if len(rs) + len(frm) > 1 else {}
     own_ = {r: sum({1 << b for w in by.get(r, []) for b in range(len(books)) if len(w) > 6 and w[6] >> b & 1}) for r in rs}
     if len(rs) > 1:                                                             # the books that have the word among those of a root, where nothing yet tells of them. So each sign beside a tree can name its books
         told_ = sum(1 << b for b in range(len(books)) if any(v >> b & 1 for v in at_.values()))

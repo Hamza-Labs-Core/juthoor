@@ -37,7 +37,7 @@ def form(w, pos, root):
     return 'I' if pos == 'v' and len(b) <= 3 else ''
 fam = collections.defaultdict(dict)
 KIND = {'verb': 'v', 'noun': 'n', 'adj': 'a', 'adj_comp': 'a', 'noun_quant': 'n', 'noun_num': 'n', 'adj_num': 'a'}
-for f in glob.glob(src + '/s-*.json'):
+for f in sorted(glob.glob(src + '/s-*.json')):
     for lex, root, gloss, pos, lp in json.load(open(f, encoding='utf-8'))['l']:
         k = KIND.get(pos); r = key(root) if re.fullmatch('[\u0621-\u064a]{2,6}', root) else ''
         if not k or not r: continue

@@ -26,7 +26,7 @@ def job(f):
     return C
 if __name__ == '__main__':
     T = defaultdict(set)
-    for d in Pool().imap_unordered(job, glob.glob(sys.argv[1] + '/e-*.json')):
+    for d in Pool().imap(job, sorted(glob.glob(sys.argv[1] + '/e-*.json'))):
         for k, v in d.items(): T[k] |= v
     json.dump({f'{n} {s}': len(v) for (n, s), v in sorted(T.items(), key=lambda x: -len(x[1])) if len(v) >= 2}, open(sys.argv[2], 'w', encoding='utf-8'), ensure_ascii=False, indent=0)
     print(len(T), 'shapes,', sum(len(v) >= 2 for v in T.values()), 'kept')

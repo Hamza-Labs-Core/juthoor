@@ -14,7 +14,7 @@ for f in glob.glob(OUT + '/site/*/*.json'): os.remove(f)
 ix = J(TEXT + '/index.json'); books = ix['books']; order = {r[0]: i for i, r in enumerate(ix['r'])}
 recs = {}
 for l in open(SRC, encoding='utf-8'): r = json.loads(l); recs[r['root']] = r
-fam = {k: v for f in glob.glob(FAM + '/f-*.json') for k, v in J(f).items()}
+fam = {k: v for f in sorted(glob.glob(FAM + '/f-*.json')) for k, v in J(f).items()}
 db = OUT + '/juthoor-words.db'
 if os.path.exists(db): os.remove(db)
 c = sqlite3.connect(db); c.executescript("""

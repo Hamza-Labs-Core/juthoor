@@ -16,7 +16,7 @@ def key(s):   # the same as key() in ammiya.mjs
 def one(p):   # the maker's codes for sounds that change by town: the most usual one
     return re.sub(r'\(([^)]*)\)', lambda m: m[1] if m[1] in ('q', 'd', 'dʒ', 'ð', 't', 'θ', 'ðˤ', 'dˤ', 'k') else '', p)
 W = {}; S = {}; n = kept = 0
-for f in glob.glob(f'{src}/r/*.json') + glob.glob(f'{src}/w/*.json'):
+for f in sorted(glob.glob(f'{src}/r/*.json')) + sorted(glob.glob(f'{src}/w/*.json')):
     for cards in json.load(open(f, encoding='utf-8')).values():
         for c in cards:
             n += 1

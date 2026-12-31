@@ -146,7 +146,7 @@ def whole(n):
 def spelled(names, text):
     """the names that were kept in plain letters, ابو نوفل and الايادي, as the books themselves write each word of them, where at least seven in ten places write it so"""
     plain = {w for n in names for w in n.split(' ') if w == nrm(w)}; seen = defaultdict(Counter)
-    for f in glob.glob(text + '/e-*.json'):
+    for f in sorted(glob.glob(text + '/e-*.json')):
         for w in re.findall(r'[ء-ي\u064b-\u065f\u0670]+', open(f, encoding='utf-8').read()):
             b = DIA.sub('', w); k = b.translate(TR)
             if k in plain: seen[k][b] += 1
@@ -169,7 +169,7 @@ def main(rel, text, out, hidden=''):
             key = (e[1], e[0], seen[(e[1], e[0])]); seen[key[:2]] += 1
             if key in want: E[key] = e[6]
     N = {}
-    for f in glob.glob(text + '/n-*.json'):      # there are none when the site hides the notes
+    for f in sorted(glob.glob(text + '/n-*.json')):      # there are none when the site hides the notes
         for root, b, n, l in json.load(open(f, encoding='utf-8')):
             if (b, root, n) in want: N[(b, root, n)] = l
     how, had = Counter(), 0

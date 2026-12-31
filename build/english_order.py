@@ -20,7 +20,7 @@ STOP=set('a an the of to be in on at for with by or and one s sb sth it from up 
 def forms(lex,stems):
     return {N(x) for x in [lex,*stems]}
 L={};S=collections.defaultdict(set)
-for f in glob.glob(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../page/data/morph/s-*.json')):
+for f in sorted(glob.glob(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../page/data/morph/s-*.json'))):
     d=json.load(open(f))
     for i,l in enumerate(d['l']): L.setdefault(tuple(l[:4]),l[4])
     for r in d['s']: S[tuple(d['l'][r[3]][:4])].add(r[2])
@@ -40,7 +40,7 @@ def order(k):
 # الشباب came as the plural of شَبّ, and is a word of its own: (word, its stem) -> the word, its root, its English
 OWN = {('شَبّ', 'شَبَاب', 'noun'): ['شَبَاب', 'شبب', 'youth', 'noun', -8.6]}; own = {tuple(nfc(x) for x in k): v for k, v in OWN.items()}
 n = 0; new = {k: ';'.join(order(k)[0]) for k in L if ';' in k[2] and k[3] != 'noun_prop'}
-for f in glob.glob(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../page/data/morph/s-*.json')):
+for f in sorted(glob.glob(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../page/data/morph/s-*.json'))):
     old = open(f, encoding='utf-8').read(); d = json.loads(old)
     for l in d['l']:
         g = new.get(tuple(l[:4])); n += bool(g and g != l[2]); l[2] = '' if l[2] == 'TBA' else g or l[2]

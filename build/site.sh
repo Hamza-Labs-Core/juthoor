@@ -2,6 +2,7 @@
 # Makes everything under page/data that is not in the repository, from the unpacked data in .data (build/get_data.sh) and the settings in site.json.
 # usage: build/site.sh [DATA_DIR]        about 2 minutes and 5 GB of memory
 set -eu
+export PYTHONHASHSEED=0           # the same data make the same files each time: a word that stands evenly under two roots does not change them from one version to the next
 cd "$(dirname "$0")/.."
 from=${1:-.data}; tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 hidden=$(node -p "JSON.parse(require('fs').readFileSync('site.json','utf8')).hidden_books.join()")
