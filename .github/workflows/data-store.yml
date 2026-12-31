@@ -1,0 +1,74 @@
+name: Data store
+# Moves the site's private data out of the draft release, into the site's own Cloudflare storage, and measures it there. It publishes nothing, and prints no key, no id and no word. Only on its own branch; never for a pull request
+on:
+  push:
+    branches: [data-store]
+permissions:
+  contents: read
+concurrency:
+  group: data-store
+env:
+  WRANGLER_SEND_METRICS: "false"
+jobs:
+  words:
+    if: github.ref == 'refs/heads/data-store'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write # to see the draft release, which GitHub shows only to those who can write. Only the step that takes the file is given the token
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: 22
+      - name: Take the table from the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          id=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.tag_name == "data-1" and .draft) | .assets[] | select(.name == "juthoor-words-bin-4.tar.xz") | .id' | head -1)
+          [ -n "$id" ] || { echo "::notice::The table is not in the draft yet."; exit 1; }
+          mkdir -p .data; gh api -H 'Accept: application/octet-stream' "repos/$GITHUB_REPOSITORY/releases/assets/$id" > .data/t.tar.xz
+          echo "32341443e2096c4101dfb0c56585f3af6f7cd5c5b4980bbf008623b0a3dd1660  .data/t.tar.xz" | sha256sum -c -; tar -xJf .data/t.tar.xz -C .data
+      - name: Put it in the store, and read it back
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          at=$(node -p "JSON.parse(require('fs').readFileSync('site.json','utf8')).data.spellings.store"); sum=$(node -p "JSON.parse(require('fs').readFileSync('site.json','utf8')).data.spellings.sha256")
+          node build/store/send.mjs ".data/words.bin=$at" && node build/store/get.mjs "$at" "$sum" .data/back.bin && cmp .data/words.bin .data/back.bin
+      - run: npm ci --ignore-scripts
+      - name: How fast is it on Cloudflare?
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: node build/store/trial/run.mjs
+  site:
+    needs: words
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write # to see the draft release, as in site.yml. Only the step that takes the data is given the token
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: 22
+      - run: build/get_data.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - run: build/site.sh > /tmp/build.log 2>&1 || { tail -3 /tmp/build.log | cut -c1-300; exit 1; }
+      - run: node build/store/get.mjs $(node -p "const s = JSON.parse(require('fs').readFileSync('site.json','utf8')).data.spellings; s.store + ' ' + s.sha256") page/data/words.bin
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      - run: npm ci --ignore-scripts
+      - name: The tests of site.yml, all of them, also when one fails
+        run: |
+          mkdir -p /tmp/tests; awk '/<<.TESTS.$/{on=1;next} /^ *TESTS$/{on=0} on{sub(/^ +/,"");print}' .github/workflows/site.yml > /tmp/list; wc -l < /tmp/list; [ -s /tmp/list ]
+          xargs -P 4 -d '\n' -I{} bash -c 'o=/tmp/tests/$(echo "$1" | tr -c "a-zA-Z0-9\n" _); if timeout 400 $1 > "$o" 2>&1; then echo "passed: $1"; else echo "FAILED: $1"; grep -vE "^ok" "$o" | tail -4 | cut -c1-300; exit 1; fi' _ {} < /tmp/list
+      - name: Does Cloudflare take it as it would be published?
+        run: npx wrangler deploy --dry-run | tail -25
