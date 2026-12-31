@@ -6,7 +6,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: data-store
+  group: data-store-2
 env:
   WRANGLER_SEND_METRICS: "false"
 jobs:
@@ -45,7 +45,6 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: node build/store/trial/run.mjs
   site:
-    needs: words
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
