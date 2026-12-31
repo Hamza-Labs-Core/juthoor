@@ -3,7 +3,7 @@
 import { Morph } from '../page/morph.js';
 import { MAX_LENGTH, clean, keysOf, textFile, noteFile, entriesOf, volumeOf } from '../page/lookup.js';
 import { look, opens } from '../page/lib/placed.js'; import { standing, sources, fusha, borrowed, letters } from '../page/lib/standing.js';
-import { setup } from './check.js';
+import { cards, sense } from '../page/lib/spoken.js'; import { setup } from './check.js';
 import { BadRequest } from './refuse.js';
 import core from '../page/data/morph/core.json' with { type: 'json' };
 import fixes from '../page/data/root_fixes.json' with { type: 'json' };
@@ -23,7 +23,7 @@ const json = env => async f => (await asset(env, f)).json();
 export const asset = async (env, path) => { const r = await env.ASSETS.fetch(`https://assets.local/${path}`); if (!r.ok) throw Error(`${path}: ${r.status}`); return r; };
 // Set up while the Worker starts, which has a second of its own, so that a request spends its 10 ms on the lookup alone.
 const morph = new Morph(async () => core, roots, fixes.fix); await morph.init();
-let ASSETS; await setup(morph, async n => lists[n] ?? (await asset(ASSETS, 'data/check/' + n)).text(), lists['top.txt'], async w => opens(morph, roots, w, json(ASSETS)));
+let ASSETS; await setup(morph, async n => lists[n] ?? (await asset(ASSETS, 'data/check/' + n)).text(), lists['top.txt'], async w => opens(morph, roots, w, json(ASSETS)), async w => spokenOf(w, json(ASSETS)));
 export function lexicon(env) {
   ASSETS = env; morph.load = async n => (await asset(env, 'data/morph/' + n)).json();
   while (morph.b.size > 60) morph.b.delete(morph.b.keys().next().value);   // keeps memory well under the 128 MB limit
@@ -62,6 +62,12 @@ async function fushaOf(a, q, env) {
   const more = await sources(json(env)), by = l => l.map(k => more[k]?.title || k); return { fusha: { ...(F.say.length ? { words: F.say.map(x => ({ word: x.t, is: GIVES[x.is], by: by(x.by) })), licence: 'CC BY-SA 4.0' } : { words: [], note: F.none === 'none' ? 'Borrowed. No source here gives a fusha word for it.' : 'No source here names its fusha word.', ...(F.uses.length && { used_as_it_is_by: by(F.uses) }) }), ...(F.talk && { of_the_spoken_word: true }) } };
 }
 
+// The same letters as a word of today's spoken Arabic: what it means there, where it is said, and the lists that say so. Each list has its own licence
+let info; async function spokenOf(q, get) {
+  info ??= await get('data/said/ammiya.json').catch(() => null); if (!info) return null; const l = await cards(info, q, get).catch(() => []); if (!l.length) return null; const s = sense(l, q), by = [...new Set([...s.en.slice(0, 4), ...s.ar.slice(0, 2)].flatMap(x => x.by))]; if (!s.en.length && !s.ar.length) return null;
+  return { ...(s.en.length && { english: s.en.slice(0, 4).map(x => x.t) }), ...(s.ar.length && { arabic: s.ar.slice(0, 2).map(x => x.t) }), said_in: s.at.map(p => info.places[p]?.[1] || p), by: by.map(b => info.sources[b]?.name || b), licences: '/data/said/ammiya-licences.txt' };
+}
+
 export async function lookup(env, { q, reading: at = 0, book, chars = DEFAULT_CHARS }) {
   if (typeof q !== 'string' || !(q = clean(q))) throw new BadRequest('Give a word or a root in q, such as q=استقاموا or q=س ق ي.');
   if (q.length > MAX_LENGTH) throw new BadRequest(`q is longer than ${MAX_LENGTH} characters. Send one word at a time.`);
@@ -85,7 +91,8 @@ export async function lookup(env, { q, reading: at = 0, book, chars = DEFAULT_CH
       entries.push({ book: bookOf(bk), heading, ...(vol && { volume: vol }), page, ...(inferred && { root_inferred: true }), text, ...(all.length > chars && { truncated: true, full_length: all.length }), ...(editors?.length && { editor_notes: editors }) });
     }
   }
-  return { query: q, reading: a ? at : null, ...(hint && (hint.kind === 'two' ? { two_words: hint.words } : { perhaps_meant: hint.words })), ...(!sure && list.length && { exact: false, note: 'No list or analysis here has this word with these vowel marks. The readings are the nearest words.' }), readings: await Promise.all(list.map(async (x, i) => ({ ...reading(x), ...(i === at && !x.asRoot && { ...(x.x !== 'guess' && await stands(x, env)), ...await fushaOf(x, q, env) }) }))), entries, credits };
+  const spoken = a?.asRoot || / /.test(q) ? null : await spokenOf(q, json(env));
+  return { query: q, reading: a ? at : null, ...(list[0]?.slip ? { perhaps_meant: [list[0].full] } : list[0]?.full && { short_for: list[0].full }), ...(hint && (hint.kind === 'two' ? { two_words: hint.words } : { perhaps_meant: hint.words })), ...(!sure && list.length && { exact: false, note: 'No list or analysis here has this word with these vowel marks. The readings are the nearest words.' }), readings: await Promise.all(list.map(async (x, i) => ({ ...reading(x), ...(i === at && !x.asRoot && { ...(x.x !== 'guess' && await stands(x, env)), ...await fushaOf(x, q, env) }) }))), ...(spoken && { as_a_spoken_word: spoken }), entries, credits };
 }
 function cut(s, n) {                                // at a space, never between a letter and its vowel mark
   if (s.length <= n) return s; const t = s.slice(0, n), sp = t.lastIndexOf(' ');

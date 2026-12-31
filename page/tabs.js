@@ -79,7 +79,7 @@ export async function meanings() {
 
 /* what the sources say of the word itself: called wrong, weak, borrowed, or the better of two. Each with its book and place; where they differ, all of them. A mistake here is easy to report */
 export async function judged(report) {
-  await X.model.talking; const F = X.model.fusha, S = X.model.guess ? null : X.model.stand, st = S?.says || []; if (!F && (!S || !(st.length || S.src.length || S.made || S.is === 'differ'))) return null; const more = await Stand.sources(X.get), name = b => (typeof b === 'number' ? X.books[b].title : more[b]?.title || b), box = el('section', 'judged'); box.id = 'judged'; box.append(el('h4', '', 'ما قيل في الكلمة نفسها'));
+  await X.model.talking; const F = Stand.aside(X.model) ? null : X.model.fusha, S = X.model.guess ? null : X.model.stand, st = S?.says || []; if (!F && (!S || !(st.length || S.src.length || S.made || S.is === 'differ'))) return null; const more = await Stand.sources(X.get), name = b => (typeof b === 'number' ? X.books[b].title : more[b]?.title || b), box = el('section', 'judged'); box.id = 'judged'; box.append(el('h4', '', 'ما قيل في الكلمة نفسها'));
   const line = s => { const q = Stand.sentence(s, name), li = el('li'), via = (s.via || '').split(' / ').filter(v => v.length > 3).join('، '); q.says.forEach((t, i) => li.append(i === 1 ? (/[\u0621-\u064a] [\u0621-\u064a]/.test(t) ? t : X.link(t)) : t)); if (q.one) li.append(el('i', '', `، ${q.one}`)); li.append('.', el('small', '', `${q.by}${via ? `، عن ${via}` : ''}`)); return li; };
   if (F) box.append(...fusha(F, more));
   const rank = { accepted: 0, wrong: 1, spelling: 1, weak: 2, better: 3 }, l = [...st].sort((a, b) => (a.one || 0) - (b.one || 0) || (rank[a.is] ?? 4) - (rank[b.is] ?? 4)); if (l.length) box.append(some(l, line, 3, 'judged'));
@@ -181,7 +181,7 @@ export async function sections(tab) {
 const EN = () => document.documentElement.dataset.en === '1';
 const LANG = { ber: 'الأمازيغية', fr: 'الفرنسية', en: 'الإنجليزية', it: 'الإيطالية', tr: 'التركية', fa: 'الفارسية', es: 'الإسبانية', gr: 'اليونانية', he: 'العبرية', ota: 'التركية العثمانية', cop: 'القبطية', arc: 'الآرامية' }, FM = { pl: 'الجمع', f: 'المؤنث', pres: 'المضارع', du: 'المثنى' };
 const ltr = (t, c = '', l = 'en') => { const s = el('span', c, t); s.lang = l; s.dir = 'ltr'; return s; };
-export async function spoken() {
+export async function spoken(report) {
   const info = await Said.spokenInfo(), P = info.places, up = p => { const l = []; while ((p = P[p]?.[2])) l.push(p); return l; };
   // as exact as the source is: a region steps back when one of its countries is named, a town when its country is
   const where = at => at.filter(p => !(/^(LEV|GULF)/.test(p) ? at.some(q => q !== p && up(q).includes(p)) : up(p).some(q => at.includes(q) && !/^(LEV|GULF)/.test(q)))).map(p => P[p][0]);
@@ -197,7 +197,8 @@ export async function spoken() {
     const tog = (t, b) => { const n = X.btn(t, 'jump', () => { b.hidden = !b.hidden; n.ariaExpanded = String(!b.hidden); }); n.ariaExpanded = 'false'; foot.append(n); }; if (box.firstChild) tog(c.ex?.length ? 'أمثلة وتفصيل' : 'تفصيل', box); li.append(foot, box); if (veil.length) { const v = el('div', 'extra'); v.hidden = true; for (const m of veil) { const p = el('p', 'sense'); p.append(el('small', '', where(m.at).join('، ')), ' ', m.l === 'ar' ? m.t : ltr(m.t, '', m.l || 'en')); v.append(p); } tog('معنى قد يسيء', v); li.append(v); } return li;
   };
   const fine = cards.filter(c => !c.c), asked = cards.slice(0, own).filter(c => !c.c), rest = l => l.filter(c => !asked.includes(c)), kinds = [['ask', `«${X.model.one}»`, asked, 8], ['new', 'كلمات عامية', rest(fine.filter(c => c.pos !== 'phrase' && c.fs !== 2)), 8], ['phrase', 'عبارات', rest(fine.filter(c => c.pos === 'phrase')), 8], ['same', 'كالفصحى', rest(fine.filter(c => c.pos !== 'phrase' && c.fs === 2)), 8], ['rude', 'ألفاظ قد تسيء', cards.filter(c => c.c), 8]];
-  const box = parts('ammiya', kinds.map(([id, title, l, n]) => ({ id, title, n: l.length, make: () => some(l, item, n, 'a' + id) }))); if (!cards.length) box.append(note('لا كلمات عامية هنا بعد.')); box.append(note('كلام الناس اليوم، من معاجم مفتوحة لا من الكتب القديمة. أكثر المعاني بالإنجليزية كما في مصادرها. المصادر ورخصها في أسفل الصفحة.')); return box;
+  const box = parts('ammiya', kinds.map(([id, title, l, n]) => ({ id, title, n: l.length, make: () => some(l, item, n, 'a' + id) }))); if (!cards.length) box.append(note('لا كلمات عامية هنا بعد.')); box.append(note('كلام الناس اليوم، من معاجم مفتوحة لا من الكتب القديمة. أكثر المعاني بالإنجليزية كما في مصادرها. المصادر ورخصها في أسفل الصفحة.'));
+  await X.model.talking; if (Stand.aside(X.model)) { const s = el('section', 'judged'); s.id = 'asides'; s.append(el('h4', '', `«${bare(X.model.one)}» العامية بالفصحى`), ...fusha(X.model.fusha, await Stand.sources(X.get)), report('أهذا في غير موضعه؟ أبلغ عنه')); const d = el('div'); d.append(s, box); d.open = box.open; d.reach = box.reach; return d; } return box;
 }
 
 /* how it came to look as it does, by the rules of صرف, one step at a time */
@@ -248,11 +249,10 @@ export async function credits() { const i = await Said.spokenInfo(), ul = el('ul
 
 /* why a word has more than one root: under each root what the books say, in their own words, those that give the origin before those that only list the word there */
 export function roots() {
-  const m = X.model, two = m.a.more?.two || {}, d = el('div'); d.append(note('اختلفت المعاجم في أصل هذه الكلمة، فهي هنا كلمة واحدة على شجرتين. وهذا كلامها نفسه.'));
-  if (m.trees.length > 2) d.firstChild.textContent = 'اختلفت المعاجم في أصل هذه الكلمة، فهي هنا كلمة واحدة على ثلاث شجرات. وهذا كلامها نفسه.';
+  const m = X.model, two = m.a.more?.two || {}, d = el('div'); d.append(note('اختلفت المعاجم في أصل هذه الكلمة، فهي هنا كلمة واحدة بين أشجارها. وهذا كلامها نفسه.'));
   for (const t of m.trees) {
     const l = (two[t.key] || []).slice().sort((a, b) => b[8] - a[8] || a[0] - b[0]), h = el('h3'), ul = el('ul', 'finds'); h.append(X.link(wsp(t.root), 'to')); d.append(h);
-    if (!l.length) { d.append(note('ترد في مادته، ولا كتاب ينص على الأصل.')); continue; }
+    if (!l.length) { const by = h => { const n = parseInt(h || '0', 16); return X.books.map((b, i) => (Math.floor(n / 2 ** i) % 2 ? b.title : '')).filter(Boolean).join('، '); }, own = by(m.a.more?.at?.[t.key]), kin = by(m.a.more?.sister?.[t.key]); d.append(note(own ? `ترد في مادته في ${own}، ولا كتاب ينص على الأصل.` : kin ? `لم أجد هذه الكلمة نفسها في مادته، وإنما ترد فيها أخواتها في ${kin}.` : 'لم أجد كتابا يذكرها في مادته.')); continue; }
     if (l[0][8] < 0) { d.append(note('لم أجد كتابا ينص على هذا الأصل، وإنما ترد الكلمة في مادته في هذه الكتب:'), srcs([...new Set(l.map(c => c[0]))], b => go(l.find(c => c[0] === b)), b => { const c = l.find(c => c[0] === b); return cite({ vol: c[1], page: c[2] }); })); continue; }
     for (const c of l) { const [b, v, p, , , , , , how, who, text] = c, li = el('li', 'rel'); li.append(el('p', 'quote', `«${text}»`)); const f = srcs([b], () => go(c), () => cite({ vol: v, page: p })); f.append(el('span', '', [cite({ vol: X.books[b].id === 'qamus' || v === 1 && /^(mufradat|mukhtar|mujmal)$/.test(X.books[b].id) ? 0 : v, page: p }), who && (who === 'بعضهم' ? 'قول بعضهم' : `القائل: ${who}`), !how && 'عن موضعها في الترتيب'].filter(Boolean).join('، '))); li.append(f); ul.append(li); }
     d.append(ul);

@@ -148,6 +148,8 @@ export class Checker {
     const usual = this.common.get(w);               // the few everyday words people keep writing the same wrong way
     if (usual) { out.verdict = 'spelling'; out.grade = 'spelling'; out.write = [usual]; out.readings = readingsOf((await this.m.analyze(usual)).list.filter(a => a.exact)); out.root = out.readings[0]?.root ?? null; return out; }
 
+    if (its?.slip) { out.verdict = out.grade = 'spelling'; out.slip = true; out.write = [its.full]; out.readings = readingsOf([its]); out.root = its.root || null; return out; }       // another word can be written so, but hardly ever is
+
     const odd = /[ةى][\u0621-\u064a]/.test(w) || /^ء/.test(w) || CUT.test(w);   // ة or ى inside a word, a word starting with a bare hamza, or one cut off before its ending
     if (exact.length && !(odd && !(b && b.books > 2))) {
       out.verdict = 'word'; out.root = (its_ ? its : best)?.root || null; out.readings = readingsOf(inOrder(listed ? [listed, ...exact] : exact));
@@ -189,6 +191,7 @@ export class Checker {
       const fit = exact.some(a => fits(w0, a.diac)) || (b && b.diac && fits(w0, b.diac)) ;
       out.vowels = fit ? 'fit' : 'differ'; if (!fit) { const all = (await this.m.analyze(w)).list.filter(a => a.exact); out.write = [...new Set(all.map(a => a.diac))].slice(0, 4); out.readings = readingsOf(all); }
     }
+    if (its?.full && out.verdict === 'word') { out.full = its.full; out.root = its.root || null; out.readings = [...readingsOf([its]), ...(out.readings || [])].slice(0, 4); }       // بن is the word ابن, written as it is between two names
     // a rare word one easy mistake away from a common one is worth a second look; it is still a word
     if (suggest && !this.top && out.verdict === 'word' && !out.quran) { const k = await this.weight(w); if (k < 0.3) { const n = (await this.near(w, 2, false)).filter(x => x.cost <= 0.45 && x.k > k + 0.35); if (n.length) out.rare_near = n.map(x => x.word); } }
     return out;

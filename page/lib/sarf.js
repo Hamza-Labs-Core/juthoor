@@ -148,4 +148,6 @@ export async function hidden(a, known) {
   if (R[1] === 'ي') return mine(await known('ي' + R[0].replace('ء', 'أ') + 'ا' + R[2])).some(x => x.ft?.[1] !== 'p') ? 'i' : 'a'; return '';
 }
 // the steps, with the hidden vowel looked up where the word alone does not show it
-export async function explain(a, known) { let w = path(a); if (w?.open) { const pv = await hidden(a, known).catch(() => ''); w = pv ? path({ ...a, pv }) : { ok: 0, altered: 1 }; } return w || {}; }
+// a word of two roots is explained from the first of them that leads to it
+export async function explain(a, known) { const x = await from(a, known); if (!x.altered || x.steps?.length || !(a.roots?.length > 1)) return x; for (const r of a.roots) { const root = [...r]; if (root.join('') === [...(a.root || [])].join('')) continue; const y = await from({ ...a, root, key: r }, known).catch(() => null); if (y?.steps?.length || (y && !y.altered)) return y; } return x; }
+async function from(a, known) { let w = path(a); if (w?.open) { const pv = await hidden(a, known).catch(() => ''); w = pv ? path({ ...a, pv }) : { ok: 0, altered: 1 }; } return w || {}; }

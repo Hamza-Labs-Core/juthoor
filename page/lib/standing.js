@@ -34,6 +34,8 @@ export async function fusha(one, a, get, talk) {
   const theirs = talk || (!!a && a.x !== 'guess' && a.more?.l !== 's' && rows.every(r => r[1] === 's')); return theirs && none ? null : { say, none, uses: none ? [...new Set(rows.flatMap(r => r[2].flatMap(x => keys(x[3]))))] : [], talk: theirs };
 }
 const LEAD = { top: ['الفصيح: ', 'فصيح الكلمة العامية: '], same: ['في الفصحى: ', 'في الفصحى: '], also: ['وفي الفصحى أيضا: ', 'وتقال في العامية بمعنى: '], means: ['معناها: ', 'معناها في العامية: '] }, NONE = { none: 'كلمة معربة، ولم أجد لها بديلا فصيحا.', mute: 'لم أجد من ذكر فصيحها.' };
+// a word of the books that people also say in another sense: what its spoken sense is in fusha stands with the spoken words, not over the books' meanings
+export const aside = m => !!(m?.fusha?.talk && m.a?.in?.length && !m.a.segs?.some(s => s.k === 'pre' && !/مضارع|تعريف/.test(s.ar)));
 // the kinds of what is said, the surest first: [what stands before the words, the words]
 export const fushaSays = F => (F.none ? [[NONE[F.none], []]] : Object.keys(LEAD).map(k => [LEAD[k][+F.talk], F.say.filter(x => x.is === k)]).filter(x => x[1].length));
 export const sources = get => get('data/st/sources.json').catch(() => ({}));

@@ -28,10 +28,13 @@ const kindsOf = r => (r[3]?.pos ? [r[3].pos] : r[2].endsWith('w') ? (r[3]?.first
 function reading(row, kind, a) {
   const k = row[2].endsWith('w') || kind === 'v' ? kind : row[2].at(-1), keys = rootsOf(row), verb = kind === 'v', own = a && keys.includes(a.key);
   const base = a && (kindOf(a) === 'v') === verb && !(row[3]?.whole) ? { ...a, segs: a.segs.map(s => ({ ...s })) } : { x: 'book', exact: 1, diac: row[0].replace(/^ٱ/, 'ا'), gloss: a && row[3]?.whole ? a.gloss : '', pos: '', kind: verb ? 'v' : 'n', type: KIND[k] || null, pat: '', form: '', segs: [{ k: 'stem', t: row[0].replace(/^ٱ/, 'ا'), ar: '' }], feats: { ar: k === 'l' ? ['جمع'] : [], en: k === 'l' ? ['plural'] : [] }, alts: [], marks: true };
-  delete base.also; const stem = a?.segs?.find(s => s.k === 'stem')?.t || '', broken = own && (verb || !alike(stem, row[0])), wazn = (broken && base.wazn) || waznOf(row[0].replace(/ًا$/, ''), keys[0], verb) || (own && base.wazn) || '';      // كُتُب is of the وزن فُعُل, and not of that of كِتَاب
+  delete base.also; const stem = a?.segs?.find(s => s.k === 'stem')?.t || '', broken = own && (verb || !alike(stem, row[0])), fits = own && (verb || a.key === keys[0]), wazn = (broken && fits && base.wazn) || waznOf(row[0].replace(/ًا$/, ''), keys[0], verb) || (fits && base.wazn) || '';      // كُتُب is of the وزن فُعُل, and not of that of كِتَاب
   if (row[3]?.common) for (const s of base.segs) if (s.k === 'stem' && s.ar === 'علم') Object.assign(s, { ar: 'اسم', en: 'noun' });
   return Object.assign(base, { lex: alike(base.lex || '', row[0]) ? base.lex : row[0], wazn, pat: own ? base.pat : '', in: [...parseInt(row[2], 16).toString(2)].reverse().flatMap((b, i) => (b === '1' ? [i] : [])), key: keys[0], root: own && a.key === keys[0] ? a.root : shown(keys[0]), roots: keys, more: row[3] || {}, listed: row[0], ...(a && !own && { moved: 1 }), ...(row[3]?.common && { type: KIND.n, pos: 'noun' }), ...(!parseInt(row[2], 16) && { out: 1 }) });
 }
+
+// a word of several roots, seen from another of them: كَوْكَب is فَوْعَل of ك ك ب, and فَعْلَل of ك و ك ب. A verb keeps its form
+export const seenFrom = (a, key) => (key === a.key ? a : { ...a, key, root: shown(key), wazn: waznOf((a.listed || a.lex).replace(/ًا$/, ''), key, kindOf(a) === 'v') || (kindOf(a) === 'v' ? a.wazn : ''), pat: '' });
 
 /* ---- a word that no dictionary here has ---- */
 // Made by the rules of Arabic from a word of the list (متراضية from تراضى), or a name or a borrowed word that is seen elsewhere (build/rule.py: data/r/NNN.json). Asked for only when nothing else knows the word. It hangs on no tree
@@ -129,7 +132,7 @@ export async function look(M, R, q, load, at = 0, inside = false) {
   for (const a of raw) if (a.asRoot && !l.some(c => c.how === 'word' && c.row && (c.y.roots || []).includes(a.key))) l.push({ y: a, how: 'root', q: 0, fit: 1, i: l.length });
   l = sorted(one, l);
   // Without harakat, the reading that people mean comes first: يَجِبُ and not يُجِبْ (build/usual.mjs). The others keep their order
-  const usual = !marked && at < 99 && (await load(fileOf(one)))['+']?.[bare(nfc(one))]; if (usual) { const form = usual.replace('*', ''), its = l.map((c, i) => i).filter(i => { const y = l[i].y; return y.diac && !y.asRoot && kindOf(y) === (form === usual ? 'n' : 'v') && sounds(y.diac) === sounds(form) && bare(nfc(y.diac)) === bare(form); }), i = its.find(i => l[i].a) ?? its[0] ?? 0; if (i > 0) l.unshift(...l.splice(i, 1)); }
+  const usual = !marked && at < 99 && (await load(fileOf(one)))['+']?.[bare(nfc(one))]; if (usual) { const form = usual.replace('*', ''), its = l.map((c, i) => i).filter(i => { const y = l[i].y; return y.diac && !y.asRoot && kindOf(y) === (form === usual ? 'n' : 'v') && sounds(y.diac) === sounds(form) && bare(nfc(y.diac)) === bare(form); }), i = its.find(i => l[i].a) ?? its[0] ?? 0; if (i > 0 && !/^[=~]/.test(usual)) l.unshift(...l.splice(i, 1)); }
   if (twin) { const i = l.findIndex(c => c.fit > 1 && kindOf(c.y) === twin); if (i > 0) l.unshift(...l.splice(i, 1)); }
   if (at >= 99) { const r = ((await load(fileOf(one)))[letters(one)] || []).filter(r => (HARAKA.test(one) ? sounds(r[0]) === sounds(one) : r[0] === one))[at - 99], i = l.findIndex(c => c.row === r && c.how === 'word'); if (r && i > 0) l.unshift(...l.splice(i, 1)); }
   if (marked && l[0]?.fit) l = l.filter((c, i) => !i || c.fit || !c.row || c.row !== l[0].row);      // another form of the same word, with other harakat, is not what was asked
@@ -141,6 +144,8 @@ export async function look(M, R, q, load, at = 0, inside = false) {
   // the analysis still gives a word that no list has the root that is none (زلزلت: ز ل ز ل): it stands under the root that the entries went to (build/roots.py)
   list = list.map(y => !y.roots && y.key && !R.has(y.key) && old[y.key] && R.has(old[y.key]) ? { ...y, key: old[y.key], root: shown(old[y.key]), wazn: waznOf(y.lex, old[y.key], y.pos === 'verb'), pat: '', moved: 1 } : y);
   list = list.map(y => (y.x === 'deriv' && !y.wazn && y.key ? { ...y, wazn: waznOf(y.lex, y.key) } : y));
+  // = the same word written shorter (بن is ابن), ~ a slip for a word that is hundreds of times as common (لذيد for لذيذ). That word comes first, and what the letters can also be comes after it
+  if (usual && /^[=~]/.test(usual) && !inside) { const y = (await look(M, R, usual.slice(1), load, 0, true)).list[0]; if (y && !none(y) && !y.asRoot) list.unshift({ ...y, full: usual.slice(1), ...(usual[0] === '~' && { slip: 1 }) }); }
   const sure = !marked || (!!l[0] && l[0].how !== 'root' && l[0].fit > 0), top = list[0], more = at < 99 && (!top || /^(guess|obj2?)$/.test(top.x) || (!sure && !top.asRoot)) ? await byRule(one, load) : [];
   // A written form that the analysis cannot take apart (وكواسجهم), with the word that it is of; two words run together; or a likely slip (texts/all-words/spellings.tsv.xz: data/f/NNN.json)
   if (!more.length && !inside && at < 99 && (!top || /^(guess|obj2?)$/.test(top.x))) { const [kind, ...ws] = (await load(spelledFile(one)).catch(() => ({})))[bare(nfc(one)).replace(/ٱ/g, 'ا')] || [];
