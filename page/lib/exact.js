@@ -27,8 +27,8 @@ const JOINED = /^(?:ه|ها|هم|هن|هما|ك|كم|كن|كما|نا|ي|ني|ه
 export function same(asked, read, own = false) {
   const a = letters(asked), b = letters(read), z = a.length - 1; if (z < 0 || b.length !== a.length) return 0; let r = 3;
   for (let i = 0; i <= z; i++) {
-    const x = a[i], y = b[i], next = a[i + 1]; if (x.c !== y.c) return 0; if (!i && x.c === 'ا') continue; const after = a[i - 1]?.c === 'ل' && i < 4;
-    if (x.d !== y.d) { if (i === z) r = Math.min(r, x.d ? 1 : 2); else if (!after || (x.d && y.v === '\u0652')) { if (x.v || x.d) return 0; r = 1; } }
+    const x = a[i], y = b[i], next = a[i + 1]; if (x.c !== y.c) return 0; if (!i && x.c === 'ا') continue; const after = a[i - 1]?.c === 'ل' && i < 4 && i > 1 && /[ال]/.test(a[i - 2].c);      // the letter that ال or لل runs into. A word's own first ل doubles nothing: لَهَّب is not لَهَب
+    if (x.d !== y.d) { if (i === z) r = Math.min(r, 1); else if (!after || (x.d && y.v === '\u0652')) { if (x.v || x.d) return 0; r = 1; } }
     if (x.v === y.v) continue; const end = i === z || (i === z - 1 && next.c === 'ا' && (x.v === '\u064b' || y.v === '\u064b')), joined = !own && !end && JOINED.test(a.slice(i + 1).map(q => q.c).join(''));
     if (end || joined) { r = Math.min(r, 2); continue; } const u = x.v || (LONG[next.c] && !next.v && !next.d ? LONG[next.c] : ''), v = y.v || (LONG[next.c] && !b[i + 1].v && !b[i + 1].d ? LONG[next.c] : '');
     if (u === v || (!u && v === '\u0652') || (!v && u === '\u0652')) continue; if (!u || !v) { r = Math.min(r, 1); continue; } return 0;

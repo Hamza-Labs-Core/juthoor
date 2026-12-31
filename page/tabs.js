@@ -2,7 +2,7 @@
 import { player, parted, atRest, recording, howTo } from './voice.js';
 import { el, ar, cite, bare, wsp } from './lib/dictionary.js';
 import * as Said from './lib/said.js'; import * as made from './made.js'; import * as Recite from './recite.js';
-import { madeFrom, fits as agrees } from './lib/kin.js'; import { sorter, which, matches } from './lib/which.js'; import { modern } from './lib/exact.js';
+import { plainEnd } from './lib/letters.js'; import { madeFrom, fits as agrees } from './lib/kin.js'; import { sorter, which, matches } from './lib/which.js'; import { modern } from './lib/exact.js';
 import { says, isTool, partOf, toldAs } from './lib/small.js'; import * as Stand from './lib/standing.js';
 // a verb, also one that only the books have
 const isVerb = a => a?.pos === 'verb' || a?.kind === 'v';
@@ -15,7 +15,7 @@ const jump = (t, tab, spot) => X.btn(t, 'jump', () => X.same({ tab, spot }));
 
 // Is this headword the word that was asked for? Its letters are the same, and no vowel written in both differs
 const plainOf = s => bare(s).replace(/[إأآٱ]/g, 'ا').replace(/ى/g, 'ي'), spell = s => [...s.matchAll(/([\u0621-\u064a])([\u064b-\u0652\u0670]*)/g)].map(m => [plainOf(m[1]), /\u0651/.test(m[2]), m[2].match(/[\u064e-\u0650\u0652]/)?.[0] || '']);
-const agree = (a, b) => { const x = spell(a), y = spell(b); return x.length === y.length && x.every(([c, d, v], i) => c === y[i][0] && (i === x.length - 1 || ((!v || !y[i][2] || v === y[i][2]) && (d === y[i][1] || !(v && y[i][2]))))); };
+const agree = (a, b) => { const x = spell(a), y = spell(b); return x.length === y.length && x.every(([c, d, v], i) => c === y[i][0] && (i === x.length - 1 ? d === y[i][1] || !(d ? y[i][2] : v) : ((!v || !y[i][2] || v === y[i][2]) && (d === y[i][1] || !(v && y[i][2]))))); };
 const heads = (own, verb) => h => { const l = h.trim().split(' ')[0], t = [l]; if (!verb && /^[وف]?\u064e?ال/.test(l)) t.push(l.replace(/^[وف]?\u064e?ال/, '').replace(/^(.)([\u064b-\u0650]?)\u0651/, '$1$2')); for (const x of [...t]) t.push(x.replace(/(ه|ها|هم|ت|تا)[\u064b-\u0652]*$/, '')); return t.some(x => own.some(o => agree(x, o))); }, rest = s => s.replace(/[\u064b-\u0650]$/, '');
 const asked = () => { const a = X.model.a; if (!a?.lex || a.asRoot || X.model.guess) return null; return heads([rest(a.lex), a.segs.find(s => s.k === 'stem')?.t].filter(Boolean), isVerb(a)); };
 
@@ -36,8 +36,11 @@ const from = r => srcs([...new Set(r.map(p => p[0]))], b => X.toBook(r.find(p =>
 
 /* the meanings: under the word they explain, first those of the word that was asked for */
 const HEAD = s => bare(s).replace(/[إأآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/[^\u0621-\u064a ]/g, '').trim().replace(/^[وف]?ال/, '').replace(/^ال/, '');
+// the letters of a head that are doubled: غَفَّار and غِفَار do not stand under one word. The one that ال runs into is not doubled
+const twice = s => { const l = [...plainEnd(s.trim().split(' ')[0]).replace(/^[وف]?\u064e?[اٱ]ل\u0652?/, '').matchAll(/([\u0621-\u064a])([\u064b-\u0652\u0670]*)/g)].map((m, i) => i && m[2].includes('\u0651') ? i : 0).filter(Boolean); return l.length ? '|' + l : ''; };
 export async function meanings() {
-  const { m: rows, tw = [] } = await Said.meanings(X.model.said).then(d => d || { m: [] }), under = new Map(), by = new Map(); rows.forEach((r, i) => { if (!r) return; if (r[5] >= 0) return (under.get(r[5]) ?? under.set(r[5], []).get(r[5])).push(i); const h = r[0] ? HEAD(r[0]) : '-' + i; (by.get(h) ?? by.set(h, []).get(h)).push(i); });
+  const { m: rows, tw = [] } = await Said.meanings(X.model.said).then(d => d || { m: [] }), under = new Map(), by = new Map(); rows.forEach((r, i) => { if (!r) return; if (r[5] >= 0) return (under.get(r[5]) ?? under.set(r[5], []).get(r[5])).push(i); const h = r[0] ? HEAD(r[0]) + twice(r[0]) : '-' + i; (by.get(h) ?? by.set(h, []).get(h)).push(i); });
+  for (const [h, g] of [...by]) if (!h.includes('|') && h[0] !== '-' && !g.some(i => /[\u064b-\u0652]/.test(rows[i][0]))) { const to = [...by.keys()].filter(k => k.startsWith(h + '|')); if (to.length === 1) { by.set(h, [...g, ...by.get(to[0])].sort((a, b) => a - b)); by.delete(to[0]); } }      // a head without any mark goes with the only marked word of its letters
   const all = [...by.values()], like = asked(), as = like && sorter({ word: rest(X.model.a.lex), verb: isVerb(X.model.a) }, X.model.family), stem = like && X.model.a.segs.find(s => s.k === 'stem')?.t, nisba = like && /^(لعله )?منسوب/.test(madeFrom(rest(X.model.a.lex), X.model.family)?.how), of = (w, t) => { const s = as(w, t); return s.is === 'no' && stem && matches(stem, w.trim().split(' ')[0]) === 2 ? { is: 'yes', with: [] } : s; }, sure = (w, t = '') => of(w, t).is === 'yes' && (!nisba || /ي\u0651/.test(w.normalize('NFC')) || /منسوب|نسبة|نسبه|ينسب/.test(t)), hit = like && (w => sure(w)), head = i => rows[i][0] && sure(rows[i][0], rows[i][1]), inner = i => rows[i][6] ? rows[i][6].split(' ').find(hit) : ''; let mine = hit ? all.map(g => g.filter(i => head(i) || inner(i))).filter(g => g.length).sort((a, b) => b.some(head) - a.some(head)) : [];
   // the passages of a verb and a noun that are spelled the same, and those whose book prints no harakat that say which word is meant: apart, and with a line that says so
   const others = is => hit && !X.model.small ? all.map(g => g.filter(i => rows[i][0] && !mine.some(m => m.includes(i)) && of(rows[i][0], rows[i][1]).is === is)).filter(g => g.length) : [], twins = others('twin'), maybe = others('open'); const count = l => l.reduce((s, g) => s + g.length, 0);
@@ -74,8 +77,10 @@ export async function meanings() {
     if (twins.length) { const h = el('h3', '', verb ? 'والاسم ' : 'والفعل '), t = same >= 0 ? X.model.list[same].diac : `${rest(a.lex)}${verb ? '' : '\u064e'}`; h.append(same >= 0 ? X.link(t, '', same) : t); add(twins, 'twin', h); }
     if (maybe.length) { const p = note('لم يضبط الكتاب الكلمة هنا، فقد تكون '); [rest(a.lex), ...near].forEach((w, i) => p.append(i ? '، أو ' : '', i ? X.link(w) : el('b', '', w))); p.append('.'); add(maybe, 'maybe', p); }
     d.upTo = () => {}; d.to = i => lists.forEach(b => b.to(i)); return d; };
+  // the word is a tribe's name too: what the books say of it, short and in their words, before all the meanings, and the way to the whole passage (build/peoples.mjs)
+  const folk = !X.model.small && !X.model.guess && !a?.asRoot ? (a?.more?.folk || []).filter(f => rows[f[2]] && f[1] === X.model.said?.keys?.[0]) : [], people = folk.length ? el('div', 'folk') : null; if (people) for (const [b, , i, t] of folk.slice(0, 2)) { const p = el('p'); p.append(el('b', '', X.books[b].title), ': ', el('q', '', t), ' ', jump('النص كله', 'm', 'm-' + i)); people.append(p); }
   const n = count(mine) + count(maybe), box = parts('m', [{ id: 'mine', title: `«${a?.lex ? rest(a.lex) : ''}»`, n: n && n + count(twins) < count(all) ? n : 0, keep: X.model.small || (hit && !mine.length), make: whole }, { id: 'root', title: X.model.trees?.length > 1 ? `كل ما تحت ${X.model.trees.map(t => wsp(t.root)).join('، ')}` : `كل الجذر ${wsp(X.model.root)}`, n: X.model.small ? 0 : count(all), make: () => show(all, 'root') }]);
-  box.reach = async i => { const p = [...under].find(([, l]) => l.includes(i)); if (p) i = p[0]; await box.open('root', true); box.list?.to(i); return 'm-' + i; }; const part = X.model.small && isTool(X.model.a?.pos || '') && partOf(X.model.a.lex); if (part) box.prepend(note(`كلام المعاجم عن «${rest(X.model.a.lex)}» في كلامها عن «${part}».`)); return box;
+  box.reach = async i => { const p = [...under].find(([, l]) => l.includes(i)); if (p) i = p[0]; await box.open('root', true); box.list?.to(i); return 'm-' + i; }; const part = X.model.small && isTool(X.model.a?.pos || '') && partOf(X.model.a.lex); if (part) box.prepend(note(`كلام المعاجم عن «${rest(X.model.a.lex)}» في كلامها عن «${part}».`)); if (people) box.prepend(people); return box;
 }
 
 /* what the sources say of the word itself: called wrong, weak, borrowed, or the better of two. Each with its book and place; where they differ, all of them. A mistake here is easy to report */

@@ -206,8 +206,8 @@ export class Checker {
 const sound = d => { const s = say(d), v = show(s.p); return { ipa: v.ipa, latin: v.latin, syllables: v.parts, ...(!s.sure && { incomplete: true }) }; };
 export { sound };
 
-function fits(typed, diac) {                       // every vowel given agrees; the last letter's may be any case ending
+function fits(typed, diac) {                       // every vowel given agrees, and every doubled letter; the last letter's vowel may be any case ending
   const sp = s => [...s.replace(/[إأآٱ]/g, 'ا').matchAll(/([\u0621-\u064a])([\u064b-\u0652\u0670]*)/g)].map(m => [m[1], [...m[2]].filter(c => c !== '\u0652' && c !== '\u0670').sort().join('')]);
   const a = sp(typed), b = sp(diac); if (a.length !== b.length) return false;
-  return a.every(([l, v], i) => !v || i === a.length - 1 || v === b[i][1] || (l === 'ا') || (l === 'ل' && i < 3 && !b[i][1]) || v === b[i][1].replace('\u0651', '') || (i + 1 < a.length && 'اوىي'.includes(a[i + 1][0]) && !b[i][1]) || (i + 2 === a.length && a[i + 1][0] === 'ا'));
+  return a.every(([l, v], i) => !v || (i === a.length - 1 && v.includes('\u0651') === b[i][1].includes('\u0651')) || v === b[i][1] || (l === 'ا') || (l === 'ل' && i < 3 && !b[i][1]) || (i + 1 < a.length && 'اوىي'.includes(a[i + 1][0]) && !b[i][1]) || (i + 2 === a.length && a[i + 1][0] === 'ا'));
 }

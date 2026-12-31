@@ -39,11 +39,14 @@ def vow(w):
     w=PM.sub('',w).replace('\u0640',''); L=[(m[1],''.join(sorted(m[2]))) for m in re.finditer('([\u0621-\u063a\u0641-\u064a\u0671])('+V+')',w)]
     if len(L)>1 and L[0][0] in 'وف' and len(L)>3: L=L[1:]
     if len(L)>2 and L[0][0] in 'اأٱ' and L[1][0]=='ل': L=L[2:]; L and L.__setitem__(0,(L[0][0],L[0][1].replace('\u0651','')))
-    return L[:-1]
+    if L: L[-1]=(L[-1][0],'\u0651' if '\u0651' in L[-1][1] else '-' if re.search('[\u064b-\u0650]',L[-1][1]) else '')       # of the last letter only whether it is doubled: '-' is a letter that has a vowel and no shadda
+    return L
 def vconf(a,b):
     A,Bb=vow(a),vow(b)
     if len(A)!=len(Bb): return False
-    for (x,p),(y,q) in zip(A,Bb):
+    if A and {A[-1][1],Bb[-1][1]}=={'\u0651','-'}: return True
+    for (x,p),(y,q) in zip(A[:-1],Bb[:-1]):
+        if p and q and ('\u0651' in p)!=('\u0651' in q): return True       # a shadda is a letter: غَفَّار is not غَفَار
         p=p.replace('\u0670',''); q=q.replace('\u0670','')
         if p and q and p!=q and x not in 'اوي': 
             if p.replace('\u0651','')!=q.replace('\u0651','') and p.replace('\u0651','') and q.replace('\u0651',''): return True

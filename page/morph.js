@@ -245,11 +245,11 @@ function spellings(w) {
   return [...new Set(out)];
 }
 const bare = s => s.replace(/[إأآٱ]/g, 'ا');
-function agrees(typed, diac) {                     // typed vowels must match where given; the last letter's ending may differ
+function agrees(typed, diac) {                     // typed vowels must match where given, and a doubled letter is a letter of its own; the last letter's ending may differ
   const sp = s => [...bare(s).matchAll(/([\u0621-\u064a])([\u064b-\u0652\u0670]*)/g)].map(m => [m[1], [...m[2]].filter(c => c !== '\u0652').sort().join('')]);
   const a = sp(typed.replace(/\u0670/g, '')), b = sp(diac.replace(/\u0670/g, ''));
   if (a.length !== b.length) return false;
-  return a.every(([l, v], i) => !v || i === a.length - 1 || v === b[i][1] || (l === 'ا' && !b[i][1]) || (i && 'اوي'.includes(l)) || v === b[i][1].replace('\u0651', '') || (i + 1 < a.length && 'اوى'.includes(a[i + 1][0]) && !b[i][1]));
+  return a.every(([l, v], i) => !v || (i === a.length - 1 && v.includes('\u0651') === b[i][1].includes('\u0651')) || v === b[i][1] || (l === 'ا' && !b[i][1]) || (i && 'اوي'.includes(l)) || (i + 1 < a.length && 'اوى'.includes(a[i + 1][0]) && !b[i][1]));
 }
 
 function segments(a) {

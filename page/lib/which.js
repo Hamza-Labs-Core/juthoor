@@ -10,7 +10,7 @@ export function which(word, seen) {
   const a = of(word), b = of(seen), z = a.length - 1; if (z < 0 || b.length - 1 !== z) return 0; let sure = 2;
   for (let i = 0; i <= z; i++) {
     const x = a[i], y = b[i]; if (x.c !== y.c || (x.h && y.h && x.h !== y.h)) return 0; if (!i && (x.free || y.free)) continue;
-    if (i && x.d !== y.d) { if (y.d ? i < z || a.marked : i < z && x.v && y.v) return 0; sure = 1; }
+    if (i && x.d !== y.d) { if (y.d ? i < z || a.marked : i < z ? y.v : y.v && y.v !== '\u0652') return 0; sure = 1; }
     if (i === z) break; if (x.v && y.v && x.v !== y.v) return 0;
     if (!y.v && x.v && x.v !== '\u0652' && !('اوي'.includes(a[i + 1].c) && a[i + 1].bare && b[i + 1].bare)) sure = 1;
     if (!x.v && y.v && y.v !== '\u0652' && !('اوي'.includes(a[i + 1].c) && a[i + 1].bare)) sure = 1;

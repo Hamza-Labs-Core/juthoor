@@ -39,6 +39,12 @@ def opens(s,a,root,start,size=0):
         if full or (half and g) or (g and ':' in rest[:14]): return 2
     if full and T[0][0].translate(F) in SAY and any(derived(x[0],root) and x[0].translate(F) not in NOTHEAD for x in T[1:9]): return 1
     return 0
+HOW=set(w.translate(F) for w in 'ايضا محركة مثلثة مشددة مشدد مخففة مخفف ممدود ممدودة مقصور مقصورة مهموز مثل'.split())
+def names(t,root):
+    "does this unit only name its word, or how it is read, with nothing said of it?"
+    if re.search('[:=⟦«"]',t.rstrip(' :')) or len(t)>90: return False
+    T=[w.translate(F) for w in TOK.findall(DIA.sub('',t))]; T=[w for w in T if w!='و']
+    return len(T)<2 or all(w in HOW or VOW.fullmatch(w) or re.match('و?(?:بال(?:فتح|ضم|كسر|تحريك|تشديد|مد|قصر|تخفيف|سكون))',w) or (w not in NOTHEAD and derived(w,root)) for w in T)
 stem=lambda w:(lambda x:re.sub('(?<=...)(?:هما|ها|هم|هن|ات|ان|ون|ين|وا|نا|ه|ا|ت|ي)$','',x))(re.sub('^[وفبكل]?(?:ال)?(?=...)','',w))      # a word without what is joined to it, only to tell a new word from one that is there
 key_=lambda w:re.sub('^(?:وال|فال|ال|و)','',L(w))
 def root_(a):
@@ -66,6 +72,12 @@ def root_(a):
                 if cur: cur['z']=f
                 cur={'b':b,'n':n,'f':f if mine or f>60 else 0,'e':t,'z':N,'o':o,'p':[]}; mine.append(cur)
             cur['p'].append((f,t,g,q)); cur['e']=max(cur['e'],t)
+        # A book names several words and then says once what they mean: "the X. And the Y and the Z: ...". A unit that only names its word goes on into the one that says it, and at the end of an entry back into the one before
+        at_=lambda u:s[pos[u['f']]:pos[u['z']-1]+1]; i=0
+        while i<len(mine):
+            if len(mine)>1 and names(at_(mine[i]),root):
+                k=i+1 if i+1<len(mine) else i-1; x,y=mine[min(i,k)],mine[max(i,k)]; x['z']=y['z']; x['e']=max(x['e'],y['e']); x['p']+=y['p']; x['o']=max(x['o'],y['o']); mine.remove(y); i=max(0,min(i,k))
+            else: i+=1
         for u in mine:                                          # its words, from first to last letter, with what closes them
             u['pos']=pos; u['s_']=s; j=next(i for i in range(len(raw)) if cum[i+1]>u['f']); z=u['z']
             j2=next(i for i in range(len(raw)) if cum[i+1]>=z); u['j']=j; u['j2']=j2; u['cum']=cum; u['raw']=raw; U.append(u)

@@ -198,6 +198,9 @@ for r, rows in fam.items():                       # and what the lists brought i
         v = next((x for x in rows if x[1] == 'v' and said(x[0]) == said(w[0])), None); count_['nouns with the build of a verb'] += 1
         if v: v += [0] * (7 - len(v)); v[6] |= w[6] if len(w) > 6 else 0; rows.remove(w)
         else: w[1], w[2] = 'v', 'V'
+# the letter that ال runs into is said twice after ال alone: النَّجْم is نَجْم, and there is no نَّجْم
+for rows in fam.values():
+    for w in rows: w[0] = re.sub('^([\u0621-\u064a])([\u064b-\u0650]?)\u0651', r'\1\2', w[0])
 lists = collections.defaultdict(lambda: collections.defaultdict(list))       # word -> root -> its rows
 for r, rows in fam.items():
     for w in rows: lists[said(w[0])][r].append(w)

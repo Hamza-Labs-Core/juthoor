@@ -4,7 +4,7 @@ export const spell = s => [...s.matchAll(/([\u0621-\u064a])([\u064b-\u0652\u0670
 // Every mark that was written is in the other word too. A doubled letter counts, also at the end; the last vowel changes with the sentence and does not
 export function fits(q, w) {
   const a = spell(q), b = spell(w); if (a.length !== b.length) return false; const full = a.filter(x => x[3]).length >= a.length * .5;
-  return a.every(([c, d, v, any], i) => { const [e, f, u] = b[i], last = i === a.length - 1; return c === e && (!d || f || !i) && (d || !f || !i || a[i - 1][0] === 'ل' || !(last ? full : any)) && (last || !v || !u || v === u); });
+  return a.every(([c, d, v, any], i) => { const [e, f, u] = b[i], last = i === a.length - 1; return c === e && (!d || f || !i) && (d || !f || !i || (i > 1 && a[i - 1][0] === 'ل' && /[ال]/.test(a[i - 2][0])) || !(last ? full : any)) && (last || !v || !u || v === u); });
 }
 // The word that this one is made from, by the plain rules of the language and only when the root has that word: { how, from }
 export function madeFrom(word, fam) {

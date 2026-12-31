@@ -30,6 +30,7 @@ node build/first.mjs page                                    # a spelling that i
 node build/quran.mjs page                                    # every word of the Quran opens on itself, under its own root
 node build/usual.mjs page                                    # a spelling without harakat opens on the reading that people mean: texts/usual.tsv.xz. Before the trees are made, since a fruit keeps the number of its reading
 node build/came.mjs page                                     # how a word that never changes came about, in the books' words: texts/came.json
+node build/peoples.mjs page                                  # the words that the books call a tribe or a people, in their own words
 node build/small.mjs page                                    # loan words and names that have an article but no root
 node build/forest.mjs page/data
 node --max-old-space-size=5000 build/found.mjs page

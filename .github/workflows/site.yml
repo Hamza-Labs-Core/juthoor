@@ -110,6 +110,7 @@ jobs:
           node tests/device.mjs
           node tests/ink.mjs
           node tests/title.mjs
+          node tests/letters.mjs
           node tests/forest.mjs
           node tests/home.mjs
           node tests/small.mjs
