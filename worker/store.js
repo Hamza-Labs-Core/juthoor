@@ -26,8 +26,8 @@ export const text = async (env, x) => new Response(new Response((await packed(en
 export async function serve(request, env, path) {
   const x = placeOf(path); if (!x) return null; const etag = `"${x.tag}"`, head = { 'content-type': 'application/json', etag, 'cache-control': 'public, max-age=0, must-revalidate', 'x-content-type-options': 'nosniff', 'x-robots-tag': 'noindex' };
   if ((request.headers.get('if-none-match') || '').split(',').some(t => t.trim().replace(/^W\//, '') === etag)) return new Response(null, { status: 304, headers: head });
-  const [b, how] = await packed(env, x);
-  return new Response(request.method === 'HEAD' ? null : b, { encodeBody: 'manual', headers: { ...head, 'content-encoding': 'gzip', 'server-timing': `store;desc=${how}` } });
+  const t = Date.now(), [b, how] = await packed(env, x);
+  return new Response(request.method === 'HEAD' ? null : b, { encodeBody: 'manual', headers: { ...head, 'content-encoding': 'gzip', 'server-timing': `store;desc=${how};dur=${Date.now() - t}` } });
 }
 // One large file of it, whole: the table of the word check. What is kept near the reader is asked first
 export async function whole(env, key) {
