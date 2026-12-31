@@ -122,7 +122,7 @@ export class Checker {
     const out = await this.lists(input, o); delete out.made; delete out.seen; delete out.heads; if (!this.judge || out.verdict === 'none' || out.grade === 'letter') return out;
     const j = await this.judge(out.word).catch(() => null); if (!j) { if (out.verdict === 'mistake') { out.verdict = out.grade = 'spelling'; out.slip = true; } return out; } const word = out.verdict === 'word', near = j.nearest || [];
     if (j.answer === 'right') {
-      if (!word) { out.grade = j.spoken ? 'spoken' : out.books ? 'books' : j.held ? 'held' : 'printed'; if (j.spoken) out.spoken ||= { places: [] }; if (out.slip) out.likelier = out.write?.[0]; delete out.slip; delete out.near; delete out.write; delete out.split; }
+      if (!word) { out.grade = j.spoken ? 'spoken' : out.books ? 'books' : j.held ? 'held' : 'printed'; if (j.spoken) out.spoken ||= { places: [] }; if (out.slip) out.likelier = out.write?.[0]; delete out.slip; delete out.near; delete out.write; }
       out.verdict = 'word'; if (j.likelier) out.likelier = j.likelier; if (j.spoken && near[0]) out.formal = near[0]; return out;          // كزب is a word of five dictionaries, and far likelier كذب misspelled: both are said
     }
     delete out.likelier; const loose = out.verdict === 'spelling' && out.write?.length; if (word) { delete out.readings; delete out.root; delete out.roots; delete out.write; delete out.full; }

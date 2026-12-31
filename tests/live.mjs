@@ -11,7 +11,7 @@ const get = f => fetch(base + f), q = encodeURIComponent('استقاموا');
 const h = await get('/'), r = await get('/api/lookup?q=' + q), j = await r.json();
 ok('page', h.status === 200 && (await h.text()).includes('main.js') && (await get('/data/s/index.json')).status === 200 && (await get('/llms.txt')).status === 200);
 ok('lookup', r.status === 200 && r.headers.get('access-control-allow-origin') === '*' && j.readings[0].root === 'قوم' && j.entries.length > 10, j.entries.length + ' entries');
-const c = await get('/api/check?q=' + encodeURIComponent('أصتاذ')), cj = await c.json(); ok('word check', c.status === 200 && cj.words[0].near[0].word === 'أستاذ');
+const c = await get('/api/check?q=' + encodeURIComponent('أصتاذ')), cj = await c.json(); ok('word check', c.status === 200 && cj.words[0].answer === 'not known' && cj.words[0].write[0] === 'أستاذ');
 // A direct visit to a word or a root: its own title, its own text, the files of the page named from the top, and one address for each
 const visit = async (p, o) => { const r = await fetch(base + encodeURI(p), { redirect: 'manual', ...o }), t = await r.text(); return { s: r.status, to: decodeURI(r.headers.get('location') || ''), t, title: /<title>([^<]*)/.exec(t)?.[1] || '', at: decodeURI(/rel="canonical" href="([^"]*)/.exec(t)?.[1] || ''), hid: /noindex/.test(t) }; }, SITE = 'https://juthoor.hamzalabs.dev';
 const book = await visit('/كلمة/كتاب'), root = await visit('/جذر/كتب'), bird = await visit('/جذر/تنج');
