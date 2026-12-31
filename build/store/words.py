@@ -44,7 +44,7 @@ back = {i: r for r, i in root.items()}; out = []; dropped = 0; name = dict(q('se
 for w, r, b, v, p, e, j, f, t, how, who in q('select word,root,source,volume,page,entry,paragraph,start,stop,how,who from a.word_root'):
     if w in mine and (b is None or b < 14): continue
     k = eid.get((back[r], b, e)) if b is not None and b < 14 and e is not None else None                        # the entries were counted before some moved to their own root, so a place counts only when volume and page agree
-    if k is not None and (j is None or j >= len(text[k]) or letters(name[w])[:3] not in letters(text[k][j]) and letters(name[w])[1:] not in letters(text[k][j])): k = None; n['places that moved since the big list was made'] += 1
+    if k is not None and (j is None or j >= len(text[k]) or t is not None and t > len(re.findall('[\u0621-\u063a\u0641-\u064a]', text[k][j])) or letters(name[w])[:3] not in letters(text[k][j]) and letters(name[w])[1:] not in letters(text[k][j])): k = None; n['places that moved since the big list was made'] += 1
     if k is not None and (rows[k][5], rows[k][6]) != (v, p) and not (rows[k][6] <= p <= rows[k][6] + 40 and rows[k][5] == v): k = None; dropped += 1
     out.append((w, r, b, v, p, k, *((j, f, t) if k is not None or b is None or b >= 14 else (None, None, None)), how, who))
 c.executemany('insert into word_root values(?,?,?,?,?,?,?,?,?,?,?)', out); n['links of the big list'] = len(out); n['places without an entry number'] = dropped; n['places of the site that no entry has'] = lost
