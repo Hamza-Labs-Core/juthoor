@@ -6,7 +6,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: books-store
+  group: books-store-2
 env:
   WRANGLER_SEND_METRICS: "false"
 jobs:
@@ -60,6 +60,7 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           read -r sum name < <(grep spellings build/store/source.sha256); node build/store/get.mjs "source/$name" "$sum" /tmp/s.tar; mkdir /tmp/cols; tar -xf /tmp/s.tar -C /tmp/cols
+          node build/store/check.mjs --room > /tmp/room.log || { tail -1 /tmp/room.log; exit 1; }; node build/store/used.mjs
           python3 build/store/spellings.py /tmp/cols /tmp/spellings.db; node --no-warnings build/store/load.mjs /tmp/spellings.db juthoor-spellings
   books:
     needs: source
