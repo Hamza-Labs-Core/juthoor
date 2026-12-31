@@ -88,9 +88,10 @@ A word is stored once, and the link between a word and a root is a row of its ow
 | `explains`, `has` | the word stands in an entry of this root |
 | `list` | no book: the modern word list |
 
-**No list of words decides how many roots a word has.** Each root under which a book has the word is one of its roots, the root of most books first, and the page draws a tree for each. A new book or a new entry brings its trees by itself. Two rules on the text keep false roots out (`gloss` and `fits` in `build/word_roots.py`):
+**No list of words decides how many roots a word has.** Each root under which a book has the word is one of its roots, the root of most books first, and the page draws a tree for each. A new book or a new entry brings its trees by itself. Three rules on the text keep false roots out (`gloss`, `fits` and `tells` in `build/word_roots.py`):
 
 - An entry that only uses the word to explain another of its words does not count: السِّيد: الأَسَد is no root for أسد.
+- The books talk with some words everywhere: رَوَى, أصل, شيء, معنى. A word that stands in the text of one root in a hundred or more gets a second root only where a book tells of the word itself there: it gives its imperfect or its verbal noun (قال يقيل قيلولة), its plural or its meaning, or spells it out. ورَوى المنذري in ر أ ي is no root for رَوَى (`talk` and `tells`). The words are counted at every build, and no list names them.
 - The letters of the word have to come from the root: its strong letters in their order, with only letters that Arabic adds, and a weak letter or a hamza may stand for another (رَأْي under ر و ي). Where a weak letter does not show in its place (أَجْل under ج ل ي), half of the books that have the word are needed. What fails this stays in `more.from`: the entry is read for meanings, and the page speaks of no second root.
 
 A noun and a verb that are spelled the same and have different roots are two words (مَلَك the angel, مَلَكَ he owned). Two nouns that are spelled the same are one word with a tree for each root: no rule can tell them from one noun that the books file twice. Where no more than two books have a word, the root of today's word list counts as one book.

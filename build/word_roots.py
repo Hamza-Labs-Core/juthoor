@@ -165,12 +165,13 @@ places, verb_ = collections.defaultdict(list), {}; src = sqlite3.connect(DB)
 for root, w, b, v, p, n, j, f, t, ex, kind, sure in src.execute('select w.root,w.word,p.book,p.volume,p.page,p.entry,p.paragraph,p.start,p.stop,p.explains,w.kind,w.sure from words w join places p on p.word=w.id order by p.explains desc,p.book,p.entry,p.paragraph'):
     if sure == 3 or (root, said(w)) in adopted: places[said(w), root].append((b, v, p, n, max(j, 0), f, t, ex)); verb_[said(w), root, b, n, max(j, 0), f] = kind == 'v'
 text = {}
-def entry(root, b, n):
+def load(root):
     f = file_of[root]
     if f not in text:
         text[f] = collections.defaultdict(list)
         for e in J(f'{TEXT}/e-{f:03d}.json'): text[f][e[0], e[1]].append(e)
-    return text[f][root, b][n]
+    return text[f]
+def entry(root, b, n): return load(root)[root, b][n]
 def quote(root, b, n, j, f, t):                                               # the words of the book, as it prints them
     p = entry(root, b, n)[6][j]; at = [m.start() for m in LET.finditer(p)]; q = p[at[f]:at[t - 1] + 1]; return re.sub('⟦\\d+:\\d+⟧ ?', '', q + re.match('[\u064b-\u0652\u0670]*', p[at[t - 1] + 1:])[0])
 # السِّيد: الأَسَد explains another word of that article by this one, and does not put أسد under س ي د. So does وـ الأَسَدَ: طَرَدَهُ, what a verb is said of. The word before the colon is one of the article's own root, and nobody is quoted
@@ -253,8 +254,53 @@ for k in list(lists):
         elif mates[letters(l[0][0])]: loose += 1
     if not lists[k]: del lists[k]
 print('words without harakat that stand by themselves, though the same letters with harakat stand under another root:', loose)
+# The words that the books talk with: رَوَى, قال, أصل, معنى, شيء. They stand in the articles of hundreds of roots, and that an article has one says nothing. It is one of the article's words only where the book tells of it: وبابَ فلانٌ يَبِيبُ إذا حفر كُوَّةً, and not وأصلُها الدعاء or ورَوى المنذري
+TOK = re.compile('[\u0621-\u0652\u0670]+'); FORM = re.compile('(?:^|\\s)[(]?[وف]?(?:ال)?(?:جمع|جميع|اسم|مصدر|تصغير|واحد|نسبه|نعت|فاعل|مونث|منه|سمي|سميت|رجل|امراه|ناقه|فرس|ارض)[\u0621-\u064a]{0,3}[\\s:،(]*$')
+def talk():                                      # the words that stand, with these very harakat, in the text of one root out of a hundred or more
+    want = {k for k, by in lists.items() if len(by) > 1}; seen, known = collections.Counter(), {}
+    def of(t):
+        t2 = re.sub('^[وف]\u064e?(?=.{4})', '', t); return {y for x in (t, t2) for y in (said(x), said(re.sub('^ال([\u0621-\u064a])\u0651?', r'\1', re.sub('^الْ', 'ال', x)))) if y in want}
+    for f in sorted({*file_of.values()}):
+        by = collections.defaultdict(set)
+        for e in J(f'{TEXT}/e-{f:03d}.json'): by[e[0]].update(t for p in e[6] for t in TOK.findall(p))
+        for s_ in by.values():
+            here = set()
+            for t in s_:
+                if t not in known: known[t] = of(t)
+                here |= known[t]
+            seen.update(here)
+    print('common words:', sum(n > len(file_of) // 100 for n in seen.values())); return {w for w, n in seen.items() if n > len(file_of) // 100}
+TALK = talk()
+OF_ROOT = {}; strong = lambda y: re.sub(WEAK[:-1] + 'ة]', '', y)
+SPELT = re.compile('[)،(\\s]*ك(?!ذا|ذلك|ما |ان|ل |قول)[\u0621-\u064a]+[)\\s]*[:،]|\\W*(?:هو )?(?:علي )?(?:وزن|مفعول|فعل|ب(?:ال)?(?:كسر|فتح|ضم|همز|تشديد|تخفيف|تحريك|وزن|مد|قصر)|محركه|مهموز|مقصور|ممدود|ك\\S*(?:فعل|سحاب|كتاب|غراب|شداد|رمان|زبير|سميه|امير)|لغه(?:$|\\W)|مثلث|معروف|حرف|اسم (?:رجل|امراه|جبل|ارض)|[^.؛:]{0,20}(?:يجوز ان|ماخوذ|مشتق))')   # the book spells the word out, or says that it is one people use
+def of_verb(y, r): OF_ROOT.setdefault((y, r), fits(y, r) == 2 and (not re.search(WEAK, r) or bool(re.search('[ويا]', y[1:])))); return OF_ROOT[y, r]
+def tells(b, r, w, verb):                        # 2: the book tells of the word somewhere in the article of the root. 1: it says what the word means there, as it does of anything it quotes. 0: it only talks with it
+    c, weak = letters(w), 0; x_ = re.compile('(?<![\u0621-\u0652])[وف]?[\u064e]?(?:ال)?[\u0651\u0652]?' + '[\u064b-\u0652\u0670]*'.join({'ا': '[اأإآ]' if i < len(c) - 1 else '[اأإآى]', 'ي': '[يى]'}.get(q, q) for i, q in enumerate(c)) + '[\u064b-\u0652]*' + ('(?:(?:ت[\u064b-\u0652]*)?(?:ه[\u064b-\u0652]*ا?)?|ت[\u064b-\u0652]*)' if verb is not False else '(?:[\u064b]ا|ا[\u064b])?') + '(?![\u0621-\u0652])')
+    for e in load(r).get((r, b), []) if r in file_of else []:
+        for t in e[6]:
+            for m in x_.finditer(t):
+                x = re.sub('^ال[\u0651\u0652]?', '', re.sub('^[وف]\u064e?(?=.{3})', '', m[0]) if c[0] not in 'وف' else m[0])
+                if not agrees(x, w): continue
+                before, after = plain_(t[max(0, m.start() - 30):m.start()]), plain_(t[m.end():m.end() + 60]); near = [re.sub('^[وف](?=[يا])', '', y) for y in re.findall('[\u0621-\u064a]+', re.split('[.؛]', after)[0])[:4]]
+                if re.search('(?:^|\\s)[وف]?(?:هو|هي|ليس|كان|من|في|عن|علي|كل|بلا)\\s*$', before): continue
+                if verb is not False and (near[:1] and 'اذا' in near or any(re.match('ي|ا.*ه$', y) and of_verb(y, r) for y in near[:2]) or any(y[-1] == 'ا' and y != c and strong(y) == strong(c) and strong(c) for y in near)): return 2
+                if SPELT.match(after): return 2
+                if verb is not True and (re.search('\u064bا?$|ا\u064b$', m[0]) and any(y != c and len(strong(c)) > 1 and strong(c) in strong(y) for y in re.findall('[\u0621-\u064a]+', before)[-4:]) or FORM.search(before.translate(str.maketrans('ةؤ', 'هو'))) or re.match('\\s*[)»]?\\s*[:]', after) and len(re.findall('[\u0621-\u064a]+', x := re.split('[.؛،:\n(⟧]', before)[-1])) < 3 and not SAY.search(x) and not re.search('(?:^|\\s)[وف]?(?:امرو|ام|بن|بني|عبد)\\s*$', x)): return 2
+                if verb is not True and re.match('\\W[^.؛:]{0,25}\\s[(]?اي ', after): weak = 1
+    return weak
+def agrees(p, w):                                # may this print be the word: the same shadda and harakat, where the print has them
+    mark = lambda t: [(m[1], set(m[2])) for m in re.finditer('([\u0621-\u064a])([\u064b-\u0652\u0670]*)', t)]; a, b = mark(p)[:len(mark(w))], mark(w)
+    return len(a) == len(b) and all(i == len(b) - 1 or not x or not y or x == y or x == {'\u0651'} and '\u0651' in y for i, (x, y) in enumerate((x[1] - ({'\u0651', '\u0652'} if i == 0 else {'\u0652'}), y[1] - {'\u0652'}) for i, (x, y) in enumerate(zip(a, b))))
 def rooted(k, by, claims, verb):                 # the roots of a word, the root of most books first, and the books of each; and the roots whose entries explain it though its letters are not theirs
-    told = {r: books_of(k, r, verb, l) for r, l in by.items()}; its = {r: x for r, (x, _) in told.items()}; said_ = [r for r, _ in claims or []]; fit = {r: fits(l[0][0], r) for r, l in by.items()}; most = max(map(bits, its.values()))
+    told = {r: books_of(k, r, verb, l) for r, l in by.items()}; its = {r: x for r, (x, _) in told.items()}; talks = k in TALK
+    if talks:                                    # the root whose books tell the most of it stays, and another needs a book that tells of it
+        T, kinds = {}, {w[1] == 'v' for l in by.values() for w in l}; is_verb = verb if verb is not None else next(iter(kinds)) if len(kinds) == 1 else None
+        for r, l in by.items():
+            got = [tells(b, r, l[0][0], is_verb) for b in range(len(books)) if any((its[r] | (x[6] if len(x) > 6 else 0)) >> b & 1 for x in l)]; T[r] = got.count(2) or (got.count(1) if got.count(1) > 2 else 0)
+        front = max(sorted(T), key=lambda r: (T[r] > 0 and exact(by[r][0][0], r), T[r], exact(by[r][0][0], r), bits(its[r]))); second = sorted(map(bits, its.values()))[-2:][0] if len(its) > 1 else 0
+        for r, l in by.items():                  # nor does the root go that has twice the books of any other, or that today's list gives as well
+            if its[r] and not T[r] and r != front and not (exact(l[0][0], r) and not any(exact(x[0][0], q) for q, x in by.items() if q != r)) and bits(its[r]) < 2 * second and not any(w[3] or w[4] for w in by[r]) and not any(q == r for q, _ in two.get(k, [])): count['roots taken off words that their books only talk with'] += 1; its[r] = 0
+    said_ = [r for r, _ in claims or []]; fit = {r: fits(l[0][0], r) for r, l in by.items()}; most = max(map(bits, its.values()))
     list_ = {r for r, l in by.items() if not places[k, r] and fit[r] == 2 and most < 3 and exact(l[0][0], r) and any(w[3] or w[4] for w in l)}      # the root of today's list counts as one book where hardly any book has the word: إِيصَال is of و ص ل
     good = [r for r in by if r not in said_ and (r in list_ or its[r] and told[r][1] and (fit[r] == 2 or fit[r] and 2 * bits(its[r]) >= most))]      # تَمَكَّن is under ك و ن in half of the books
     order = lambda r: (-bits(its[r]) - (r in list_), not exact(by[r][0][0], r), -fit[r], -max(w[4] or 0 for w in by[r]), not any(w[3] for w in by[r]), r)
