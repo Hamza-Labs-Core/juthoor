@@ -1,5 +1,5 @@
 import re,pickle,sys,json,random
-from multiprocessing import Pool
+from multiprocessing import get_context; Pool=get_context('fork').Pool          # Python 3.14 starts a worker without what this file has read
 DIA=re.compile('[\u0610-\u061a\u064b-\u065f\u0670\u06d6-\u06ed\u0640]'); PM=re.compile(r'⟦(\d+):(\d+)⟧')
 def run(fn,args=()):
     with Pool(4) as p: r=p.starmap(_j,[(fn,k,args) for k in range(4)])

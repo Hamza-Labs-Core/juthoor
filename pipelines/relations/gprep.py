@@ -1,6 +1,6 @@
 import json,pickle,os,math
 from collections import defaultdict,Counter
-from multiprocessing import Pool
+from multiprocessing import get_context; Pool=get_context('fork').Pool          # Python 3.14 starts a worker without what this file has read
 def idf(k):
     from mgrp import stem,TOK,bare
     c=Counter()

@@ -1,7 +1,7 @@
 "synonyms, opposites, addad and the rest: each said once, with all its books"
 import json,re,pickle,sys,os
 from collections import defaultdict,Counter
-from multiprocessing import Pool
+from multiprocessing import get_context; Pool=get_context('fork').Pool          # Python 3.14 starts a worker without what this file has read
 from lib import DIA,PM,H,derived,omap
 from mgrp import B,BN,LET,TOK,bare,stem,F,vconf,vfull
 NL=re.compile('[^\u0621-\u063a\u0641-\u064a]'); ROOTS=set()

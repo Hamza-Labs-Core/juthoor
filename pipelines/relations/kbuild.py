@@ -1,7 +1,7 @@
 "plurals, verbs, proverbs, places ... and dialects: each said once with all its books"
 import json,re,pickle,sys,os
 from collections import defaultdict,Counter
-from multiprocessing import Pool
+from multiprocessing import get_context; Pool=get_context('fork').Pool          # Python 3.14 starts a worker without what this file has read
 import rbuild
 from rbuild import line_at
 from rbuild import Pl,L,nw,show,waw,norm_root,bad,under,lead,merge,cut,init

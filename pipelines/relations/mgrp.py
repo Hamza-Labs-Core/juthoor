@@ -1,7 +1,7 @@
 "meaning groups: split entries into passages, join those that say the same thing. grp.py N of M chunks"
 import json,re,pickle,sys,math,os
 from collections import Counter,defaultdict
-from multiprocessing import Pool
+from multiprocessing import get_context; Pool=get_context('fork').Pool          # Python 3.14 starts a worker without what this file has read
 from lib import DIA,PM,omap,derived
 I=json.load(open('s/index.json')); B=[b['id'] for b in I['books']]; BN={b:i for i,b in enumerate(B)}
 LET=re.compile('[\u0621-\u063a\u0641-\u064a]'); TOK=re.compile('[\u0621-\u063a\u0641-\u064a]+'); VTOK=re.compile('[\u0621-\u063a\u0640-\u065f\u0670\u0671]+')

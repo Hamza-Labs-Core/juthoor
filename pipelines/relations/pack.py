@@ -1,7 +1,7 @@
 "writes data/: small files by root, one family per tab. pack.py OUT"
 import json,re,pickle,sys,os,shutil,gzip
 from collections import defaultdict,Counter
-from multiprocessing import Pool
+from multiprocessing import get_context; Pool=get_context('fork').Pool          # Python 3.14 starts a worker without what this file has read
 from lib import DIA,PM
 from mgrp import bare,TOK,F,B,LET
 from rbuild import waw,L

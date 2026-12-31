@@ -1,7 +1,7 @@
 "examples of a root: Quran, poetry, hadith, each once with all its books, its wordings and the explanation the books give"
 import json,re,pickle,sys,os
 from collections import defaultdict,Counter
-from multiprocessing import Pool
+from multiprocessing import get_context; Pool=get_context('fork').Pool          # Python 3.14 starts a worker without what this file has read
 from lib import DIA,PM,H,derived,omap
 from mgrp import vconf,B,BN,LET,TOK,bare,stem,F
 NL=re.compile('[^\u0621-\u063a\u0641-\u064a]')
