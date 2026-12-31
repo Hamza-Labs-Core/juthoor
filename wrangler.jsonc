@@ -22,8 +22,8 @@
                  { "name": "LISTENER", "namespace_id": "20261231", "simple": { "limit": 120, "period": 60 } },
                  { "name": "SPEAKER", "namespace_id": "20261232", "simple": { "limit": 12, "period": 60 } }],
   // Readers' reports, in a private database (docs/REPORTS.md). build/reports_db.mjs makes it and puts its real id here when the site is published
-  // The site's own store, private (docs/STORE.md)
-  "r2_buckets": [{ "binding": "STORE", "bucket_name": "juthoor" }],
+  // The site's own store, private, and its copy in North America (docs/STORE.md)
+  "r2_buckets": [{ "binding": "STORE", "bucket_name": "juthoor" }, { "binding": "STORE_US", "bucket_name": "juthoor-us" }],
   "d1_databases": [{ "binding": "DB", "database_name": "juthoor-reports", "database_id": "00000000-0000-0000-0000-000000000000" }],
   // REPORTS holds a report only when the database can't take it, and this moves it over every quarter of an hour
   "triggers": { "crons": ["*/15 * * * *"] },

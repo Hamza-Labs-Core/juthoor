@@ -6,7 +6,7 @@ Every push to `main` runs the tests and then publishes to **juthoor.hamzalabs.de
 
 1. **The Cloudflare secrets.** `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`, the same two that the other Hamza Labs sites use. In the GitHub organization: Settings, Secrets and variables, Actions, open each one and add this repository to its access list. (An organization secret for "private repositories" does not reach a public one.) Never put a token in a file, an issue or a chat.
 2. **The rights contact.** An email address in `site.json`, under `contact`. The page shows it to rights holders.
-3. **The data.** A draft release in this repository with the file named in `site.json` under `data`. See [DATA.md](DATA.md).
+3. **The data.** The files named in `site.json` under `data`, in the site's own private store. See [STORE.md](STORE.md).
 4. **The word to open.** `"open": true` in `site.json`. Until then nothing is published, whatever else is there.
 
 If a new token is ever needed, use Cloudflare's "Edit Cloudflare Workers" template, limited to the Hamza Labs account and the hamzalabs.dev zone, and add the permission Account, D1, Edit for the readers' reports (see [REPORTS.md](REPORTS.md)). The first publish creates the address and its certificate by itself. It fails if a CNAME record named `juthoor` already exists.
@@ -24,11 +24,11 @@ Push the change to `main`, and the site follows.
 
 **Versions.** Each push to `main` that publishes the site is then tagged and released: v1.0.0, v1.0.1 and so on. For a bigger step, raise `version` in `package.json`. A release holds the code alone. The draft `data-1` is the data, and it must stay a draft.
 
-**What strangers can see.** The repository is public, and so are the logs of its Actions, so the tests print no more than a few words of any book. The data stays in the draft release. A pull request runs only the word tests: it gets no secret, no data and no right to write. The job that can read the draft and publish runs for `main` alone. Never upload the made site as an Actions artifact, because anyone could download it.
+**What strangers can see.** The repository is public, and so are the logs of its Actions, so the tests print no more than a few words of any book. The data stays in the site's private store. A pull request runs only the word tests: it gets no secret, no data and no right to write. The job that can read the store and publish runs for `main` alone. Never upload the made site as an Actions artifact, because anyone could download it.
 
 ## What it costs
 
-The page and its data are plain files. Cloudflare serves those free and without a cap on every plan.
+The page, the words and the roots are plain files. Cloudflare serves those free and without a cap on every plan. The books' text comes from the site's store through the Worker ([STORE.md](STORE.md)), so each piece a reader opens counts as one request, like a call of the API.
 
 The API runs code, so it counts. On the free plan (checked December 2026):
 

@@ -1,15 +1,38 @@
 # The site's own store
 
-Git holds the code. Data lives in the site's Cloudflare account, where only the site's Worker and its publishing run can read it. The books' text and the words are on their way there from the draft release (docs/DATA.md). What is there now:
+Git holds the code. The books' text and the words are data, and live in the site's Cloudflare account, where only the site's Worker and its publishing run can read them.
 
 | Where | What |
 |---|---|
-| R2, bucket `juthoor`, `words/` | the table of the word check (`worker/check_words.js`), one file of 14 MB, read once and kept for as long as a Worker lives |
+| R2, bucket `juthoor`, `packs/` | the text that readers see: entries, editors' notes, meanings, examples. Every piece is gzipped by itself and stands in a pack with its like |
+| R2, `words/` | the table of the word check (`worker/check_words.js`), one file of 14 MB, read once and kept for as long as a Worker lives |
+| R2, `source/` | the files that the site and the databases are made from (`site.json`, `data`) |
+| D1, `juthoor-words` | sources, roots, entries, words, and a row for each book that puts a word under a root: volume, page, and which entry. `entry.piece` names the piece in R2 that holds its text. No text of a book |
+| D1, `juthoor-spellings` | every spelling of the owner's library, with its counts and readings |
 
-**The bucket has no public address**, and `build/store/send.mjs` stops if it is ever given one. A file is named by its content, so it never changes: a new table is a new file, and `spellings` in `site.json` says which one the site asks for. Going back to an earlier version of the site brings its table back too, as long as that file is kept.
+`packs/` and `words/` have a second copy in the bucket `juthoor-us`. The first bucket is in eastern Europe, the second in North America, and the Worker asks the nearer one, and the other if that fails. From the American east coast the near copy answers in about 0.1 s, the far one in 0.3 s. How large a pack is makes no difference.
 
-## A new table
-1. Send it: `node build/store/send.mjs words.bin=words/THE_FIRST_16_OF_ITS_SHA256.bin`, with `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
-2. Put its name and SHA-256 in `site.json`, together with the code that goes with it, and push. The publishing run takes it from the store for its tests, and stops if it isn't there or isn't that file.
+**The buckets have no public address**, and `build/store/send.mjs` stops if one is ever given.
 
-`build/store/check.mjs` and `used.mjs` say whether the key works and how much room there is. The logs are public, so these scripts print no word, no id and no key.
+## How a page gets its text
+A page asks for `/data/s/e-012.json` as it always did. That is no file of the site any more, so the question comes to the Worker, which finds the piece in `worker/store.json` and reads just that stretch of its pack. The place near the reader keeps it. A piece's ETag is its content, so a browser that has it is not sent it again.
+
+No page waits for D1. It is where the words are kept, looked up and corrected.
+
+## Versions, and going back
+A pack, and a table, is named by what is in it and never changes. Each published version carries its own list of packs, so old and new never mix. Going back to an earlier version of the Worker brings its text back too: `build/store/keep.mjs` keeps the packs of the last two sets of text, and deletes older ones after each publish.
+
+## Taking a book down
+Add it to `hidden_books` in `site.json` and publish. Then run `node build/store/keep.mjs --only-this`, which deletes every older pack at once, and delete the book's rows in `juthoor-words`.
+
+## A new table for the word check
+1. Send it: `node build/store/send.mjs words.bin=words/THE_FIRST_16_OF_ITS_SHA256.bin`.
+2. Put its name and SHA-256 in `site.json`, together with the code that goes with it, and push.
+
+## The scripts, in `build/store/`
+- `pack.py PAGE OUT` packs the pieces after `build/site.sh`; `tests/store.mjs` compares each with the file it came from; `send.mjs --packs OUT` sends what is not there yet; `pack.py --take PAGE` takes the pieces out of the files that are published. Few and large files on purpose: writing is what R2 counts.
+- `words.py` makes the database of words from the site's own list (`KEEP=word-roots.db build/site.sh`) and the big list. `tests/words_db.py` checks every place in it against the text. `spellings.py` makes the other one from its columns.
+- `load.mjs FILE.db NAME` copies a database to D1 and compares every table. It fills an empty database only.
+- `check.mjs` and `used.mjs` say whether the key works and how much room there is.
+
+They need `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. The logs are public, so none of them prints a word, an id or a key.

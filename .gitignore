@@ -34,3 +34,5 @@ node_modules/
 /page/data/r/
 /page/data/f/
 /page/data/fu/
+/worker/store.json
+/.store/

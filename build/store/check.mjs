@@ -10,3 +10,4 @@ const use = await Promise.all((bs.result?.buckets || []).map(b => ask(`/r2/bucke
 console.log(`R2: sizes read for all: ${use.every(a => a.ok) ? 'yes' : 'no'}; more than 5 GB of 10 GB free: ${r2 < 5 * GB ? 'yes' : 'no'}; already over 10 GB: ${r2 > 10 * GB ? 'yes' : 'no'}`);
 const s = await ask('/workers/account-settings'); say('Workers settings', s, ` plan ${s.result?.default_usage_model ?? 'not said'}`);
 const p = await ask('/subscriptions'); say('Plan', p, p.ok ? ` Workers paid: ${(p.result || []).some(x => /workers/i.test(x.rate_plan?.id + x.rate_plan?.public_name) && x.price > 0) ? 'yes' : 'no'}` : '');
+if (process.argv.includes('--room') && !(d1 < 4 * GB && sizes.every(a => a.result?.file_size >= 0))) { console.log('There is not enough room for it within what the plan includes. Nothing was loaded.'); process.exitCode = 1; }

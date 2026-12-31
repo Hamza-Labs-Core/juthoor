@@ -4,7 +4,7 @@ This repository holds the code, the word lexicon and nothing of the books. Git k
 
 ## Where it is
 
-In a **draft release** of this repository named in `site.json` under `data`. Only people who can push here can see a draft, also while the repository is public. **Leave it a draft:** publishing the release would share the file.
+In the site's own **private store** on Cloudflare, under `source/`, as the files named in `site.json` under `data` ([STORE.md](STORE.md)). Until the end of 2026 it was in a draft release of this repository.
 
 | Folder in the file | Holds | Made by |
 |---|---|---|
@@ -15,14 +15,14 @@ In a **draft release** of this repository named in `site.json` under `data`. Onl
 | `check/` | word lists for checking a spelling | `pipelines/words/` |
 | `sources/` | small hand-made inputs of `pipelines/spoken/` | |
 
-With GitHub's `gh` signed in:
+With `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` set:
 
 ```
-GITHUB_REPOSITORY=Hamza-Labs-Core/juthoor build/get_data.sh     # into .data/, ignored by git
-build/site.sh                                                   # what the site serves, by site.json. About a minute
+build/get_data.sh     # into .data/, ignored by git
+build/site.sh         # what the site serves, by site.json. Some minutes
 ```
 
-To change the data: pack the folders again, attach the file to a new draft release, and put its name and checksum in `site.json`.
+To change the data: pack the folders again, send the file to the store under a new name (`node build/store/send.mjs FILE=source/NAME`), and put its name and checksum in `site.json`.
 
 ## What the site serves, under `page/data/`
 
