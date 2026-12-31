@@ -1,8 +1,5 @@
 // Runs for /api/* and /mcp (run_worker_first in wrangler.jsonc) and for an address that is not a file, such as /كلمة/كتاب (pages.js). The files never reach this code.
-import { lookup, listBooks, lexicon, BadRequest } from './api.js';
-import { checkWords, spelling } from './check.js';
-import { mcp } from './mcp.js';
-import { page } from './pages.js';
+import { BadRequest } from './refuse.js';
 import { report, sweep } from './reports.js';
 export { Reports } from './reports.js';
 import { voice, keeper } from './voice.js';
@@ -12,6 +9,8 @@ import { serve, from } from './store.js';
 import site from '../site.json' with { type: 'json' };
 export { Voices } from './voice.js';
 
+// What looks words up is large, and takes a tenth of a second to set up. A page asks for the text of its books far more often, and that needs none of it, so it is made ready when the first word is looked up
+let words; const ready = () => words ||= Promise.all([import('./api.js'), import('./check.js'), import('./mcp.js'), import('./pages.js')]).then(l => Object.assign({}, ...l)).catch(e => { words = null; throw e; });
 const OPEN = { 'access-control-allow-origin': '*', 'x-content-type-options': 'nosniff' };
 const say = (code, message, status, extra) => Response.json({ error: { code, message } }, { status, headers: extra });
 
@@ -31,21 +30,21 @@ export default {
       from(request); const piece = request.method === 'GET' || request.method === 'HEAD' ? await serve(request, env, url.pathname.slice(1)) : null; if (piece) return piece;
       // A file that is not here yet, asked for in the seconds while a new version of the site spreads: a plain no, that nobody keeps. A kept one would leave the page broken for as long as it is kept
       if (/\.(js|css|json|txt|xml|woff2|webp|png|jpg|svg|ico|webmanifest|map)$/i.test(url.pathname)) return new Response('Not found\n', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8', 'x-content-type-options': 'nosniff', 'cache-control': 'no-store' } });
-      if (!/^\/(api(\/|$)|mcp$)/.test(url.pathname)) return request.method === 'GET' || request.method === 'HEAD' ? await page(request, env, ctx) : say('method_not_allowed', 'Use GET.', 405, { allow: 'GET' });
+      if (!/^\/(api(\/|$)|mcp$)/.test(url.pathname)) return request.method === 'GET' || request.method === 'HEAD' ? await (await ready()).page(request, env, ctx) : say('method_not_allowed', 'Use GET.', 405, { allow: 'GET' });
       if (url.pathname === '/api/report') return await report(request, env, caller);
       if (url.pathname === '/api/voice') {
         if (request.headers.has('authorization')) return !(await env.LISTENER.limit({ key: 'keeper' })).success ? say('too_many_requests', 'Wait a minute.', 429) : await keyed(request, env) ? await keeper(request, env, { site }) : say('not_found', 'No such page.', 404);
-        return await voice(request, env, caller, { site, wait: p => ctx?.waitUntil(p), forms: async w => (await lexicon(env).analyze(w.replace(/[\u064b-\u0652\u0670]/g, ''))).list.filter(a => a.x !== 'guess').map(a => a.diac) });
+        return await voice(request, env, caller, { site, wait: p => ctx?.waitUntil(p), forms: async w => (await (await ready()).lexicon(env).analyze(w.replace(/[\u064b-\u0652\u0670]/g, ''))).list.filter(a => a.x !== 'guess').map(a => a.diac) });
       }
       if (url.pathname === '/api/recite') return await recite(request, env, caller, { site, wait: p => ctx?.waitUntil(p) });
       if (request.method === 'OPTIONS') r = new Response(null, { status: 204, headers: { 'access-control-allow-methods': 'GET, POST', 'access-control-allow-headers': 'content-type, accept, mcp-protocol-version, mcp-method, mcp-name', 'access-control-max-age': '86400' } });
       else if (!(await env.CALLER.limit({ key: caller })).success)
         r = say('too_many_requests', 'Too many requests from this address. Wait a minute, then go on more slowly. The limits are in /llms.txt.', 429, { 'retry-after': '60' });
-      else if (url.pathname === '/mcp') r = await mcp(request, env);
+      else if (url.pathname === '/mcp') r = await (await ready()).mcp(request, env);
       else if (request.method !== 'GET' && request.method !== 'HEAD') r = say('method_not_allowed', 'Use GET.', 405, { allow: 'GET' });
-      else if (url.pathname === '/api/lookup') { const p = url.searchParams; r = Response.json(await lookup(env, { q: p.get('q'), reading: p.get('reading') ?? undefined, book: p.get('book') ?? undefined, chars: p.get('chars') ?? undefined }), { headers: { 'cache-control': 'public, max-age=86400' } }); }
-      else if (url.pathname === '/api/books') r = Response.json(listBooks(), { headers: { 'cache-control': 'public, max-age=86400' } });
-      else if (url.pathname === '/api/check') { const p = url.searchParams; if (!p.has('spelling')) lexicon(env); r = Response.json(p.has('spelling') ? await spelling(env, p.get('spelling')) : await checkWords(env, p.get('q')), { headers: { 'cache-control': 'public, max-age=86400' } }); }
+      else if (url.pathname === '/api/lookup') { const p = url.searchParams; r = Response.json(await (await ready()).lookup(env, { q: p.get('q'), reading: p.get('reading') ?? undefined, book: p.get('book') ?? undefined, chars: p.get('chars') ?? undefined }), { headers: { 'cache-control': 'public, max-age=86400' } }); }
+      else if (url.pathname === '/api/books') r = Response.json((await ready()).listBooks(), { headers: { 'cache-control': 'public, max-age=86400' } });
+      else if (url.pathname === '/api/check') { const p = url.searchParams; const w = await ready(); if (!p.has('spelling')) w.lexicon(env); r = Response.json(p.has('spelling') ? await w.spelling(env, p.get('spelling')) : await w.checkWords(env, p.get('q')), { headers: { 'cache-control': 'public, max-age=86400' } }); }
       else r = say('not_found', 'There is /api/lookup, /api/check and /api/books. See /llms.txt.', 404);
     } catch (e) {
       if (e instanceof BadRequest) r = say('bad_request', e.message, 400);

@@ -21,7 +21,7 @@ export const credits = { text: TEXT, analysis: ANALYSIS, ...(NOTES && { editor_n
 
 const json = env => async f => (await asset(env, f)).json();
 export const asset = async (env, path) => { const x = placeOf(path); if (x) return new Response(await text(env, x)); const r = await env.ASSETS.fetch(`https://assets.local/${path}`); if (!r.ok) throw Error(`${path}: ${r.status}`); return r; };
-// Set up while the Worker starts, which has a second of its own, so that a request spends its 10 ms on the lookup alone.
+// Set up once in the life of a Worker, before the first word is looked up (index.js).
 const morph = new Morph(async () => core, roots, fixes.fix); await morph.init();
 let ASSETS; await setup(morph, async n => lists[n] ?? (await asset(ASSETS, 'data/check/' + n)).text(), lists['top.txt'], async w => opens(morph, roots, w, json(ASSETS)), async w => spokenOf(w, json(ASSETS)));
 export function lexicon(env) {

@@ -6,7 +6,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: books-store-6
+  group: books-store-7
 env:
   WRANGLER_SEND_METRICS: "false"
 jobs:
@@ -88,7 +88,7 @@ jobs:
       - name: The site without its pieces is ready to go out
         run: python3 build/store/pack.py page .store && node tests/store.mjs page .store && python3 build/store/pack.py --take page && npx wrangler deploy --dry-run 2>&1 | grep -iE "upload|error|STORE" | cut -c1-200
   trial:
-    if: false # timed in the run before
+    if: github.ref == 'refs/heads/books-store'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
