@@ -30,7 +30,7 @@ python3 build/pack_core.py page/data/morph/core.json core.json && mv core.json p
 python3 build/family.py lexicon .data/family
 ```
 
-The folders `relations/`, `spoken/` and `check/` of the data come from [pipelines/](../pipelines/README.md). `python3 build/parchment.py page` paints the sheet that an opened book lies on, and `python3 build/leaf.py page` what the examples are written on and with.
+The folders `spoken/` and `check/` of the data come from [pipelines/](../pipelines/README.md), and `build/site.sh` makes `relations/` itself. `python3 build/parchment.py page` paints the sheet that an opened book lies on, and `python3 build/leaf.py page` what the examples are written on and with.
 
 ## Shamela 4
 

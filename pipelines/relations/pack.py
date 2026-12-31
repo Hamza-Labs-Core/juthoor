@@ -75,7 +75,7 @@ def split(r,items,name,extra=None):
     return [(r if q==0 else f'{r}#{q+1:02d}',a,p) for q,(a,p) in enumerate(parts)]
 if __name__=='__main__':
     with Pool(4) as p: A={k:v for d in p.imap_unordered(work,range(32)) for k,v in d.items()}
-    rel=pickle.load(open('rel.pkl','rb')); kind=pickle.load(open('kind.pkl','rb')); Q={f'{a}:{b}':t for a,b,t in json.load(open('quran.json'))}; qi=json.load(open('qidx.json')); qi['لءلء']=qi.pop('لءء')
+    rel=pickle.load(open('rel.pkl','rb')); kind=pickle.load(open('kind.pkl','rb')); Q={f'{a}:{b}':t for a,b,t in json.load(open('quran.json'))}; qi=json.load(open('qidx.json'))
     st=Counter(); rec={k:[] for k in 'mxrds'}; has_all=Counter()
     for r in sorted(A):
         M,X=A[r]

@@ -142,7 +142,7 @@ def work(c):
             if pl in g['r']: continue
             g['r'].append(pl); g['pe'].append(ei); g['L'].append((x,m,clean(h['intro']),h['t'],w))
         for g in HG:
-            q=max(range(len(g['L'])),key=lambda q:(g['L'][q][3]=='quoted',min(len(g['L'][q][4]),25),g['r'][q][0]==8,-q)); order=[q]+[x for x in range(len(g['r'])) if x!=q]; pos={o:i for i,o in enumerate(order)}
+            q=max(range(len(g['L'])),key=lambda q:(g['L'][q][3]=='quoted',min(len(g['L'][q][4]),25),B[g['r'][q][0]]=='nihaya',-q)); order=[q]+[x for x in range(len(g['r'])) if x!=q]; pos={o:i for i,o in enumerate(order)}
             x,m,intro,t,w=g['L'][q]; v=[]; W=set(w)
             for o in order[1:]:
                 y=g['L'][o]; d=[z for z in y[4] if z not in W]

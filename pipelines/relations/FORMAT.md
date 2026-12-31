@@ -13,7 +13,6 @@ Version 1, 29 December 2026. One small file per tab. Everything is said once: on
 | dialects | `d/NNNN.json` | `dialect` (a named tribe or region) and `variant` (لغة، with nobody named) |
 | more | `s/NNNN.json` | `plural` `verb` `feminine` `diminutive` `figure` `proverb` `origin` `itba` `place` `name` `plant` `animal` `error` `dispute` |
 | Quran list | `quran/roots/NNNN.json`, `quran/text/SSS.json` | every place a root occurs, and the text by sura |
-| tribe pages | `tribes/index.json`, `tribes/features.json` | the index by tribe, and العنعنة، الكشكشة… with the books' words |
 
 Books and videos are not here. The books tab is the full entries, the videos are another thread's.
 

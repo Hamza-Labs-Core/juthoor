@@ -5,6 +5,20 @@ LIN=re.compile(r'^\s*(?:⟦\d+:\d+⟧\s*)?[(\[«"]?\s*([^:﴿﴾«»]*?)\s*(?:\.
 L=lambda s: len(re.sub('[^ء-ي]','',DIA.sub('',s)))
 def good(a,b):
     x,y=L(a),L(b); return 9<=x<=48 and 9<=y<=48 and .55<=x/y<=1.85 and '.' not in a+b and not re.search('[0-9٠-٩]',a+b)
+INTR=re.compile(r'(?:قال|قالت|قوله|قول|انشد[ء-ي]*|شعر|رجز|الراجز|الشاعر|بيت|بعده|قبله|ويروي|مثله|قوله)[^.؛:]{0,60}:\s*$')
+NM=re.compile(r'(?:الحديث|حديث|المثل|تعالي|الفراء|عز وجل|التنزيل|قوله تعالي|النبي|سبحانه)')
+def lineof(ps,j,after=False):
+    "the two halves of the line of verse that a paragraph is, or one half and nothing where the book prints only that. after: the paragraph before was verse too"
+    if '...' not in ps[j][6] and '…' not in ps[j][6]: return None
+    m=LIN.match(PM.sub('',ps[j][6]))
+    if not m: return None
+    a,b=m[1].strip(' ()،'),m[2].strip(' ()،.')
+    if good(m[1],m[2]): return a,b
+    x,y=L(a),L(b); before=ps[j-1][7] if j else ''
+    if (after or INTR.search(before) and not NM.search(before[-45:])) and not re.search('[0-9٠-٩]|[ء-ي]{2}\\. ',a+' '+b) and max(x,y)<=60:          # the book says before it that it is verse
+        if min(x,y)==0 and max(x,y)>=9: return a or b,''
+        if min(x,y)>=6: return a,b
+    return None
 def load(k):
     d=defaultdict(dict)
     for r in pickle.load(open(f'P{k}.pkl','rb')): d[r[0]][r[1]]=r
@@ -14,12 +28,12 @@ def job(k):
     for e,ps in load(k).items():
         n=max(ps)+1; j=0
         while j<n:
-            rec=ps[j]; m=LIN.match(PM.sub('',rec[6])) if '...' in rec[6] or '…' in rec[6] else None
-            if m and good(m[1],m[2]):
-                run=[(j,m[1].strip(' ()،'),m[2].strip(' ()،.'))]; i=j+1
+            rec=ps[j]; m=lineof(ps,j)
+            if m:
+                run=[(j,*m)]; i=j+1
                 while i<n:
-                    m2=LIN.match(PM.sub('',ps[i][6])) if '...' in ps[i][6] or '…' in ps[i][6] else None
-                    if m2 and good(m2[1],m2[2]): run.append((i,m2[1].strip(' ()،'),m2[2].strip(' ()،.'))); i+=1
+                    m2=lineof(ps,i,True)
+                    if m2: run.append((i,*m2)); i+=1
                     else: break
                 intro=ps[j-1] if j else None; t=TAIL.search(intro[7][-140:]) if intro else None
                 it=''

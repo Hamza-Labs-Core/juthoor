@@ -35,7 +35,7 @@ jobs:
     needs: words
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     permissions:
       contents: write # to tag and release a version. Only that step is given the token
     steps:
