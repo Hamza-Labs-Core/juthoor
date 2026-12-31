@@ -1,0 +1,30 @@
+name: Store speed
+# Which place for the site's private store is quickest. It publishes nothing, and prints no key, no id and no text. Only on its own branch
+on:
+  push:
+    branches: [store-speed]
+permissions:
+  contents: read
+jobs:
+  near:
+    if: github.ref == 'refs/heads/store-speed'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      WRANGLER_SEND_METRICS: "false"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts
+      - name: Measure
+        run: |
+          mkdir -p .p/packs .p/small; P=$(cat build/store/trial/pack.txt); node build/store/get.mjs "packs/$P" "$(cat build/store/trial/pack.sha256)" ".p/packs/$P"
+          for i in 1 2 3 4 5 6 7 8 9 10 11 12; do head -c 11000 /dev/urandom > .p/small/$i; done
+          S=$(for i in .p/small/*; do echo "$i=trial/$(basename $i)"; done); node build/store/send.mjs $S; STORE_BUCKET=juthoor-us STORE_NEAR=enam node build/store/send.mjs $S ".p/packs/$P=packs/$P"
+          node build/store/trial/near.mjs
