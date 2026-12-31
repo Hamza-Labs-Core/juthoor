@@ -3,7 +3,7 @@
 import { rootKey, dediac } from '../page/morph.js';
 import { clean, entriesOf, keysOf, MAX_LENGTH } from '../page/lookup.js';
 import { look } from '../page/lib/placed.js'; import { madeOf } from '../page/lib/standing.js';
-import { articleOf, says } from '../page/lib/small.js';
+import { articleOf, says, toldAs } from '../page/lib/small.js';
 import { matches, which } from '../page/lib/which.js';
 import { pathOf, wordAt, titleOf, slug } from '../page/lib/names.js';
 import man from '../page/data/said/manifest.json' with { type: 'json' };
@@ -43,7 +43,7 @@ async function ofWord(env, w) {
   if (!a || a.x === 'guess') return { of: w, rows: [], words: [], listed: false };
   if (a.asRoot) return { ...await ofRoot(env, wsp(a.key)), of: w, listed: false };
   const key = keysOf(a).find(k => roots.has(k)), lex = dediac(a.lex || a.diac), self = key && slug(key) === lex ? wsp(key) : lex; if (!key) {                                                                     // no root, and yet the books explain it: إذا, درهم
-    const k = await articleOf(a, async f => (await asset(env, f)).json()).catch(() => null), f = k && says(a.lex); if (!k || !roots.has(k)) return { of: w, self, a, rows: [], words: [], listed: false };
+    const k = await articleOf(a, async f => (await asset(env, f)).json()).catch(() => null), f = k && says(toldAs(a.lex)); if (!k || !roots.has(k)) return { of: w, self, a, rows: [], words: [], listed: false };
     const here = (await meanings(env, k)).map(r => [r, f(dediac(r[1]).replace(/[⟦⟧]/g, ''))]).filter(x => x[1] >= 0).sort((x, y) => x[1] - y[1]).map(x => x[0]); return { of: w, self, a, rows: here, words: [], listed: true };
   }
   const keys = keysOf(a).filter(k => roots.has(k)), [lists, trees] = await Promise.all([Promise.all(keys.map(k => meanings(env, k))), Promise.all(keys.map(k => family(env, k)))]), words = trees[keys.indexOf(key)], all = lists.flat(), me = plain(a.lex), said = t => Math.max(matches(a.lex, t), which(a.diac || a.lex, t)), at = r => plain(r[0]) === me ? said(r[0].trim().split(' ')[0]) : 0;      // the harakat inside a word make it another word: رَبّ is not رُبّ
