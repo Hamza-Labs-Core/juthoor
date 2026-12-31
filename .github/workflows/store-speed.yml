@@ -24,7 +24,6 @@ jobs:
       - run: npm ci --ignore-scripts
       - name: Measure
         run: |
-          mkdir -p .p/packs .p/small; P=trial.bin; head -c 42000000 /dev/urandom > .p/packs/$P
-          for i in 1 2 3 4 5 6 7 8 9 10 11 12; do head -c 11000 /dev/urandom > .p/small/$i; done
-          S=$(for i in .p/small/*; do echo "$i=trial/$(basename $i)"; done); node build/store/send.mjs $S ".p/packs/$P=trial/$P"; STORE_BUCKET=juthoor-us STORE_NEAR=enam node build/store/send.mjs $S ".p/packs/$P=trial/$P"
+          mkdir -p .p/x; r() { head -c $2 /dev/urandom > .p/x/$1; }; r 42m-1 42000000; for i in $(seq 6); do r 4m-$i 4000000; done; for i in $(seq 12); do r 1m-$i 1000000; done; for i in $(seq 24); do r 250k-$i 250000; done; for i in $(seq 48); do r 11k-$i 11000; done
+          S=$(for i in .p/x/*; do echo "$i=trial/$(basename $i)"; done); node build/store/send.mjs $S & STORE_BUCKET=juthoor-us STORE_NEAR=enam node build/store/send.mjs $S; wait
           node build/store/trial/near.mjs
