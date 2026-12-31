@@ -28,7 +28,7 @@ def vowelled(k, v):
 def main(src, out):
     C = collections.Counter(); B = collections.defaultdict(int); V = collections.defaultdict(collections.Counter)
     with Pool() as p:
-        for c, b, v in p.imap_unordered(one, sorted(glob.glob(src + '/**/e-*.json', recursive=True))):
+        for c, b, v in p.imap(one, sorted(glob.glob(src + '/**/e-*.json', recursive=True))):
             C.update(c)
             for k, x in b.items(): B[k] |= x
             for k, x in v.items(): V[k].update(x)
