@@ -59,9 +59,9 @@ function block(m, k, size, line) {
 
 /* ---- the picture ---- */
 const SMALL = () => html.clientWidth < 1100 || innerHeight < 520;
-function plan(one, from) {
+function plan(one, at) {
   const W = html.clientWidth, small = SMALL(), RH = clamp(innerHeight, 640, 1180), trail = !document.getElementById('trail').hidden;
-  if (small) { const top = trail ? 104 : 70, side = W / 2, half = one ? Math.min(W / 2 - 8, 250) : Math.min(W / 4 - 4, 180), crown = from, ground = crown + (one ? 372 : 360), H = ground + 206; return { W, H, small, one, top, ground, half, crown, cx: one ? [W / 2, W / 2] : [W * .75, W * .25], col: [[side, side], [0, side]] }; }
+  if (small) { const top = trail ? 104 : 70, side = W / 2, half = one ? Math.min(W / 2 - 8, 250) : Math.min(W / 4 - 4, 180), crown = at, ground = crown + (one ? 372 : 360), H = ground + 206; return { W, H, small, one, top, ground, half, crown, cx: one ? [W / 2, W / 2] : [W * .75, W * .25], col: [[side, side], [0, side]] }; }
   const ground = Math.round(RH * .705), H = RH - 60, half = one ? clamp(W * .19, 216, 380) : clamp(W * .152, 168, 330), gap = 26, crown = trail ? 172 : 150; if (one) { const cx = W / 2, w = W / 2 - half - gap - 34; return { W, H, small, one, top: trail ? 112 : 84, ground, half, crown, cx: [cx, cx], col: [[cx + half + 34, w], [gap, w]] }; }
   const from = gap + half * 2 + 26, to = W - from, mid = to - from; return { W, H, small, one, top: trail ? 112 : 84, ground, half, crown, cx: [W - gap - half, gap + half], col: [[from + mid / 2 + 8, mid / 2 - 8], [from, mid / 2 - 8]], mid: [from, mid] };
 }
