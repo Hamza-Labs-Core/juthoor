@@ -53,6 +53,7 @@ npm test
 |---|---|
 | `site.json` | settings: open or not, rights contact, hidden books, editors' notes, which data |
 | `page/index.html`, `main.js`, `tabs.js`, `trail.js`, `touch.js`, `voice.js`, `style.css` | the page: what is shown, the tabs, back and forward, tapping any word, sound |
+| `page/versus.js`, `choose.js`, `page/lib/pair.js` | two words side by side: the picture, which word to set beside another, and what the books say of the two together. All by rule, no list of pairs |
 | `page/forest.js`, `scene.js`, `grow.js`, `rise.js`, `wood.js` | the drawing: the forest, sky and ground, the shape of a tree, its growth, the bark. All drawn by code |
 | `page/lib/` | what the page knows. `dictionary.js` turns a search into one model, `placed.js` says which word of the books' list a spelling is, `kin.js` the word that a word comes from |
 | `page/morph.js`, `lookup.js`, `check.js`, `sound.js` | word analysis, what a search means, spelling, pronunciation. Shared with the API |

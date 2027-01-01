@@ -35,7 +35,7 @@
  </section>
  <script>
 // The word of the address stands under a sky from the first moment, before any file of the page has come
-{ let m; try { m = decodeURIComponent(location.pathname).match(/^\/(جذر|كلمة)\/([^/]+)/); } catch {} if (m) { document.getElementById('word').textContent = m[1] === 'جذر' ? [...m[2]].join(' ') : m[2].replace(/_/g, ' '); document.getElementById('tell').innerHTML = '<p>أفتحها لك</p>'; } }
+{ let m; try { m = decodeURIComponent(location.pathname).match(/^\/(جذر|كلمة|قارن)\/([^/]+)(?:\/([^/]+))?/); } catch {} if (m) { document.getElementById('word').textContent = m[1] === 'جذر' ? [...m[2]].join(' ') : (m[1] === 'قارن' && m[3] ? m[2] + ' و ' + m[3] : m[2].replace(/_/g, ' ')); document.getElementById('tell').innerHTML = '<p>أفتحها لك</p>'; } }
 </script>
  <div id="tabbar"><button id="up" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21v-8M12 16l-3-2.5M12 14.5l3-2.5M12 3a5 5 0 0 0-4.6 3A4 4 0 0 0 7 13.5h10A4 4 0 0 0 16.6 6 5 5 0 0 0 12 3z"/></svg><span>الشجرة</span></button><div id="tabs" role="tablist" aria-label="ما في الكتب عن الكلمة" hidden></div><button class="slide first" type="button" tabindex="-1" aria-hidden="true" hidden><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button><button class="slide last" type="button" tabindex="-1" aria-hidden="true" hidden><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button></div>
  <section id="more" role="tabpanel" hidden></section>
