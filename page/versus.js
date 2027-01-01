@@ -21,7 +21,13 @@ const rowsOf = async m => { const d = m.key || m.small ? await Said.meanings(m.s
 const also = async m => (stands(m) ? ((await Said.more(m.said).catch(() => null))?.plural || []).filter(x => x.w && matches(lexOf(m), x.w)).flatMap(x => x.l || []).filter(w => /^[\u0621-\u0652\u0670]{3,}$/.test(w)) : []);
 const clean = r => { const marks = []; let t = ''; for (const s of r.t.split(/([⟦⟧])/)) if (s === '⟦') marks.push([t.length, 0]); else if (s === '⟧') { if (marks.length) marks.at(-1)[1] = t.length; } else t += s; return { ...r, t, cited: marks.filter(m => m[1]) }; };
 // Words typed without harakat open on the readings that the books set side by side
-async function readings(A, B) {
+async function readings(A, B) { [A, B] = await spoken(A, B); return alike(A, B); }
+// A noun is set beside a noun: خَلْف with the noun خَلَف, not with the verb خَلَفَ, which is written the same
+async function alike(A, B) {
+  if (!known(A) || !known(B) || isVerb(A.a) === isVerb(B.a)) return [A, B]; const turn = async (m, to) => { const i = m.list.findIndex(x => x && !x.asRoot && isVerb(x) === to && plainEnd(x.diac) === plainEnd(m.a.diac)); return i >= 0 ? search(m.q, i) : null; };
+  const noun = isVerb(A.a) ? await turn(A, false) : await turn(B, false); return noun ? (isVerb(A.a) ? [noun, B] : [A, noun]) : [A, B];
+}
+async function spoken(A, B) {
   const free = m => !/[\u064b-\u0652\u0670]/.test(m.q) && known(m) && !m.a.asRoot && m.list.length > 1, a = free(A), b = free(B); if (!a && !b) return [A, B]; const l = m => (free(m) ? m.list.slice(0, 7) : [m.a]), word = x => (x.asRoot || x.x === 'guess' ? '' : x.listed || x.lex || x.diac);
   const rows = (await Promise.all([rowsOf(A), A.key === B.key ? [] : rowsOf(B)])).flat(), [i, j] = P.meant(l(A).map(word), l(B).map(word), rows); return Promise.all([a && i !== A.at ? search(A.q, i) : A, b && j !== B.at ? search(B.q, j) : B]);
 }
@@ -79,7 +85,7 @@ function draw(animate) {
   const sign = (m, x, y) => { if (!m.a?.wazn) return null; const w = small ? 92 : 130, h = small ? 28 : 34, e = el('span', 'wazn', small ? m.a.wazn : `وزن ${m.a.wazn}`); e.style.cssText = `left:${x - w / 2}px;width:${w}px;top:${y}px;height:${h}px;line-height:${h - 4}px`; leaves.append(e); return { x, y: y + h / 2, w, h, el: e }; };
   (one ? [0] : [0, 1]).forEach(k => {
     const m = two[k], cx = G.cx[k], pair = one ? two : [m]; if (!stands(m)) { const e = gold(m, one ? cx : cx, ground - (small ? 40 : 56)); lying.push({ e, k }); return; }
-    const room = small ? 46 : 140, wd = Math.ceil(Math.min((half + room) * 2, Math.min(cx, W - cx) * 2)), x0 = cx - wd / 2, goals = [], fruits = [], tags = [], letters = [], off = one ? half * (small ? .5 : .46) : 0, fz = small ? 15 : 19, low = ground - (small ? 104 : 148), top = crown + (small ? 76 : 104) + fz;
+    const room = small ? 46 : 140, wd = Math.ceil((half + room) * 2), x0 = cx - wd / 2, goals = [], fruits = [], tags = [], letters = [], off = one ? half * (small ? .5 : .46) : 0, fz = small ? 15 : 19, low = ground - (small ? 104 : 148), top = crown + (small ? 76 : 104) + fz;
     pair.forEach((q, i) => { const x = one ? cx + (i ? -1 : 1) * off : cx, f = gold(q, x, crown), t = sign(q, x, crown + (small ? 32 : 44)); fruits.push({ ...f, x: x - x0 }); goals.push({ x: x - x0, y: f.y - 5 }); if (t) tags.push({ ...t, x: x - x0 }); });
     const skip = new Set(pair.map(q => K.sounds(lexOf(q)))), kin = K.kinOf(Math.round(half * 2 * (low - top + 60) / (small ? 4600 : 5600)) + (one ? 4 : 2), m.family, m.a).filter(q => q[1]).map(q => q[0]).filter(q => !skip.has(K.sounds(q.word)));
     for (const q of K.bunch(kin, m.key, { half: half - (small ? 2 : 10), top, low, fz, small })) { const x = cx + q.x, kind = q.k.kind === 'v' ? 'verb' : 'noun', e = berry(q.k.word, x, q.y, q.w, q.h, kind, q.fz, q.k.nth); e.title = K.caption(q.k); goals.push({ x: x - x0, y: q.y - q.h / 2 - 4 }); fruits.push({ x: x - x0, y: q.y - q.h / 2, w: q.w, h: q.h, tint: K.TINT[kind][+night], el: e }); }
@@ -106,7 +112,7 @@ const part = (r, a = r.a ?? 0, b = r.b ?? r.t.length) => { let z = b; if (b < r.
 const aya = x => { const p = el('p', 'aya'), l = x.t.split(' '); p.dataset.aya = `${x.s}:${x.a}`; p.append('﴿'); l.forEach((w, i) => p.append(i ? ' ' : '', x.w.includes(i + 1) ? el('mark', 'w1', w) : x.w2.includes(i + 1) ? el('mark', 'w2', w) : w)); p.append('﴾'); return p; };
 const names = l => { const t = [...new Set(l)].map(b => K.books[b].title.replace(/ (في|والمحيط) .*/, '')); return t.length > 2 ? `${t[0]} و${ar(t.length - 1)} غيره` : t.join('، '); }, source = r => (r.k === 'q' ? `سورة ${SURA[r.s - 1]}، ${ar(r.a)}` : names(r.books)), dress = r => 'sheet ' + (r.k === 'q' ? 'gold' : r.k === 'h' ? 'silver' : 'plain');
 // what each word means by itself: how its own passages begin, with the word lit
-const alone = k => facts.mine[k].map(r => { const w = lexOf(two[k]), spots = [...r.t.matchAll(/[\u0621-\u063a\u0641-\u0652\u0670\u0671]+/g)].filter(t => matches(w, t[0]) === 2).map(t => [t.index, t.index + t[0].length, k + 1]), at = spots[0]?.[0] ?? (r.h ? Math.max(0, r.t.indexOf(r.h)) : 0), [a, b] = P.opening(r.t, at); return { ...r, spots, a, b, n: b - a }; }).filter(r => r.n > 14 && r.n < 240 && !/^\s*\S+\s*\S*\s*$/.test(r.t.slice(r.a, r.b)));
+const alone = k => facts.mine[k].map(r => { const w = lexOf(two[k]), spots = [...r.t.matchAll(/[\u0621-\u063a\u0641-\u0652\u0670\u0671]+/g)].filter(t => matches(w, t[0]) >= (/[\u064b-\u0652\u0670]/.test(t[0]) ? 2 : 1)).map(t => [t.index, t.index + t[0].length, k + 1]), at = spots[0]?.[0] ?? (r.h ? Math.max(0, r.t.indexOf(r.h)) : 0), [a, b] = P.opening(r.t, at); return { ...r, spots, a, b, n: b - a }; }).filter(r => r.n > 14 && r.n < 240 && !/^\s*\S+\s*\S*\s*$/.test(r.t.slice(r.a, r.b)));
 const told = () => [...facts.both.filter(r => r.tells > 1).slice(0, 8), ...facts.met.slice(0, 6), ...facts.both.filter(r => r.tells < 2).slice(0, 3)];
 // a wooden stand in the grass, one sheet at a time
 function stand(G, scene) {
