@@ -20,10 +20,10 @@ export function which(word, seen) {
   }
   return sure;
 }
-// What is joined to a word in a book: و and ف and ال and one letter of بكل before it, and a pronoun after it, which no word with ال has: القَمَلِيّ is a word of its own, and not "my قَمَل". Every way to read it without them
+// What is joined to a word in a book: و and ف and ال and one letter of بكل before it, and a pronoun after it, or the alif that only carries its tanwin (كَرِيمًا is كَرِيم), which no word with ال has: القَمَلِيّ is a word of its own, and not "my قَمَل". Every way to read it without them
 const BEFORE = /^[وف]\u064e?(?=[\u0621-\u064a\u0671])/, HERE = /^(?:[بلك][\u064e\u0650]?)?[اٱ]?ل\u0652?(?=[\u0621-\u064a\u0671])/, ONE = /^[بلك][\u064e\u0650]?(?=[\u0621-\u064a\u0671])/, AFTER = /(?:[هك](?:[\u064b-\u0652]*[مان][\u064b-\u0652]*ا?)?|ن\u064e?ا|ي(?![\u064b-\u0652]*\u0651)|ت(?:[\u064b-\u0652]*[ما])?)[\u064b-\u0652]*$/;
 export function open(seen) {
-  const w = seen.normalize('NFC').replace(/^[^\u0621-\u0671]+|[^\u0621-\u0671]+$/g, ''), out = new Set([w]), the = new Set(); for (const x of [...out]) if (BEFORE.test(x)) out.add(x.replace(BEFORE, '')); for (const x of [...out]) { if (HERE.test(x)) { const y = x.replace(HERE, ''); if (!out.has(y)) { out.add(y); the.add(y); } } if (ONE.test(x)) { const y = x.replace(ONE, ''); out.add(y); the.delete(y); } } for (const x of [...out]) if (!the.has(x) && AFTER.test(x)) out.add(x.replace(AFTER, '')); return [...out];
+  const w = seen.normalize('NFC').replace(/^[^\u0621-\u0671]+|[^\u0621-\u0671]+$/g, ''), out = new Set([w]), the = new Set(); for (const x of [...out]) if (BEFORE.test(x)) out.add(x.replace(BEFORE, '')); for (const x of [...out]) { if (HERE.test(x)) { const y = x.replace(HERE, ''); if (!out.has(y)) { out.add(y); the.add(y); } } if (ONE.test(x)) { const y = x.replace(ONE, ''); out.add(y); the.delete(y); } } for (const x of [...out]) if (!the.has(x) && AFTER.test(x)) out.add(x.replace(AFTER, '')); for (const x of [...out]) if (/\u064b\u0651?ا$|\u0651\u064bا$|ا\u064b$/.test(x)) out.add(x.replace(/ا\u064b?$/, '')); return [...out];
 }
 export const matches = (word, seen) => open(seen).reduce((s, x) => Math.max(s, which(word, x)), 0);
 // Which of a root's words does a passage explain? word: { word, verb }, family: the words of its root, [{ word, kind: 'v' | other, common, en, sure }]. The answer for a heading and its text:
