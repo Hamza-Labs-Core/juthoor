@@ -1,8 +1,14 @@
 {"shots":[
-{"name":"ilm-phone","q":"علم","size":"phone"},
-{"name":"ilm-wide","q":"علم","size":"wide"},
-{"name":"sabr-phone-night","q":"صبر","size":"phone","theme":"dark"},
-{"name":"ilm-phone-full","q":"علم","size":"phone","full":3600},
-{"name":"ilm-wide-deep","q":"علم","size":"wide","do":["scrollTo(0,700)"]},
-{"name":"ilm-phone-m","q":"علم","size":"phone","do":["document.querySelector('#tab-m').click()"],"pause":2200}
+{"name":"1-ilm-phone","q":"علم","size":"phone"},
+{"name":"2-ilm-wide","q":"علم","size":"wide"},
+{"name":"1-karim-phone-night","q":"كريم","size":"phone","theme":"dark"},
+{"name":"2-karim-wide-night","q":"كريم","size":"wide","theme":"dark"},
+{"name":"1-ilm-phone-m","q":"علم","size":"phone","do":["document.querySelector('#tab-m').click()"],"pause":2200},
+{"name":"1-ilm-phone-ex","q":"علم","size":"phone","do":["document.querySelector('#tab-ex').click()"],"pause":2200},
+{"name":"3-home-phone","q":"","size":"phone","pause":3000,"do":["1"]},
+{"name":"3-home-wide","q":"","size":"wide","pause":3000,"do":["1"]},
+{"name":"4-ittakhadha-phone","q":"اتخذ","size":"phone"},
+{"name":"4-hatta-phone","q":"حتى","size":"phone"},
+{"name":"4-marid-phone","q":"مريظ","size":"phone"},
+{"name":"4-root-wide","q":"ع ل م","size":"wide"}
 ]}

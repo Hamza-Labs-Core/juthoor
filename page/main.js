@@ -290,7 +290,7 @@ async function sections() {
 function shelves(list) {
   const box = el('div', 'shelves'), row = el('div', 'jumps'), all = new Map(), load = p => p.made ??= (async () => { let d; try { d = await p.make(); await d?.done; } catch { d = el('p', 'why', 'تعذر التحميل. تحقق من الاتصال ثم أعد المحاولة.'); p.made = null; } if (d) { p.box = d; p.pane.replaceChildren(d); } p.s.classList.remove('soon'); if (!d || !d.childNodes.length) { p.s.remove(); p.b?.remove(); row.hidden = row.children.length < 2; } return d; })();
   const near = typeof IntersectionObserver === 'undefined' ? null : new IntersectionObserver(l => l.forEach(e => { if (e.isIntersecting) { near.unobserve(e.target); load(all.get(e.target.id.slice(6))); } }), { rootMargin: '700px 0px' });
-  list.forEach((p, i) => { const s = p.s = el('section', 'shelf soon'); s.id = 'shelf-' + p.id; p.pane = el('div'); if (p.title) { const h = el('h3', '', p.title); if (p.n > 1) h.append(el('small', '', ar(p.n))); s.append(h); } s.append(p.pane); all.set(p.id, p); box.append(s); if (p.title) { const b = p.b = btn(p.title, '', () => box.to(p.id)); row.append(b); } });
+  list.forEach((p, i) => { const s = p.s = el('section', 'shelf soon'); s.id = 'shelf-' + p.id; p.pane = el('div'); if (p.title) { const h = el('h3', '', p.title); if (p.n > 1) h.append(el('small', '', p.id === 'm' ? '' : ar(p.n))); s.append(h); } s.append(p.pane); all.set(p.id, p); box.append(s); if (p.title) { const b = p.b = btn(p.title, '', () => box.to(p.id)); row.append(b); } });
   row.setAttribute('role', 'group'); row.ariaLabel = 'أقسام هذا الموضع'; row.hidden = row.children.length < 2; if (list.length > 2) box.prepend(row);
   // what stands first is there at once, and the rest as the reader comes down to it
   box.done = Promise.all(list.slice(0, 2).map(load)).then(() => { for (const p of list.slice(2)) near ? near.observe(p.s) : load(p); });
@@ -402,7 +402,7 @@ document.addEventListener('click', e => { if (e.target.closest?.('.fn>button')?.
 
 /* showing a step of the trail */
 function crumbs() {
-  const { list, i } = T.trail, nav = $('trail'), ol = nav.querySelector('ol'), runs = []; list.forEach((s, k) => { if (runs.length && runs.at(-1).q === s.q) runs.at(-1).to = k; else runs.push({ q: s.q, from: k, to: k }); }); nav.hidden = list.length < 2; ol.replaceChildren();
+  const { list, i } = T.trail, nav = $('trail'), ol = nav.querySelector('ol'), runs = []; list.forEach((s, k) => { if (runs.length && runs.at(-1).q === s.q) runs.at(-1).to = k; else runs.push({ q: s.q, from: k, to: k }); }); nav.hidden = runs.length < 2; ol.replaceChildren();
   for (const r of runs) { const li = el('li'), on = i >= r.from && i <= r.to, b = btn(r.q || 'البداية', '', () => { if (!on) T.go((r.to < i ? r.to : r.from) - i); }); if (on) b.ariaCurrent = 'page'; li.append(b); ol.append(li); } $('prev').disabled = i < 1; $('next').disabled = i > list.length - 2; const c = ol.querySelector('[aria-current]'); if (c) ol.scrollLeft = c.offsetLeft - ol.clientWidth / 2;
 }
 let run = 0;

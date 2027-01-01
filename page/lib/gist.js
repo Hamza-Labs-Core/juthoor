@@ -9,15 +9,17 @@ function clauses(t) {
   const out = []; let at = 0; for (const m of t.matchAll(/[.؛:;،,](?=[\s()\]»"]|$)|\s\.\.\.\s|\s\(/g)) { const end = m.index, c = m[0].trim(); if (end - at < 2) continue; out.push([end, c]); } out.push([t.length, '']); return out;
 }
 // one line out of a passage: [the text, how good it is], or null. head: where the word itself stands in it, [from, to]
-export function lineOf(text, from, to) {
+// key: the letters of the root. At a comma before a form of the same root the meaning is over, and how the word is built begins
+export function lineOf(text, from, to, key = '') {
+  const own = [...flat(key)].filter(c => !'اويء'.includes(c)), form = w => own.length > 1 && own.every((c, i) => { const at = w.indexOf(c, i ? w.indexOf(own[i - 1]) + 1 : 0); return at >= 0; }) && w.length < own.length + 4;
   const t = text.replace(/[⟦⟧]/g, ' '), rest = t.slice(to); let lead = rest.match(/^["»)\]]*\s*(?:[:،,]|\s)\s*/)?.[0] ?? ''; const colon = /[:]/.test(lead), set = colon || (/^\s*["»)\]]/.test(rest) && /[(«\["]\s*$/.test(t.slice(0, from + 1).slice(-3) + t.slice(from, from + 1)));
   const said = t.slice(to + lead.length), ends = clauses(said); let best = null;
   for (const [e, c] of ends) {
     const body = said.slice(0, e).trim(), w = words(body); if (c === ':' || c === '(' || c === '...') { if (c === ':' || e > 110) break; }
-    if (e > 130) break; const real = w.filter(x => !EMPTY.test(x)).length; if (!real || (w.length < 2 && !set && e < said.length)) continue; const next = words(said.slice(e, e + 60))[0] || '', ok = c === '.' || c === '؛' || c === '' || (/[،,]/.test(c) && (VOICE.test(next) || real > 1)); if (!ok) continue;
+    if (e > 130) break; const real = w.filter(x => !EMPTY.test(x)).length; if (!real || (w.length < 2 && !set && e < said.length)) continue; const next = words(said.slice(e, e + 60))[0] || '', ends_ = VOICE.test(next) || form(next), ok = c === '.' || c === '؛' || c === '' || (/[،,]/.test(c) && (ends_ || real > 1)); if (!ok) continue;
     if (VOICE.test(w[0]) || EMPTY.test(w[0]) && real < 2) break; if ((body.match(/[(«[]/g) || []).length !== (body.match(/[)»\]]/g) || []).length) continue;
     // the best line is one clause of four to ten words that opens with its word and a colon
-    const n = w.length, s = (set ? 20 : 0) + (c === '.' || c === '؛' || !c ? 12 : VOICE.test(next) ? 9 : 0) - Math.abs(n - 5) * 2.2 - (n > 14 ? 12 : 0) - (/[؟!\d٠-٩]/.test(body) ? 12 : 0) + Math.min(real, 4) * 2; if (!best || s > best[1]) best = [e, s];
+    const n = w.length, s = (set ? 20 : 0) + (c === '.' || c === '؛' || !c ? 12 : ends_ ? 11 : 0) - (w.some((x, i) => i > 1 && form(x)) ? 5 : 0) - Math.abs(n - 5) * 2.2 - (n > 14 ? 12 : 0) - (/[؟!\d٠-٩]/.test(body) ? 12 : 0) + Math.min(real, 4) * 2; if (!best || s > best[1]) best = [e, s];
   }
   if (!best) return null; const end = to + lead.length + best[0]; return { t: t.slice(from, end).replace(/\s+/g, ' ').trim().replace(/[،,:\s]+$/, ''), s: best[1], whole: end >= t.replace(/[.\s]+$/, '').length, end };
 }
