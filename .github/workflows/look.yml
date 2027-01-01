@@ -1,0 +1,19 @@
+name: Look
+# Pictures of a design from a real browser, to be looked at before anything goes online. It runs only on the branch "reading", publishes nothing and is given no key
+on:
+  push:
+    branches: [reading]
+permissions:
+  contents: read
+concurrency: { group: look, cancel-in-progress: true }
+jobs:
+  look:
+    if: github.ref == 'refs/heads/reading'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with: { node-version: 22 }
+      - run: node build/look.mjs
