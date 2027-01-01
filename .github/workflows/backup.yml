@@ -1,0 +1,23 @@
+name: Backup
+# Looks at what is there. Only on its own branch for now. It prints numbers alone: the log is public
+on:
+  push:
+    branches: [backup]
+permissions:
+  contents: read
+jobs:
+  facts:
+    if: github.ref == 'refs/heads/backup'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: 22
+      - run: node backup/facts.mjs; node build/store/used.mjs
