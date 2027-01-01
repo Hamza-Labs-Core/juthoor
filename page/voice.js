@@ -58,5 +58,5 @@ export function recording(rec, place) {
   const [, f, who, licence] = rec;
   const out = document.createElement('span'), b = make('voice', `تسجيل بصوت ${who}، ${place}`, `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM6 11v1a6 6 0 0 0 12 0v-1M12 18v3"/></svg><span></span>`), c = document.createElement('a'); let au; b.lastChild.textContent = `تسجيل، ${place}`; c.href = 'https://commons.wikimedia.org/wiki/File:' + file(f); c.target = '_blank'; c.rel = 'noopener'; c.textContent = `${who}، ${licence}`; c.dir = 'auto';
   b.onclick = e => { e.stopPropagation(); mute(b); if (now === b) return quiet(); quiet(); const me = turn, fail = () => { if (me !== turn) return; quiet(); mute(b, 'تعذر تشغيل التسجيل هنا'); }; now = b; b.classList.add('on'); au = new Audio(); const go = u => { if (me !== turn) return; au.onended = () => { if (me === turn) quiet(); }; au.onerror = fail; au.src = u; au.play()?.catch?.(fail); }; b.over = () => au.pause(); if (!evened.can) return go(wiki(rec)); au.src = HUSH; au.play()?.catch?.(() => {}); evened(wiki(rec)).then(go); };
-  out.className = 'by'; out.append(b, c); return out;
+  out.className = 'heard'; out.append(b, c); return out;
 }
