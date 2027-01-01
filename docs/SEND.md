@@ -28,6 +28,7 @@ juthoor log                                    who sent what, and when
 
 - **What it knows:** Shamela books (the `NUMBER.page.jsonl`, `NUMBER.title.jsonl` and `NUMBER.db` of our export, and `.bok`), tables (csv, tsv, xlsx, ods), JSON and lines of JSON, SQLite databases, pictures (jpg, png, webp, tiff, jp2, heic, avif, gif), PDF and DjVu, sound (mp3, wav, flac, ogg, m4a), film, documents, text, and archives (zip, tar, gz, xz, 7z, rar). Another kind goes only with `--as-is`, unchecked.
 - **What it checks:** every file is read. One that is cut short, damaged, in another encoding, or saved under another kind's name stops the whole folder, unless you add `--skip-bad`. In a folder of page pictures it says which numbers are missing. It doesn't look inside 7z and rar, and looks at an archive's list alone when it has more than 300 MB.
+- **Shamela books:** a page may have its text in the editor's notes alone (`body` empty, `foot` full): Shamela keeps some that way. A line with no text in either stops the file.
 - **What is there already** is not sent again. A file that differs is left as it is there, unless you add `--replace`.
 - **After a break,** run the same command again. It goes on from there.
 - **Large files:** Cloudflare takes up to 300 MB at once this way. A larger file goes in pieces of 100 MB with a list of them, and `get` puts it together again. A program that reads it in place has to read the pieces in order.
