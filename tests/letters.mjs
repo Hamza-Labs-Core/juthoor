@@ -21,9 +21,9 @@ ok(`${pairs} pairs that differ in a shadda alone are two words everywhere`, !Obj
 
 /* the letter before ة */
 const wrong = all.flatMap(([, l]) => l.filter(r => parseInt(r[2], 16) && odd(r[0])).map(r => r[0])); ok('no word of the books has another mark than a fatha before its ة', !wrong.length, wrong.length + ' ' + wrong.slice(0, 9));
-const of = w => J(fileOf(w).slice(5))[letters(w)] || [], in_ = (w, b) => of(w).some(r => r[0].normalize('NFC') === w.normalize('NFC') && parseInt(r[2], 16) >> b & 1); const to = async w => (await mend(w, of, async () => '')).normalize('NFC');
+const of = w => J(fileOf(w).slice(5))[letters(w)] || [], ID = J('s/page.json').books.map(b => b.id), in_ = (w, b) => of(w).some(r => r[0].normalize('NFC') === w.normalize('NFC') && parseInt(r[2], 16) >> ID.indexOf(b) & 1); const to = async w => (await mend(w, of, async () => '')).normalize('NFC');
 for (const [w, is] of [['ذُرِيِّة', 'ذُرِّيَّة'], ['الذُّرِيِّةُ', 'الذُّرِّيَّةُ'], ['نُغْبُة', 'نُغْبَة'], ['شِيَعُة', 'شِيعَة'], ['طُفُولِيِّة', 'طُفُولِيَّة'], ['غُدٌة', 'غُدَّة'], ['رَضَّيْة', 'رَضَّى'], ['صِغْوُة', 'صِغْوَة'], ['صَغْوُة', 'صَغْوَة'], ['كِتَابَة', 'كِتَابَة'], ['غَفَّارَة', 'غَفَّارَة']]) { const got = await to(w); ok(`  ${w} leads to ${is}`, got === is.normalize('NFC'), got); }
-ok('القاموس counts for ذُرِّيَّة, and for the other reading of it that the root has', in_('ذُرِّيَّة', 12) && in_('ذِرِّيَّة', 12)); ok('صِغْوَة stands beside صَغْوَة', in_('صِغْوَة', 13) && in_('صَغْوَة', 13)); ok('a word that a book gives beside another is kept', in_('فُجْوَة', 2) && in_('فَجْوَة', 2));
+ok('القاموس counts for ذُرِّيَّة, and for the other reading of it that the root has', in_('ذُرِّيَّة', 'qamus') && in_('ذِرِّيَّة', 'qamus')); ok('صِغْوَة stands beside صَغْوَة', in_('صِغْوَة', 'taj') && in_('صَغْوَة', 'taj')); ok('a word that a book gives beside another is kept', in_('فُجْوَة', 'sihah') && in_('فَجْوَة', 'sihah'));
 ok('no verb with a pronoun stands as a noun', !['صَوَّحَة', 'حَاجَيْة', 'بَيَّنْة', 'شَاكَرْة'].some(w => of(w).some(r => r[0].normalize('NFC') === w.normalize('NFC') && parseInt(r[2], 16))));
 
 /* the tribes */
