@@ -18,7 +18,11 @@ let M, R, books, about, order, full;
 export const lexicon = () => M;
 const headFile = n => textFile(n).replace('/e-', '/h-');
 // The page itself needs the books and the first word. The list of roots and the rules of words come when a word is asked for.
-export async function open() { const p = await get('data/s/page.json'); books = p.books; about = p.about; return p; }
+// Each version of the site writes its name into data/s/version.json. A page that stays open while a new version comes out holds lists of the old one, and they lead to the wrong files of the new one: the meanings of nearly every root stand in another file then.
+// So each time a word is opened the page looks whether it is still of this version, once a minute at most, and the page is loaded again when it is not (main.js)
+const named = () => fetch(new URL('data/s/version.json', base), { cache: 'no-store', signal: AbortSignal.timeout?.(4000) }).then(r => (r.ok ? r.json() : null)).then(j => j?.v || '', () => ''); let born = null, looked = 0, old = false;
+export async function outdated(now = false) { if (old) return true; const mine = await born; if (!mine || (!now && Date.now() - looked < 6e4)) return false; looked = Date.now(); const v = await named(); return old = !!v && v !== mine; }
+export async function open() { born ??= named(); looked = Date.now(); const p = await get('data/s/page.json'); books = p.books; about = p.about; return p; }
 // the bare readings of a spelling, and the readings as the page shows them, for the page's own questions: what is the past of this verb?
 export const known = async w => { await ready(); return M.known(w); }, analyze = async w => { await ready(); return (await M.analyze(w)).list; };
 // the reading that a word opens with, for the word check

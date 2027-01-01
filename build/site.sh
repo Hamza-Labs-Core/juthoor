@@ -32,6 +32,7 @@ node build/usual.mjs page                                    # a spelling withou
 node build/came.mjs page                                     # how a word that never changes came about, in the books' words: texts/came.json
 node build/peoples.mjs page                                  # the words that the books call a tribe or a people, in their own words
 node build/small.mjs page                                    # loan words and names that have an article but no root
+node --max-old-space-size=5000 build/uses.mjs page      # a word that no book explains: the sentences in which the books use it
 node build/forest.mjs page/data
 node --max-old-space-size=5000 build/found.mjs page
 node build/home.mjs page
@@ -40,5 +41,6 @@ node build/recitation.mjs page                              # when each word of 
 node build/voice_known.mjs page "$tmp/family" "$from/voice-words.txt"      # which words may be given the site's voice
 node build/voice_lands.mjs page "$from/voice-lands.txt"      # and which spoken words may be given their country's
 n=$(find page -type f | wc -l); echo "$n files in the site"; [ "$n" -lt 19900 ] || { echo 'Cloudflare takes 20,000 files at most on the free plan'; exit 1; }
+(cd page && find . -type f ! -path ./data/s/version.json | LC_ALL=C sort | xargs -d '\n' sha256sum) | sha256sum | sed 's/^\(.\{16\}\).*/{"v":"\1"}/' > page/data/s/version.json      # the name of this version, by all that is in it: a page that was open before asks for it (page/lib/dictionary.js)
 [ -z "${KEEP:-}" ] || cp "$tmp/word-roots.db" "$KEEP"                              # the list of words with its links, for the database (build/store/words.py)
 echo '{"kinds":{}}' > worker/store.json                    # until build/store/pack.py has packed the books, they are read as files
