@@ -4,7 +4,7 @@ export const LETTERS = 'ءبتثجحخدذرزسشصضطظعغفقكلمنهوي
 export const sizeOf = (words, books) => words ? .045 + .055 * Math.min(words, 80) ** .7 + .0082 * Math.max(0, words - 80) : .06 + .02 * Math.min(books, 14) / 14;
 // The forest is seen from a little above, as the ground of a word is: it runs back from the cut edge to the hills. VIEW: how high the hills begin over the edge. BACK: how far up that ground the rows behind stand, and how far a tree may stand from its row.
 // What is further is smaller, but less than the eye would have it, so that a rich root stands above poor ones wherever it is
-export const VIEW = 262, BACK = [0, .33, .62], STRAY = [0, .09, .08], TALL = [450, 360, 285], GIANT = 1.45;
+export const VIEW = 262, BACK = [0, .33, .62], STRAY = [0, .09, .08], TALL = [450, 360, 285], GIANT = 1.5;
 const ROW = [0, 1, 0, 2, 1, 0, 2, 0];                // in each eight, by the number of words: the front has the greatest, a middling one and small ones, so every part of the forest shows them all
 // How far to the side a tree must stand of one in front of it, for its foot and the name under it to be seen: clear of the crown where the name is as high as the crown, and of the trunk else
 const hides = (front, t) => { const h = TALL[front.row] * front.size, low = front.back * VIEW, name = t.back * VIEW - 14; return t.row === front.row ? 62 : name > low + h * .36 - 14 && name < low + h + 8 ? h * .4 * front.girth + 26 : 34; };
