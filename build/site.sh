@@ -43,11 +43,11 @@ node build/forest.mjs page/data
 node --max-old-space-size=5000 build/found.mjs page
 node build/home.mjs page
 node build/counted.mjs page                                # how many books the first page says there are
-node build/sitemap.mjs page
+echo '{"kinds":{}}' > worker/store.json                    # until build/store/pack.py has packed the books, they are read as files
+node build/sitemap.mjs page                                # every root, and every word whose own page says that it is for search engines: two minutes, for it asks each one
 node build/recitation.mjs page                              # when each word of a verse is recited, if the recitation is on
 node build/voice_known.mjs page "$tmp/family" "$from/voice-words.txt"      # which words may be given the site's voice
 node build/voice_lands.mjs page "$from/voice-lands.txt"      # and which spoken words may be given their country's
 n=$(python3 build/store/pack.py --left page); echo "$n files in the site"; [ "$n" -lt 19900 ] || { echo 'Cloudflare takes 20,000 files at most on the free plan'; exit 1; }
 (cd page && find . -type f ! -path ./data/s/version.json | LC_ALL=C sort | xargs -d '\n' sha256sum) | sha256sum | sed 's/^\(.\{16\}\).*/{"v":"\1"}/' > page/data/s/version.json      # the name of this version, by all that is in it: a page that was open before asks for it (page/lib/dictionary.js)
 [ -z "${KEEP:-}" ] || cp "$tmp/word-roots.db" "$KEEP"                              # the list of words with its links, for the database (build/store/words.py)
-echo '{"kinds":{}}' > worker/store.json                    # until build/store/pack.py has packed the books, they are read as files

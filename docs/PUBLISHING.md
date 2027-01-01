@@ -40,6 +40,6 @@ The limit is counted in each Cloudflare location separately and is approximate. 
 
 ## Addresses and search engines
 
-A word's address is `/كلمة/كتاب` and a root's is `/جذر/كتب`. A direct visit to one is answered by `worker/pages.js` with that word's title, preview and first meanings; every other move happens inside the page and costs no request. A form points search engines to its word, and what is not in the word lists is kept out of them. `build/sitemap.mjs` writes the site maps. Old links with `#w-` still open.
+A word's address is `/كلمة/كتاب` and a root's is `/جذر/كتب`. A direct visit to one is answered by `worker/pages.js` with that word's title, preview and first meanings; every other move happens inside the page and costs no request. A form points search engines to its word. A word that no dictionary here has (made by rule, or found in other books alone) is kept out of them. `offered` in `worker/pages.js` decides it for every page, and `build/sitemap.mjs` asks it of each word, so the site maps name just the pages that say yes, 50,000 a file. An English meaning has no part in it. Old links with `#w-` still open.
 
-On Cloudflare's free plan the Worker answers 100,000 requests a day, shared by these pages, the API and MCP.
+On Cloudflare's free plan the Worker answers 100,000 requests a day, shared by these pages, the API and MCP. Search engines count too, and the site maps name over 100,000 pages.
