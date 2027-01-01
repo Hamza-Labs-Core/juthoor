@@ -1,15 +1,11 @@
 {"shots":[
-{"name":"1-asad-phone","q":"أسد","size":"phone","theme":"light","do":[],"pause":2600},
-{"name":"1-katab-phone","q":"كَتَبَ","size":"phone","theme":"light","do":[],"pause":2600},
-{"name":"2-poems-phone","q":"علم","size":"phone","theme":"light","do":["document.querySelector('#tab-ex').click()","document.querySelector('#shelf-poems')?.scrollIntoView()"],"pause":2600},
-{"name":"2-sayings-wide","q":"علم","size":"wide","theme":"light","do":["document.querySelector('#tab-ex').click()","document.querySelector('#shelf-poems')?.scrollIntoView()"],"pause":2600},
-{"name":"3-measure-phone","q":"كريم","size":"phone","theme":"dark","do":["document.querySelector('#tab-sarf').click()","document.querySelector('#shelf-measure')?.scrollIntoView()"],"pause":2600},
-{"name":"3-grammar-phone","q":"حتى","size":"phone","theme":"light","do":["document.querySelector('#tab-sarf').click()"],"pause":2600},
-{"name":"3-others-phone","q":"علم","size":"phone","theme":"light","do":["document.querySelector('#tab-books').click()","document.querySelector('.others')?.scrollIntoView()"],"pause":2600},
-{"name":"4-home-phone","q":"","size":"phone","theme":"light","do":["new Promise(f=>setTimeout(f,14000))"],"pause":2600},
-{"name":"4-home-wide","q":"","size":"wide","theme":"light","do":["new Promise(f=>setTimeout(f,14000))"],"pause":2600},
-{"name":"4-home-night","q":"","size":"phone","theme":"dark","do":["new Promise(f=>setTimeout(f,25000))"],"pause":2600},
-{"name":"4-hatta-phone","q":"حتى","size":"phone","theme":"light","do":[],"pause":2600},
-{"name":"4-marid-phone","q":"مريظ","size":"phone","theme":"light","do":[],"pause":2600},
-{"name":"4-ilm-phone","q":"علم","size":"phone","theme":"light","do":[],"pause":2600}
+{"name":"1-marid-phone","q":"مريظ","size":"phone","theme":"light","do":[],"pause":2600},
+{"name":"1-hatta-phone","q":"حتى","size":"phone","theme":"light","do":[],"pause":2600},
+{"name":"2-grammar-phone","q":"حتى","size":"phone","theme":"dark","do":["document.querySelector('#tab-sarf').click()"],"pause":2600},
+{"name":"2-m-phone","q":"كريم","size":"phone","theme":"light","do":["document.querySelector('#tab-m').click()"],"pause":2600},
+{"name":"3-home-night","q":"","size":"phone","theme":"dark","do":["new Promise(f=>setTimeout(f,40000))"],"pause":2600},
+{"name":"3-sets-phone","q":"علم","size":"phone","theme":"dark","do":["document.querySelector('#set').click()"],"pause":2600},
+{"name":"3-kana-phone","q":"كان","size":"phone","theme":"light","do":[],"pause":2600},
+{"name":"3-ayn-wide","q":"عين","size":"wide","theme":"dark","do":["new Promise(f=>setTimeout(f,9000))"],"pause":2600},
+{"name":"3-small-phone","q":"استخرج","size":"small","theme":"light","do":[],"pause":2600}
 ]}

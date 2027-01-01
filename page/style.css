@@ -215,3 +215,4 @@ dialog{border:0;padding:0;margin:0;width:100vw;max-width:none;height:100dvh;max-
 
 /* the title and the search stand together, high in the sky, so that the trees keep the rest of it */
 .at-home #fsay{top:62px}.at-home #fsay h1{font-size:clamp(44px,6.4vw,84px)}.at-home:not(.down) #f{height:58px}
+@media(max-width:899px){.deep:not(.at-home) #q{color:#f8ead2}#up:not([hidden]){align-items:center}}

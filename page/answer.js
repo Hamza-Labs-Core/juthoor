@@ -21,7 +21,7 @@ export async function answer(X) {
   const m = X.model, a = m.a, box = el('div'); let l = [], word = a?.lex ? rest(nfc(a.lex)) : '';
   if (a?.asRoot) { const c = core(m.entries); if (!c) return null; box.append(el('p', '', c)); box.append(foot([el('span', '', 'ابن فارس في مقاييس اللغة')])); box.dataset.kind = 'root'; return box; }
   // a slip of the pen: the right word, and what it means. A spoken word: what its lists say that it means, and what the books say of that
-  const c = m.check, slip = c?.verdict === 'spelling' && c.write?.[0], told = c?.grade === 'spoken' && (m.guess || !a) && c.spoken?.ar?.[0]?.t, right = slip || told || (c?.grade === 'spoken' && c.write?.[0]) || '';
+  const c = m.check, slip = c?.verdict === 'spelling' && c.write?.[0], told = c?.grade === 'spoken' && (m.guess || !a) && (await X.means?.()), right = slip || told || (c?.grade === 'spoken' && c.write?.[0]) || '';
   if (right && !/ /.test(right) && (m.guess || !a || c.grade === 'spoken')) { const t = await X.short(right), full = t[0] && X.full?.(right) || right; box.dataset.kind = 'right'; const p = el('p', 'right'); p.append(el('small', '', slip ? 'الصواب' : 'معناها'), X.link(full)); box.append(p); for (const x of t.slice(0, 1)) { const q = put(x.t, right); q.className = 'next'; box.append(q); } return box; }
   if (m.guess || !a) return null; l = await lines(a, m.key, m.small); if (!l.length && m.lead) l = [m.lead];
   if (!l.length) return null; l.forEach((x, i) => { const p = put(x.t, word); if (i) p.className = 'next'; p.title = x.books.map(b => X.books[b].title).join('، '); box.append(p); }); box.dataset.long = String(bare(l[0].t).length > 46);
