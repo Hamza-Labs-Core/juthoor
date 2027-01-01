@@ -88,6 +88,8 @@ jobs:
           node tests/word_first.mjs
           node tests/renew.mjs
           node tests/uses.mjs
+          node tests/small.mjs
+          node tests/trail_bar.mjs
           node tests/tap.mjs 40
           node tests/source.mjs
           node tests/standing.mjs
