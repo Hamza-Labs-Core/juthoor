@@ -60,6 +60,7 @@ npm test
 | `worker/` | the API, MCP and the rate limit |
 | `build/` | from the data to the site. `site.sh` runs it all |
 | `importers/`, `pipelines/` | from the sources to the data |
+| `cli/` | the command that sends data to the site's storage: [docs/SEND.md](docs/SEND.md) |
 | `docs/` | data and rights, rebuilding, publishing, accuracy |
 
 Two things must stay the same in both languages: `rootKey` in `page/morph.js` and `key` in `build/ar.py`.

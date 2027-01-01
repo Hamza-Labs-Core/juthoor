@@ -22,7 +22,13 @@ build/get_data.sh     # into .data/, ignored by git
 build/site.sh         # what the site serves, by site.json. About 12 minutes on four cores
 ```
 
-To change the data: pack the folders again, send the file to the store under a new name (`node build/store/send.mjs FILE=source/NAME`), and put its name and checksum in `site.json`.
+To change the data, or to add to it: pack the folders again under the next number, and send the file with the command of [SEND.md](SEND.md), from any computer that is signed in to the site's Cloudflare account:
+
+```
+node cli/juthoor.mjs send juthoor-added-2.tar.xz
+```
+
+It reads the file through, puts it in the store under `source/`, and prints its checksum. Last, put the name and the checksum in `site.json`, and a line in `build/store/source.sha256`. A name that is taken is never used again: what is in the store under `source/juthoor-` is locked. No file goes through the draft release any more.
 
 ## What the site serves, under `page/data/`
 

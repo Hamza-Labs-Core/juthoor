@@ -1,0 +1,30 @@
+name: The command that sends data
+# Tries cli/ on each system, with made-up files and a made-up Cloudflare. It has no key and sends nothing
+on:
+  push:
+    branches: [main, send-tool]
+    paths: ["cli/**", "tests/send.mjs", ".github/workflows/send.yml"]
+permissions:
+  contents: read
+jobs:
+  try:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: 22
+      - run: node --no-warnings tests/send.mjs
+      - name: With the real Wrangler, and nobody signed in
+        shell: bash
+        run: |
+          npm ci --ignore-scripts
+          node cli/juthoor.mjs whoami 2>&1 | tee out.txt || true
+          grep -q "npx wrangler login" out.txt

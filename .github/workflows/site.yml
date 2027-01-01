@@ -90,6 +90,7 @@ jobs:
           node tests/uses.mjs
           node tests/faults.mjs
           node build/gaps.mjs page/data
+          node --no-warnings tests/send.mjs
           node tests/trail_bar.mjs
           node tests/tap.mjs 40
           node tests/source.mjs
