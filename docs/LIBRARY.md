@@ -1,6 +1,6 @@
 # The other language books
 
-Beside the 15 dictionaries the site reads 119 older books of the language: word lists by subject, books of proverbs, of grammar, of verbs and measures, and collections of poetry. Their text is private, like that of the dictionaries: it lies in the store under `source/`, as the file that `site.json` names under `data.source.library` (until it is named there, the site is made without these books), and never in this repository.
+Beside the 15 dictionaries the site reads more than two hundred older books of the language: word lists by subject, books of proverbs, of grammar, of verbs and measures, and collections of poetry. Their text is private, like that of the dictionaries: it lies in the store under `source/`, as the file that `site.json` names under `data.source.library` (until it is named there, the site is made without these books), and never in this repository.
 
 | In the files, under `library/` | A line |
 |---|---|
