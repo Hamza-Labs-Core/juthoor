@@ -16,7 +16,7 @@ export function once(all) {
   for (const i of order) {
     const x = all[i]; delete x.dup; let j = -1; if (x.k === 'q') { const k = x.s + ':' + x.a; j = by.get(k) ?? -1; if (j < 0) by.set(k, i); }
     else { const w = x.ws = words(text(x)), halves = x.k === 'p' ? [].concat(x.t).map(bones).filter(h => h.length > 8) : []; for (const h of halves) if (by.has('p' + h)) j = by.get('p' + h);
-      if (j < 0) for (const m of main) { const y = all[m]; if (y.k !== x.k) continue; const least = Math.min(w.length, y.ws.length), n = least < 3 ? 0 : held(w, y.ws); if (n >= 3 && n >= least * (least < 5 ? 1 : x.k === 'p' ? .75 : .8)) { j = m; break; } }
+      if (j < 0) for (const m of main) { const y = all[m]; if (y.k !== x.k) continue; const least = Math.min(w.length, y.ws.length), n = least < 3 ? 0 : held(w, y.ws); if ((least === 2 && w.join() === y.ws.join()) || n >= 3 && n >= least * (least < 5 ? 1 : x.k === 'p' ? .75 : .8)) { j = m; break; } }
       if (j < 0) main.push(i); for (const h of halves) if (!by.has('p' + h)) by.set('p' + h, j < 0 ? i : j); }
     if (j >= 0) join(j, i); }
   for (const x of all) if (x) delete x.ws; return all;
