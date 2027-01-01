@@ -3,7 +3,8 @@ from multiprocessing import get_context; Pool=get_context('fork').Pool          
 E=json.load(open('E.json')); I=json.load(open('s/index.json')); B=[b['id'] for b in I['books']]
 DIA=re.compile('[\u0610-\u061a\u064b-\u065f\u0670\u06d6-\u06ed\u0640]'); PM=re.compile(r'⟦(\d+):(\d+)⟧')
 T=str.maketrans('إأآٱى','ااااي')      # one spelling for the patterns: the books print الأنثى and يجمع على, and the patterns have ي
-def bare(s): return DIA.sub('',PM.sub(lambda m:' '*len(m[0]),s)).translate(T)
+METER=re.compile(r'\[[ء-ي ]{0,24}?(?:الطويل|المديد|البسيط|الوافر|الكامل|الهزج|الرجز|الرمل|السريع|المنسرح|الخفيف|المضارع|المقتضب|المجتث|المتقارب|المتدارك)[ء-ي ]{0,24}\](?=\s*:?\s*$)')      # the editor's word for the metre, between "the poet says" and his line: it is no part of the poet's name
+def bare(s): return METER.sub(lambda m:' '*len(m[0]),DIA.sub('',PM.sub(lambda m:' '*len(m[0]),s)).translate(T))
 def job(k):
     out=[]
     for i in range(k,len(E),4):

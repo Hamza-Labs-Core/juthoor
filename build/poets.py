@@ -1,6 +1,6 @@
 """Names the poet of each line of poetry, from the books themselves.
 usage: poets.py RELATIONS TEXT OUT [HIDDEN]
-Reads relations/x (the lines) and the entries they stand in, and writes RELATIONS again to OUT with more poets in it. No name comes from anywhere but the 14 books and the notes of their editors, and none from memory.
+Reads relations/x (the lines) and the entries they stand in, and writes RELATIONS again to OUT with more poets in it. No name comes from anywhere but the site's books and the notes of their editors, and none from memory.
 A line that has no poet is looked at in every place where it stands, in this order:
   1  the words that lead to it: قال فلان، في قول فلان، وأنشد ثعلب لفلان، ويعزى إلى فلان
   2  the words after it: البيت لفلان، هو لفلان
@@ -12,11 +12,16 @@ What it adds to a line: by (as before); bn [name, place, 'note' or 'line', root]
 import json, os, re, sys, glob
 from collections import Counter, defaultdict
 LET = re.compile('[\u0621-\u063a\u0641-\u064a]'); DIA = re.compile('[\u0640\u064b-\u065f\u0670]'); TR = str.maketrans('أإآٱىة', 'اااايه')
+METER = re.compile(f'\\[[ء-ي\u064b-\u0652 ]{{0,40}}?(?:{"|".join(x for x in "الطويل المديد البسيط الوافر الكامل الهزج الرجز الرمل السريع المنسرح الخفيف المضارع المقتضب المجتث المتقارب المتدارك".split())})[ء-ي\u064b-\u0652 ]{{0,40}}\\]')      # [الطويل]: the metre, as the editor of المنجد has it between the poet and his line
 def nmap(s):
     """the text without vowels, in plain letters, and where each letter stood"""
     o, m, i, n = [], [], 0, len(s)
     while i < n:
         c = s[i]
+        if c == '[' and (q := METER.match(s, i)):
+            i = q.end()
+            if o and o[-1] != ' ': o.append(' '); m.append(i - 1)
+            continue
         if c == '⟦':
             j = s.find('⟧', i); i = (j if j > 0 else i) + 1; c = ' '
             if o and o[-1] != ' ': o.append(' '); m.append(i - 1)

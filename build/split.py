@@ -11,7 +11,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from ar import DIA, NAMES, PIN, dediac, key, letters, lis_keep, pin, pins, sortkey
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-BOOKS = json.load(open(HERE + '/books.json', encoding='utf-8'))
+BOOKS = [b for b in json.load(open(HERE + '/books.json', encoding='utf-8')) if b['rule'] != 'word']      # a book that goes by words has no roots to cut at: by_word.py
 L = 'ء-ي'
 PG = re.compile(r'⟦(\d+):(\d+)⟧')
 SEC = re.compile(r'^[\[(]*\s*(باب|فصل|كتاب|حرف|أبواب|الجزء|تم |مقدمة|بسم|خاتمة|ثنائي|الثنائي|الثلاثي|الرباعي|الخماسي|ومما|وما)')

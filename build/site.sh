@@ -11,10 +11,12 @@ python3 build/mend.py "$from/text" "$tmp/mended"         # spaces that Shamela's
 python3 build/run_on.py "$tmp/mended/text" "$tmp/own"         # entries that ran on into the next one go back to their own root
 [ -f "$from/added.jsonl" ] || export ADDED=0         # without the entries that were lost, a few words of the lists have no place
 python3 build/roots.py "$tmp/own/text" "$from/family" "$tmp/rooted" "$from/added.jsonl"         # every entry under the root that the books give it, and the entries that were lost
+python3 build/by_word.py "$tmp/rooted/text" "$from/by-word" "$from/relations/quran/text"         # the books that go by words and not by roots, each word under the root that the others give it
 python3 build/site_text.py "$tmp/rooted/text" "$tmp/text"            # the settings: hidden books, notes, contact
 FAMILY="$tmp/rooted/family" TEXT="$tmp/text" sh pipelines/words/run.sh "$from" "$tmp/words" > "$tmp/words.log" 2>&1 & words=$!                       # the words that the books explain, root by root
 bash pipelines/relations/run.sh "$tmp/rooted/text" "$from/relations/quran" "$tmp/rooted/relations"         # what every tab says of a root, worked out from the text of the books as it stands now
-python3 build/check_split.py "$from/check" page/data/check "$tmp/mended/stuck.txt"
+python3 pipelines/words/words.py "$tmp/text" "$tmp/counted"          # every word of the books, how often and in how many of them
+python3 build/check_split.py "$from/check" page/data/check "$tmp/mended/stuck.txt" "$tmp/counted"
 python3 build/poets.py "$tmp/rooted/relations" "$tmp/text" "$tmp/named" "$hidden"      # the poet of each line, from the words around it, the notes, and the other places where it is quoted
 python3 pipelines/relations/whole.py "$tmp/named" "$tmp/rooted/text" "$tmp/whole" "$hidden"      # each meaning as one whole passage of its book
 node --max-old-space-size=5000 build/said.mjs "$tmp/whole" "$from/spoken" page/data/said "$hidden"
@@ -36,6 +38,7 @@ node --max-old-space-size=5000 build/uses.mjs page      # a word that no book ex
 node build/forest.mjs page/data
 node --max-old-space-size=5000 build/found.mjs page
 node build/home.mjs page
+node build/counted.mjs page                                # how many books the first page says there are
 node build/sitemap.mjs page
 node build/recitation.mjs page                              # when each word of a verse is recited, if the recitation is on
 node build/voice_known.mjs page "$tmp/family" "$from/voice-words.txt"      # which words may be given the site's voice

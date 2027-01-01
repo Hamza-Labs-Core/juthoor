@@ -278,7 +278,7 @@ def same(P,W,D,bg,i,o):
     if k<5 and a['own'] and b['own'] and a['gl'] and b['gl'] and a['gl'] not in Bs and b['gl'] not in A: return False
     if eq and not conf and k>=2 and cont>=.99 and bs>=.99: return True
     if eq and not conf and {B[a['pl'][0]],B[b['pl'][0]]}=={'qamus','taj'}:
-        t_=a if a['pl'][0]==13 else b; Q=Bs if t_ is a else A; PT=pt(t_)-{t_['hs'].removeprefix('ال')}
+        t_=a if B[a['pl'][0]]=='taj' else b; Q=Bs if t_ is a else A; PT=pt(t_)-{t_['hs'].removeprefix('ال')}
         if PT and Q and len(PT&Q)>=.8*len(PT|Q)-1e-9 and all(x in PT for x in Q): return True
     if eq and not conf:
         if k>=3 and cont>=.72: return wa/wb>.2

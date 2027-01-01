@@ -1,5 +1,5 @@
 """Takes from the grown list of words (juthoor-all-words.db, which is not in the repository) what the site shows, and writes it to texts/all-words. usage: all_words.py juthoor-all-words.db OUT_DIR
-words.tsv       words that the 14 books of the site do not have in its own list, from these books and other old ones:  word, layer, roots, how sure the root is, sources
+words.tsv       words that the site's first 14 books do not have in its own list, from these books and other old ones:  word, layer, roots, how sure the root is, sources
 labels.tsv      what a source says of a word:  word, its number among words spelled the same, its first root, what it says, source, volume, page, who says it, by way of whom, the other form, the language it came from, 1 if it is said of one meaning only
 wiktionary.tsv, misspelled.tsv  the words and names that come from Wiktionary, and what a list of common misspellings says, as in labels.tsv. They are under CC BY-SA 4.0, as their sources are
 spoken.tsv      spoken words and the word of the books that each is, where a dictionary of spoken Arabic says so

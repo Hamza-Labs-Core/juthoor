@@ -8,7 +8,8 @@ In the site's own **private store** on Cloudflare, under `source/`, as the files
 
 | Folder in the file | Holds | Made by |
 |---|---|---|
-| `text/` | the 14 books, entry by entry, and their editors' notes | `importers/`, `build/split.py`, `build/page_data.py` |
+| `text/` | the 14 books that go by roots, entry by entry, and their editors' notes | `importers/`, `build/split.py`, `build/page_data.py` |
+| `by-word/` | a book that goes by words and not by roots, paragraph by paragraph as it is printed: المنجد في اللغة | `importers/shamela4.py` |
 | `family/` | the words of each root | `build/family.py` |
 | `relations/quran/` | the Quran's text and every place of each root in it. The rest of the folder (meanings, examples, synonyms, dialects) is made again at every build and is not read | `pipelines/relations/` |
 | `spoken/` | today's spoken words | `pipelines/spoken/` |
@@ -57,6 +58,18 @@ The source files name an entry by its heading, and a heading is not always a roo
 - `added.jsonl` in the private data holds 2,665 entries of العين, تهذيب, القاموس and المجمل that the first cut of the books had lost. Without that file the site is built without them.
 - The places in `texts/roots.tsv` count the entries as `importers` cut them today. If the books are cut again, make the table again.
 
+## A book that goes by words
+المنجد في اللغة of كراع النمل goes by the parts of the body, animals, birds, arms, the sky, and then by the first letter of the word as it is written. It prints no roots, so `build/by_word.py` finds them at every build, by rule and from no list:
+
+- **The root of a word** is the one under which the other books have that very word, harakat and shadda included. Where they have it under several, what they say of it there is set beside what this book says: ضاع, it was lost, goes under ضيع, and ضاع, it spread (of musk), under ضوع.
+- **A word that no other book has** takes the root that its letters allow and that the words around it share.
+- A paragraph that goes on to a word of another root opens an entry there. Every entry says that its root was inferred, nothing is dropped, and the count of letters must agree.
+- It takes its place among the books by the year its author died, so the numbers of the books after it move on by one. `texts/roots.tsv` and `build/run_on.json` count the books without it, and every step after `by_word.py` reads the numbers from `index.json`.
+- Shamela has most verse numbers of this book back to front (٦١ for ١٦). One is turned round only where the verse of that number has the quoted words. The words themselves are never touched.
+- `SHOW=file python3 build/by_word.py TEXT BOOKS_DIR` writes what each paragraph was given, to be read by eye. Of about 940 places, a handful are open to doubt, like الضَّعَة (a plant) under وضع and not ضعو.
+
+To add another book of this kind: its line in `build/books.json` with `"rule": "word"`, and its blocks as `by-word/ID.jsonl` in the private data. Without the file, the site is built without the book.
+
 ## Where a word stands
 `texts/all-words/` comes from the grown list of words, a private database, by `build/all_words.py`: words, labels, and the book, volume and page of each, with no passage. `build/word_roots.py` brings its words into the one list (`more.l` says from where: b these books, o other old books, p a place, w modern, n a modern name, x a form that a source calls wrong, s spoken), and `build/standing.py` writes what the sources say to `data/st/`. `page/lib/standing.js` reads that for the page and the API.
 
@@ -65,7 +78,7 @@ The source files name an entry by its heading, and a heading is not always a roo
 - A word shows what a source says, with its name and place. Where one calls it wrong and others have it, the page says that they differ and shows both. It never picks one.
 - A word found only in a modern source is called modern, never wrong.
 - A form that is called wrong leads to the form that the source gives in its place.
-- A word that only a list or another old book has comes after every word that one of the 14 books explains.
+- A word that only a list or another old book has comes after every word that one of the site's books explains.
 - A spoken word stays in its own part, and leads to its word in the books where a dictionary of spoken Arabic says so.
 - Labels were gathered by rule. In small samples read by hand about 1 label in 15 and 1 brought-back word in 12 were wrong. Under each there is a link to report it.
 - Words that no dictionary here has are in `texts/all-words/rule.tsv.xz`: made by the rules of Arabic from a word of the list (r), used in other books (u), borrowed (f), names (m). Those that books use hang on the trees. The rest are written to `data/r/` by `build/rule.py`, are asked for only when nothing else knows the word, hang on no tree, and say what they are made from and how far they were found. One that was not found says so, and is never called right or wrong.
@@ -140,6 +153,7 @@ Numbers are Shamela's own book numbers. Editions are as Shamela lists them, and 
 | Book | Id | Author | Number | Edition |
 |---|---|---|---|---|
 | كتاب العين | `ayn` | الخليل بن أحمد الفراهيدي (d. 170 AH) | 1682 | مهدي المخزومي وإبراهيم السامرائي، دار ومكتبة الهلال |
+| المنجد في اللغة | `munajjad` | كراع النمل (d. 310 AH) | 36950 | أحمد مختار عمر وضاحي عبد الباقي، عالم الكتب، الطبعة الثانية |
 | تهذيب اللغة | `tahdhib` | أبو منصور الأزهري (d. 370 AH) | 7031 | محمد عوض مرعب، دار إحياء التراث العربي |
 | الصحاح | `sihah` | الجوهري (d. 393 AH) | 23235 | أحمد عبد الغفور عطار، دار العلم للملايين |
 | مقاييس اللغة | `maqayis` | ابن فارس (d. 395 AH) | 21710 | عبد السلام محمد هارون، دار الفكر |

@@ -1,7 +1,7 @@
 // Where every root stands in the forest. Roots keep the order of the alphabet; in each few, the ones with most words stand in front.
 export const LETTERS = 'ءبتثجحخدذرزسشصضطظعغفقكلمنهوي', CLEARING = 360;
 // How tall a tree stands is told by its words alone, over a wide range: a root with no known word is a seedling, one word a sapling as high as a hand, and the richest a giant fourteen times that.
-export const sizeOf = (words, books) => words ? .045 + .055 * Math.min(words, 80) ** .7 + .0082 * Math.max(0, words - 80) : .06 + .02 * Math.min(books, 14) / 14;
+export const sizeOf = (words, books) => words ? .045 + .055 * Math.min(words, 80) ** .7 + .0082 * Math.max(0, words - 80) : .06 + .02 * (1 - .8 ** books);
 // The forest is seen from a little above, as the ground of a word is: it runs back from the cut edge to the hills. VIEW: how high the hills begin over the edge. BACK: how far up that ground the rows behind stand, and how far a tree may stand from its row.
 // What is further is smaller, but less than the eye would have it, so that a rich root stands above poor ones wherever it is
 export const VIEW = 262, BACK = [0, .33, .62], STRAY = [0, .09, .08], TALL = [450, 360, 285], GIANT = 1.45;
