@@ -1,11 +1,11 @@
 """The other language books, for the places of a word: poetry, proverbs, what other books say of the root, grammar by particle and صرف by measure. usage: python3 build/library.py SETS DATA OUT WHICH [HIDDEN]
 SETS: a folder with set-1, set-2 ... and editions-1.tsv, out of the private store (docs/LIBRARY.md says what is in them). DATA: page/data, to leave out the lines of poetry that the site has under the same root. OUT: page/data/lib. WHICH: the sets that the page shows, with commas. HIDDEN: Shamela's numbers of the books that site.json hides, with commas.
-None of the text is in the repository, and on the site the pieces (c-, e-, l-, p-, t-, v-, w-) are read from the private store (build/store/pack.py).
-man.json    { books: [[title, author, 0 if its page numbers are not the printed ones]], v, p, e, w: [what each file begins with], m: { measure: how many }, g: { particle: [chapters, those about it alone] }, n: "root lines proverbs passages", and the modern books' entries where there are any, t, kind: the modern books' kinds (d in the order of roots, s of one subject, q on the Quran, p on poetry, g grammar, l studies of the language) }
-books.json  [[title, author, editor, publisher, edition, year], ...]: the credits
+None of the text is in the repository, and on the site the pieces (c-, e-, l-, n-, p-, t-, v-, w-) are read from the private store (build/store/pack.py).
+man.json    { books: [[title, author, 0 if its page numbers are not the printed ones]], v, p, e, w: [what each file begins with], m: { measure: how many }, g: { particle or matter: [chapters, those about it alone, a matter's vowels as the books print them] }, n: "root lines proverbs passages", where a root that begins like the one before it gives how many letters they share and then the rest ("كتب 5 1 2", "2ل 3 0 1"), and the modern books' entries where there are any, t, kind: the modern books' kinds (d in the order of roots, s of one subject, q on the Quran, p on poetry, g grammar, l studies of the language) }
+books.json  [[title, author, editor, publisher, edition, year, 1 if its digital text has lost pages], ...]: the credits
 v-NNN  { root: [[line, word, [[book, volume, page], ...], poet or 0], ...] }. A root with more than one piece can hold has a list in place of its lines, and they stand in l-NNN, one array a file, which the page reads as the reader goes on:
        { f: [word, how many lines, word, how many, ...] in the order of the lines, s: a letter for each line, its worth (base 36: the number of its books up to 9, and 10 more if its poet is named), a: the number of its first file, b: [the first line of each file], t: [[poet, line, steps to the next ones ...], ...] for each poet with two lines or more }
-p-NNN  { root: [[proverb, word, book, volume, page, [what is said of it]], ...] }    e-NNN  { root: [[book, head, volume, page, [paragraphs]], ...] }
+p-NNN  { root: [[proverb, word, book, volume, page, [what is said of it]], ...] }    e-NNN  { root: [[book, head, volume, page, [paragraphs]], ...] }, and for a root of more than one piece { o: [[book, how many, [head, how many, ...]], ...], a: the number of its first file n-NNN, b: [the first passage of each file] }
 t-NNN  { root: [[book, word as the book prints it or "" for the whole root, [[volume, first page, last page], ...]], ...] }: where the books of today's authors speak of it (the set `modern`). Names of books, words and page numbers, and none of their text
 w-NNN  { measure: [[book, heading, volume, page, [[root, example], ...], paragraph], ...] }    g.json  { particle: [[book, heading, volume, page, file, place, letters, particles in its heading], ...] }, the text in c-NNN"""
 import json, os, re, sys, glob, collections
@@ -15,10 +15,13 @@ def rows(n):
         if not os.path.isdir(f'{SETS}/{s}'): sys.exit(f'site.json shows {s} of the other books, and it is not in {SETS}')
         f = f'{SETS}/{s}/{n}.jsonl'
         if os.path.exists(f): yield from map(json.loads, open(f, encoding='utf8'))
+# pages that a set names as no part of the book's own text in order: its indexes, or loose rules after its last letter
+LEAVE = collections.defaultdict(list); [LEAVE[n].append((str(v), a, z)) for n, v, a, z in rows('leave')]; out_ = lambda n, v, p: n in HIDE or n in LEAVE and str(p).isdigit() and any(a <= int(p) <= z and str(v or 1) == v_ for v_, a, z in LEAVE[n])
+SHORT = {n for n, in rows('short')}                    # the digital text of these has lost pages, and the credits say so
 cards = {int(c[0]): [*map(str.strip, c[1:9])] for c in (l.split('\t') for f in sorted(glob.glob(SETS + '/editions-*.tsv')) for l in open(f, encoding='utf8').read().split('\n')[1:] if l)}; books, credit, num = [], [], {}
 def b(n):
     if n not in num:
-        t, who, ed, pub, print_, year, _, printed = cards[n]; t = re.sub(r'\s*\([^()]*\)$', '', t); num[n] = len(books); books.append([t, who] if printed == '1' else [t, who, 0]); credit.append([t, who, ed, pub, print_, year])
+        t, who, ed, pub, print_, year, _, printed = cards[n]; t = re.sub(r'\s*\([^()]*\)$', '', t); num[n] = len(books); books.append([t, who] if printed == '1' else [t, who, 0]); credit.append([t, who, ed, pub, print_, year] + [1] * (n in SHORT))
     return num[n]
 PIN = re.compile('[\ue000-\uf8ff]'); clean = lambda t: PIN.sub('', t).strip(); dia = re.compile('[\u064b-\u065f\u0670]'); vk = lambda t: re.sub('[^\u0621-\u064a]|[اويىءأإآؤئ]', '', dia.sub('', t))
 D = lambda v: json.dumps(v, ensure_ascii=False, separators=(',', ':'))
@@ -35,7 +38,7 @@ def put(fam, d, cap=60_000):
 # the lines of poetry, under the words that are least usual in them, and under every word of a root that has few. A line that stands in two sets, or on the site already, comes once
 V = {}
 for t, ws, at, poets in rows('verses'):
-    k = vk(t); g = V.setdefault(k, [clean(t), ws, [], collections.Counter()]); g[2] += [x for x in ([b(a), v, p] for a, v, p in at if a not in HIDE) if x not in g[2]]
+    k = vk(t); g = V.setdefault(k, [clean(t), ws, [], collections.Counter()]); g[2] += [x for x in ([b(a), v, p] for a, v, p in at if not out_(a, v, p)) if x not in g[2]]
     for n, l in poets: g[3][n] += len(l)
 has = collections.defaultdict(set)
 for f in glob.glob(DATA + '/said/x-*.json'):
@@ -71,25 +74,62 @@ lines = {r: len(l) for r, l in v.items()}; v = {r: parted(l) if len(D(l).encode(
 print('on the site already:', had)
 p = collections.defaultdict(list)
 for t, ws, n, vol, pg, say in rows('proverbs'):
-    if n in HIDE: continue
+    if out_(n, vol, pg): continue
     for r, w in ws: p[r].append([clean(t), w, b(n), vol, pg, [clean(s) for s in say]])
 e = collections.defaultdict(list)
 for r, n, h, vol, pg, _, ps in rows('entries'):
-    if r and n not in HIDE: e[r].append([b(n), clean(h), vol, pg, [clean(x) for x in ps]])
+    if r and not out_(n, vol, pg): e[r].append([b(n), clean(h), vol, pg, [clean(x) for x in ps]])
 for ws, n, h, vol, pg, ps, *_ in rows('passages'):
-    if n in HIDE: continue
+    if out_(n, vol, pg): continue
     for r, w, sure in ws:
         if sure: e[r].append([b(n), w, vol, pg, [clean(x) for x in ps]])
+# What these books say of a root of many words is a megabyte. Such a root has a list in place of its passages, book by book, and the passages stand in files of their own, n-NNN, one array a file
+nfiles = 0
+def shelved(l):
+    global nfiles
+    of = collections.defaultdict(list); [of[x[0]].append(x) for x in l]; o = []; at, cur, z, i = [], [], 0, 0; first = nfiles
+    def flush():
+        global nfiles
+        open(f'{OUT}/n-{nfiles:03}.json', 'w', encoding='utf8').write(D(cur)); nfiles += 1
+    for n, q in sorted(of.items(), key=lambda x: -len(x[1])):
+        q.sort(key=lambda x: (core(x[1]), x[1])); o.append([n, len(q), f := []])
+        for x in q:
+            if f and f[-2] == x[1]: f[-1] += 1
+            else: f += [x[1], 1]
+            k = len(D(x).encode())
+            if z and z + k > PART: flush(); cur, z = [], 0
+            if not z: at.append(i)
+            cur.append(x); z += k; i += 1
+    flush(); return {'o': o, 'a': first, 'b': at}
+said = {r: len(l) for r, l in e.items()}; e = {r: shelved(l) if len(D(l).encode()) > LONG else l for r, l in sorted(e.items())}; print(sum(isinstance(l, dict) for l in e.values()), 'roots with their passages in', nfiles, 'files of their own')
 # grammar: the chapters of a particle, the books of particles first (they are the shortest and speak of it alone)
 g, files, cur, z = collections.defaultdict(list), 0, [], 0
 def flush():
     global cur, z, files
     if cur: open(f'{OUT}/c-{files:03}.json', 'w', encoding='utf8').write(D(cur)); files += 1; cur, z = [], 0
+# A chapter on a matter of grammar or of rhetoric (باب الحال) is found under its word, where three books have a chapter so named. The letters of the alphabet and the parts of a book are no such matter
+LABEL = {'مقدمة', 'خاتمة', *'الف همزة باء تاء ثاء جيم حاء خاء دال ذال راء زاي سين شين صاد ضاد طاء ظاء عين غين فاء قاف كاف لام ميم نون هاء واو ياء'.split()}
+def term(h):
+    t = re.sub('^(?:(?:باب|فصل|مبحث|ذكر|القول|الكلام) +)?(?:(?:في|على) +)?', '', re.sub('[^\u0621-\u064a ]', ' ', dia.sub('', h)).strip()).strip(); x = re.fullmatch('ال([\u0621-\u064a]{2,})', t); return x[1] if x and x[1] not in LABEL else ''
+terms, vowels = collections.defaultdict(set), collections.defaultdict(collections.Counter)
 for n, up, h, vol, pg, ws, ms, ps in rows('chapters'):
-    if not ws or n in HIDE: continue
+    if not ws and not out_(n, vol, pg) and term(h): terms[term(h)].add(n)
+terms = {k for k, l in terms.items() if len(l) > 2}; print('matters of grammar with chapters of their own:', len(terms))
+for n, up, h, vol, pg, ws, ms, ps in rows('chapters'):
+    if out_(n, vol, pg): continue
+    own = not ws and term(h) in terms and term(h)
+    if own: ws = [own]
+    if not ws: continue
     ps = [clean(x) for x in ps if clean(x)]; size = sum(map(len, ps))
     if z and z + size * 2 > 60_000: flush()
-    for w in ws: g[w].append([b(n), clean(h) or clean(up), vol, pg, files, len(cur), size, len(ws)])
+    # does the chapter begin with its matter (الحال وصف منصوب), and how do the books vowel it: العَلَم is not العِلْم
+    if own:
+        said_ = re.compile('(?<![\u0621-\u0652])(?:و|ف)?[\u064e]?ا[\u064b-\u0652]*ل[\u064b-\u0652]*(' + ''.join(c + '[\u064b-\u0652]*' for c in own) + ')(?![\u0621-\u0652])')
+        for x in said_.finditer(' '.join([h, *ps])[:3000]):
+            f = re.sub('[\u064b-\u0650\u0652]+$', '', re.sub('^(.)([\u064b-\u0650]?)\u0651', r'\1\2', x[1]))
+            f = re.sub('^ا[\u064b-\u0652]+', 'ا', f)
+            if not re.search('ا[\u064b-\u0650]*\u0651', f) and len(dia.findall(f)) >= len(own) - 1 - sum(c in 'اويى' for c in own): vowels[own][f] += 1
+    for w in ws: g[w].append([b(n), clean(h) or clean(up), vol, pg, files, len(cur), size, len(ws)] + [1] * bool(own and said_.search(' '.join(ps)[:60])))
     cur.append(ps); z += size * 2
 flush()
 # the books of today's authors: only where each speaks of the root. A book of grammar names many words in passing, so there a word counts that three of them have in a heading
@@ -109,7 +149,7 @@ for k, n, h, vol, pg, ex, t in rows('measures'):
 open(OUT + '/g.json', 'w', encoding='utf8').write(D(g))
 man = {'v': put('v', v), 'p': put('p', p), 'e': put('e', e), 'w': put('w', m)}; man['m'] = {k: len(l) for k, l in m.items()}
 alone = lambda h: ' '.join(w for w in re.sub('[^\u0621-\u064a ]', ' ', dia.sub('', h)).split() if w not in 'هذا باب فصل حرف ذكر معنى القول في'.split())
-man['g'] = {k: [len(l), sum(alone(x[1]) == k for x in l)] for k, l in g.items()}
+man['g'] = {k: [len(l), sum(alone(x[1]) in (k, 'ال' + k) for x in l)] + [f for f, _ in vowels[k].most_common(1)] for k, l in g.items()}
 man['books'] = books
 if today: man['t'] = put('t', today); man['kind'] = {num[n]: k for n, k in kind.items() if n in num}
-open(OUT + '/books.json', 'w', encoding='utf8').write(D(credit)); man['n'] = '\n'.join(f'{r} {lines.get(r, 0)} {len(p.get(r, []))} {len(e.get(r, []))}' + (f' {len(today[r])}' if r in today else '') for r in sorted({*v, *p, *e, *today})); open(OUT + '/man.json', 'w', encoding='utf8').write(D(man)); print(files, 'files of grammar', len(books), 'books')
+open(OUT + '/books.json', 'w', encoding='utf8').write(D(credit)); front = lambda l: [r if not i or not (k := len(os.path.commonprefix([r, l[i - 1]]))) else f'{k}{r[k:]}' for i, r in enumerate(l)]; names = sorted({*v, *p, *e, *today}); man['n'] = '\n'.join(f'{s} {lines.get(r, 0)} {len(p.get(r, []))} {said.get(r, 0)}' + (f' {len(today[r])}' if r in today else '') for r, s in zip(names, front(names))); open(OUT + '/man.json', 'w', encoding='utf8').write(D(man)); print(files, 'files of grammar', len(books), 'books')

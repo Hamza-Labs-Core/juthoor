@@ -4,7 +4,7 @@ Every piece is gzipped by itself, and the pieces of one kind stand one after ano
 OUT/packs/NAME.bin goes to the store. worker/store.json is the list the Worker finds a piece by; it holds places and short hashes, and no words. --take: the pieces leave PAGE, so they are not published as files too. The list stays."""
 import base64, hashlib, json, os, re, shutil, sys, zlib
 from concurrent.futures import ThreadPoolExecutor
-KINDS = {'s': re.compile(r'([ehn]-)(\d+)\.json'), 'said': re.compile(r'([a-z]+-)(\d+)\.json'), 'lib': re.compile(r'([celptvw]-)(\d+)\.json')}       # the folders under data/ that hold text of the books. The words, the roots and the analysis stay files
+KINDS = {'s': re.compile(r'([ehn]-)(\d+)\.json'), 'said': re.compile(r'([a-z]+-)(\d+)\.json'), 'lib': re.compile(r'([celnptvw]-)(\d+)\.json')}       # the folders under data/ that hold text of the books. The words, the roots and the analysis stay files
 CAP = 64_000_000; name = lambda b, n: base64.urlsafe_b64encode(hashlib.sha256(b).digest())[:n].decode()
 def found(page):
     for d, x in KINDS.items():
