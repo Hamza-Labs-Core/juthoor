@@ -1,29 +1,54 @@
 {
-"slow": [
-"علم",
-"كتاب"
-],
 "shots": [
 {
-"name": "1-down-wide",
+"name": "2-poems-phone",
+"q": "علم",
+"size": "phone",
+"theme": "dark",
+"pause": 1200,
+"do": [
+"document.getElementById('tab-ex').click()",
+"document.getElementById('shelf-poems').scrollIntoView({block:'start'})",
+"document.querySelector('#shelf-poems .rest').click()",
+"[...document.querySelectorAll('#shelf-poems .verse')].length+' lines; '+[...document.querySelectorAll('#shelf-poems .rest')].map(b=>b.textContent).join(' | ')"
+]
+},
+{
+"name": "2-poems-wide",
 "q": "علم",
 "size": "wide",
 "theme": "light",
+"pause": 1200,
 "do": [
-"document.getElementById('down').focus()"
-],
-"pause": 900
+"document.getElementById('tab-ex').click()",
+"document.getElementById('shelf-poems').scrollIntoView({block:'start'})",
+"document.querySelector('#shelf-poems .rest').click()",
+"[...document.querySelectorAll('#shelf-poems .verse')].length+' lines; '+[...document.querySelectorAll('#shelf-poems .rest')].map(b=>b.textContent).join(' | ')"
+]
 },
 {
-"name": "1-credits-phone",
+"name": "2-poet-wide",
 "q": "علم",
-"size": "phone",
+"size": "wide",
 "theme": "light",
+"pause": 1200,
 "do": [
-"[...document.querySelectorAll('#rock details')].find(d=>/الكتب والطبعات/.test(d.textContent)).open=true",
-"[...document.querySelectorAll('#rock details')].find(d=>/الكتب والطبعات/.test(d.textContent)).scrollIntoView()"
-],
-"pause": 1500
+"document.getElementById('tab-ex').click()",
+"document.getElementById('shelf-poems').scrollIntoView({block:'start'})",
+"document.querySelectorAll('#shelf-poems .subs button')[1].click()",
+"[...document.querySelectorAll('#shelf-poems .who')].map(n=>n.textContent).join(', ')"
+]
+},
+{
+"name": "2-kareeman",
+"q": "كريم",
+"size": "wide",
+"theme": "light",
+"pause": 1200,
+"do": [
+"document.getElementById('tab-ex').click()",
+"(()=>{const h=[...document.querySelectorAll('#more h3')].find(h=>/كلمات أخرى/.test(h.textContent)); const far=h?[...h.nextElementSibling.querySelectorAll('mark')].map(m=>m.textContent):[]; return 'other words: '+far.join(' ')})()"
+]
 }
 ]
 }
