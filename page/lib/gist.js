@@ -21,6 +21,7 @@ export function lineOf(text, from, to, key = '') {
   if (!set && own.length > 1) { const m = rest.match(/^[^:.؛]{2,60}:\s/); if (m && words(m[0]).length && words(m[0]).every(x => form(x) || EMPTY.test(x) || GRAMMAR.test(x) || /^ك[\u0621-\u064a]{3,5}$/.test(x))) { lead = m[0]; set = true; } }
   // and how it is read, or of what it is said: «الورد بالفتح: مشموم», «الورد من كل شجرة: نورها»
   { const m = t.slice(to + lead.length).match(/^[\s(]*ب\u0650?ال(?:\u0652)?(?:فَ?تْ?ح|ضَّ?مّ?َ?|كَ?سْ?ر|تَّ?حْ?رِ?يك)[\u064b-\u0652]*[\s):،]+/) || (!set && t.slice(to + lead.length).match(/^(?:مِ?نْ?|فِ?ي)[\u064b-\u0652]*\s(?:ك[\u064b-\u0652]*ل[\u064b-\u0652]*|ج[\u064b-\u0652]*م[\u064b-\u0652]*ي[\u064b-\u0652]*ع[\u064b-\u0652]*)\s[^:.؛،,]{2,24}:\s/)); if (m) { lead += m[0]; if (/:\s*$/.test(m[0])) set = true; } }
+  if (/^\s*[.؛]/.test(t.slice(to + lead.length))) return null; // the print lost what stood after the colon: «الكوكب:. ويسمى الثور كوكبا»
   const said = t.slice(to + lead.length), ends = clauses(said); let best = null;
   for (const [e, c] of ends) {
     let body = said.slice(0, e).trim(), cut = 0; if (/\($/.test(t.slice(0, from + 1).replace(/[^(]$/, '')) && /\)$/.test(body) && !body.includes('(')) { body = body.slice(0, -1); cut = e - said.slice(0, e).lastIndexOf(')'); } const w = words(body); if (c === ':' || c === '(' || c === '...') { if (c === ':' || e > 110) break; }
@@ -40,9 +41,13 @@ export function madeOf(text, at, len) {
   const t = text.replace(/[⟦⟧]/g, ' '), before = t.slice(0, at), m = before.match(/(?:^|[.؛]\s*)([^.؛]{6,110}?)(?:فهو|فهي|وهو|فأنا|فَهُوَ|فَهُوَ|وَهُوَ|فَهِيَ)\s*\(?$/); if (!m) return null; const from = before.length - m[0].length + (m[0].length - m[0].trimStart().length) + (/^[.؛]/.test(m[0].trim()) ? 1 : 0), line = t.slice(from, at + len).replace(/\s+/g, ' ').trim(), w = words(line); if (w.length < 4 || w.length > 18 || VOICE.test(w[0]) || /\.\.\./.test(line)) return null;
   return { t: line, s: 30 - Math.abs(w.length - 7) * 1.5, from, end: at + len, whole: false };
 }
+// a line that only sends the reader to another place is no meaning: «ذُرِّيَّةٌ في ذ ر أ», «الكلام عليه في بابه»
+export const POINTS = /(?:^|[\s(])(?:في|من|الي|إلى|انظر|راجع)\s+(?:مادة\s+|باب\s+|تركيب\s+|فصل\s+|ترجمة\s+)?(?:[\u0621-\u064a]\s+){1,4}[\u0621-\u064a](?![\u0621-\u064a])|(?:^|\s)(?:في بابه|في بابها|في موضعه|في موضعها|مذكور في|مذكورة في|ذكر في|ذكرت في|تقدم ذكره|مضي ذكره|ياتي ذكره|سياتي|سيذكر|يذكر في)(?:\s|$)/;
+// a line that speaks of the word itself, its build and its gender, and not of what it means
+export const ABOUT = /(?:^|\s)(?:ولا يراد|لا يراد|ذكره|ذكرها|وذكره|يذكر ويؤنث|يذكر ويونث|تذكر وتؤنث|لغتان|لغات|علي افعال|على افعال|من العوام|مضبوط|كذا قاله|بخط|رواية|روايه|اغفله|اهمله|أهمله|غير مضاف|غير مصروف|في وزنها|من حروف|حرف من|يكتب|مشتق|مشتقه|مشتقة|(?:مت|مست|ان|است|ت|م|ا)?ف[اوي]?ع[اوي]?[لع]?[اوي]?ل(?:ة|ان|اء|ي|ية|يه)? من)(?:\s|$)/;
 // Do two lines say the same? They share most of the words that carry the meaning
 const stem = x => x.replace(/^(?:وال|فال|بال|كال|لل|ال)/, '').replace(/(?:ه|ها|هم)$/, '').replace(/[اويه]/g, '');
-const core = t => { const w = words(t), h = stem(w[0] || ''); return new Set(w.slice(1).filter(x => !EMPTY.test(x) && !VOICE.test(x) && !GRAMMAR.test(x)).map(stem).filter(x => x && x !== h)); };
+export const core = t => { const w = words(t), h = stem(w[0] || ''); return new Set(w.slice(1).filter(x => !EMPTY.test(x) && !VOICE.test(x) && !GRAMMAR.test(x)).map(stem).filter(x => x && x !== h)); };
 // the words that two lines share
 export const common = (a, b) => { const y = core(b); return [...core(a)].filter(x => y.has(x)); };
 export const alike = (a, b) => { const x = core(a), y = core(b); let n = 0; for (const w of x) if (y.has(w)) n++; return n > 0 && n >= Math.min(x.size, y.size) * .5; };

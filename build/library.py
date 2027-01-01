@@ -5,7 +5,7 @@ man.json    { books: [[title, author, 0 if its page numbers are not the printed 
 books.json  [[title, author, editor, publisher, edition, year], ...]: the credits
 v-NNN  { root: [[line, word, [[book, volume, page], ...], poet or 0], ...] }. A root with more than one piece can hold has a list in place of its lines, and they stand in l-NNN, one array a file, which the page reads as the reader goes on:
        { f: [word, how many lines, word, how many, ...] in the order of the lines, s: a letter for each line, its worth (base 36: the number of its books up to 9, and 10 more if its poet is named), a: the number of its first file, b: [the first line of each file], t: [[poet, line, steps to the next ones ...], ...] for each poet with two lines or more }
-p-NNN  { root: [[proverb, word, book, volume, page, [what is said of it]], ...] }    e-NNN  { root: [[book, head, volume, page, [paragraphs]], ...] }
+p-NNN  { root: [[proverb, word, book, volume, page, [what is said of it]], ...] }    e-NNN  { root: [[book, head, volume, page, [paragraphs], 1 if the head is to be shown over them], ...] }
 t-NNN  { root: [[book, word as the book prints it or "" for the whole root, [[volume, first page, last page], ...]], ...] }: where the books of today's authors speak of it (the set `modern`). Names of books, words and page numbers, and none of their text
 w-NNN  { measure: [[book, heading, volume, page, [[root, example], ...], paragraph], ...] }    g.json  { particle: [[book, heading, volume, page, file, place, letters, particles in its heading], ...] }, the text in c-NNN"""
 import json, os, re, sys, glob, collections
@@ -33,10 +33,15 @@ def put(fam, d, cap=60_000):
         cur[k] = d[k]; z += s
     flush(); print(fam, len(d), 'roots', len(first), 'files'); return first
 # the lines of poetry, under the words that are least usual in them, and under every word of a root that has few. A line that stands in two sets, or on the site already, comes once
+# A poet's name as it stands alone, whatever the sentence made of it: «لأبي ذؤيب» and «أبو ذؤيب» are one, and of «قالت الخنساء ترثي أخاها» the name is «الخنساء». What names nobody («بعضهم», «أخته») is no name
+def named(n):
+    n = re.sub(r'\s+(?:ترثي|ترثيه|يرثي|يرثيه|يهجو|يمدح|يصف|وهي|وهو)(?:\s.*)?$', '', re.sub(r'^ت\s+', '', n.strip())); n = re.sub('^أبي(?= )', 'أبو', re.sub('^امر[ئأ](?= )', 'امرؤ', n))
+    return '' if re.match(r'(?:ال)?(?:شعر|شاعر|آخر|راجز|أول|ثانية|ثالثة|رابعة)ك?(?:\s|$)', n) or re.match(r'(?:بعض|أخت|أم|أب|بنت|ابنت|زوج|حاضنت|غير)(?:ه|ها|هم)(?:\s|$)', n) or re.match('(?:ترثي|يرثي)', n) else n
 V = {}
 for t, ws, at, poets in rows('verses'):
     k = vk(t); g = V.setdefault(k, [clean(t), ws, [], collections.Counter()]); g[2] += [x for x in ([b(a), v, p] for a, v, p in at if a not in HIDE) if x not in g[2]]
-    for n, l in poets: g[3][n] += len(l)
+    for n, l in poets:
+        if named(n): g[3][named(n)] += len(l)
 has = collections.defaultdict(set)
 for f in glob.glob(DATA + '/said/x-*.json'):
     for r, l in json.load(open(f, encoding='utf8')).items():
@@ -73,9 +78,13 @@ p = collections.defaultdict(list)
 for t, ws, n, vol, pg, say in rows('proverbs'):
     if n in HIDE: continue
     for r, w in ws: p[r].append([clean(t), w, b(n), vol, pg, [clean(s) for s in say]])
-e = collections.defaultdict(list)
+e, let = collections.defaultdict(list), lambda t: re.sub('[^\u0621-\u064a]', '', dia.sub('', t or '')).translate(str.maketrans('إأآى', 'اااي'))
 for r, n, h, vol, pg, _, ps in rows('entries'):
-    if r and n not in HIDE: e[r].append([b(n), clean(h), vol, pg, [clean(x) for x in ps]])
+    if not r or n in HIDE: continue
+    # where the text goes on from its heading, as in «العانّ» and then «الجبل الطويل», it says nothing without it, so the page shows the heading too. Not the letters of a root, «(أ ب ك)», which are only the place in the book
+    h, ps = clean(h), [clean(x) for x in ps]; alone = let(h) and ps and let(h) not in let(ps[0][:60]) and let(h) != let(r) and not re.match(r'^[(\s]*\S{1,2}(?:\s+\S{1,2})+[)\s]*$', h)
+    if ps: ps[0] = re.sub(r'^[:،.\s]+', '', ps[0])
+    e[r].append([b(n), h, vol, pg, ps] + [1] * bool(alone))
 for ws, n, h, vol, pg, ps, *_ in rows('passages'):
     if n in HIDE: continue
     for r, w, sure in ws:

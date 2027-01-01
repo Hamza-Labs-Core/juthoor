@@ -1,54 +1,51 @@
 {
 "shots": [
 {
-"name": "2-poems-phone",
-"q": "علم",
+"name": "1-after-top",
+"q": "ذُرِّيَّة",
 "size": "phone",
-"theme": "dark",
-"pause": 1200,
+"theme": "light",
+"pause": 1500,
 "do": [
-"document.getElementById('tab-ex').click()",
-"document.getElementById('shelf-poems').scrollIntoView({block:'start'})",
-"document.querySelector('#shelf-poems .rest').click()",
-"[...document.querySelectorAll('#shelf-poems .verse')].length+' lines; '+[...document.querySelectorAll('#shelf-poems .rest')].map(b=>b.textContent).join(' | ')"
+"document.getElementById('tab-m').click()",
+"scrollTo(0,document.getElementById('more').offsetTop-60)"
 ]
 },
 {
-"name": "2-poems-wide",
-"q": "علم",
-"size": "wide",
+"name": "1-bayt",
+"q": "بيت",
+"size": "phone",
 "theme": "light",
-"pause": 1200,
+"pause": 1500,
 "do": [
-"document.getElementById('tab-ex').click()",
-"document.getElementById('shelf-poems').scrollIntoView({block:'start'})",
-"document.querySelector('#shelf-poems .rest').click()",
-"[...document.querySelectorAll('#shelf-poems .verse')].length+' lines; '+[...document.querySelectorAll('#shelf-poems .rest')].map(b=>b.textContent).join(' | ')"
-]
+"document.getElementById('tab-m').click()",
+"[...document.querySelectorAll('#shelf-m .sense>p:first-child')].map(n=>n.textContent).join(' | ')"
+],
+"full": 9000
 },
 {
-"name": "2-poet-wide",
-"q": "علم",
-"size": "wide",
+"name": "1-sabr",
+"q": "صبر",
+"size": "phone",
 "theme": "light",
-"pause": 1200,
+"pause": 1500,
 "do": [
-"document.getElementById('tab-ex').click()",
-"document.getElementById('shelf-poems').scrollIntoView({block:'start'})",
-"document.querySelectorAll('#shelf-poems .subs button')[1].click()",
-"[...document.querySelectorAll('#shelf-poems .who')].map(n=>n.textContent).join(', ')"
-]
+"document.getElementById('tab-m').click()",
+"[...document.querySelectorAll('#shelf-m .sense>p:first-child')].map(n=>n.textContent).join(' | ')"
+],
+"full": 9000
 },
 {
-"name": "2-kareeman",
-"q": "كريم",
-"size": "wide",
+"name": "1-istakhadh",
+"q": "استخذ",
+"size": "phone",
 "theme": "light",
-"pause": 1200,
+"pause": 1500,
 "do": [
-"document.getElementById('tab-ex').click()",
-"(()=>{const h=[...document.querySelectorAll('#more h3')].find(h=>/كلمات أخرى/.test(h.textContent)); const far=h?[...h.nextElementSibling.querySelectorAll('mark')].map(m=>m.textContent):[]; return 'other words: '+far.join(' ')})()"
-]
+"document.getElementById('tab-m').click()",
+"[...document.querySelectorAll('#shelf-m .sense>p:first-child')].map(n=>n.textContent).join(' | ')"
+],
+"full": 9000
 }
 ]
 }
