@@ -6,6 +6,7 @@ export PYTHONHASHSEED=0           # the same data make the same files each time:
 cd "$(dirname "$0")/.."
 from=${1:-.data}; tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 hidden=$(node -p "JSON.parse(require('fs').readFileSync('site.json','utf8')).hidden_books.join()")
+export LOOK="$tmp/look.jsonl"         # what stood as poetry, hadith or a proverb and is a verse of the Quran, or may be one (build/scripture.py)
 rm -rf page/data/s page/data/said page/data/found page/data/forest page/data/check page/data/w page/data/st page/data/r page/data/f page/data/g page/data/lib
 python3 build/mend.py "$from/text" "$tmp/mended"         # spaces that Shamela's copy of a book lost, and letters it added
 python3 build/run_on.py "$tmp/mended/text" "$tmp/own"         # entries that ran on into the next one go back to their own root
@@ -36,6 +37,7 @@ node build/peoples.mjs page                                  # the words that th
 node build/small.mjs page                                    # loan words and names that have an article but no root
 for i in 0 1 2 3; do PART=$i/4 node --max-old-space-size=3000 build/gists.mjs page/data page/data/g > "$tmp/gists-$i" 2>&1 & eval g$i=$!; done; for i in 0 1 2 3; do eval wait \$g$i || { cat "$tmp/gists-$i"; exit 1; }; tail -1 "$tmp/gists-$i"; done      # the short meaning of each word, as places in what the books say
 [ ! -d "$from/library" ] || python3 build/library.py "$from/library" page/data page/data/lib "$(node -p "JSON.parse(require('fs').readFileSync('site.json','utf8')).library.sets.join()")" "$(node -p "(JSON.parse(require('fs').readFileSync('site.json','utf8')).library?.hidden_books || []).join()")" "$from/relations/quran/text"      # the other language books: poetry, proverbs, grammar, measures (docs/LIBRARY.md)
+python3 build/scripture.py "$LOOK"; [ -z "${LOOKED:-}" ] || cp "$LOOK" "$LOOKED"         # LOOKED: a file for the lines themselves, never in the repository or a log
 node --max-old-space-size=5000 build/uses.mjs page      # a word that no book explains: the sentences in which the books use it
 node build/forest.mjs page/data
 node --max-old-space-size=5000 build/found.mjs page

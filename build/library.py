@@ -8,7 +8,7 @@ v-NNN  { root: [[line, word, [[book, volume, page], ...], poet or 0], ...] }. A 
 p-NNN  { root: [[proverb, word, book, volume, page, [what is said of it]], ...] }    e-NNN  { root: [[book, head, volume, page, [paragraphs], 1 if the head is to be shown over them], ...] }
 w-NNN  { measure: [[book, heading, volume, page, [[root, example], ...], paragraph], ...] }    g.json  { particle: [[book, heading, volume, page, file, place, letters, particles in its heading], ...] }, the text in c-NNN"""
 import json, os, re, sys, glob, collections
-from scripture import Quran
+from scripture import Quran, note
 SETS, DATA, OUT, WHICH = sys.argv[1:5]; HIDE = {int(x) for x in (sys.argv[5] if len(sys.argv) > 5 else '').split(',') if x}; os.makedirs(OUT, exist_ok=True); [os.remove(f) for f in glob.glob(OUT + '/*')]
 def rows(n):
     for s in WHICH.split(','):
@@ -37,13 +37,14 @@ def put(fam, d, cap=60_000):
 def named(n):
     n = re.sub(r'\s+(?:ترثي|ترثيه|يرثي|يرثيه|يهجو|يمدح|يصف|وهي|وهو)(?:\s.*)?$', '', re.sub(r'^ت\s+', '', n.strip())); n = re.sub('^أبي(?= )', 'أبو', re.sub('^امر[ئأ](?= )', 'امرؤ', n))
     return '' if re.match(r'(?:ال)?(?:شعر|شاعر|آخر|راجز|أول|ثانية|ثالثة|رابعة)ك?(?:\s|$)', n) or re.match(r'(?:بعض|أخت|أم|أب|بنت|ابنت|زوج|حاضنت|غير)(?:ه|ها|هم)(?:\s|$)', n) or re.match('(?:ترثي|يرثي)', n) else n
-V, holy, no = {}, Quran(sys.argv[6]), 0
+V, holy = {}, Quran(sys.argv[6])
+def keep(kind, t, who, n, *at):          # no verse of the Quran stands among the lines or the proverbs, and what may be one is left for a look (build/scripture.py)
+    d = holy.judge(t, who); d == 'line' or note(d, kind, t, cards[n][0], *at); return d == 'line'
 for t, ws, at, poets in rows('verses'):
-    if holy.prose(t, any(named(n) for n, _ in poets)): no += 1; continue
+    if not keep('poetry', t, any(named(n) for n, _ in poets), *at[0]): continue
     k = vk(t); g = V.setdefault(k, [clean(t), ws, [], collections.Counter()]); g[2] += [x for x in ([b(a), v, p] for a, v, p in at if a not in HIDE) if x not in g[2]]
     for n, l in poets:
         if named(n): g[3][named(n)] += len(l)
-print(no, 'verses of the Quran and comments, which the books print like lines of poetry, left out of the poetry')
 has = collections.defaultdict(set)
 for f in glob.glob(DATA + '/said/x-*.json'):
     for r, l in json.load(open(f, encoding='utf8')).items():
@@ -78,7 +79,7 @@ lines = {r: len(l) for r, l in v.items()}; v = {r: parted(l) if len(D(l).encode(
 print('on the site already:', had)
 p = collections.defaultdict(list)
 for t, ws, n, vol, pg, say in rows('proverbs'):
-    if n in HIDE: continue
+    if n in HIDE or not keep('proverb', t, True, n, vol, pg): continue
     for r, w in ws: p[r].append([clean(t), w, b(n), vol, pg, [clean(s) for s in say]])
 e, let = collections.defaultdict(list), lambda t: re.sub('[^\u0621-\u064a]', '', dia.sub('', t or '')).translate(str.maketrans('إأآى', 'اااي'))
 for r, n, h, vol, pg, _, ps in rows('entries'):
