@@ -93,6 +93,7 @@ jobs:
           node tests/places.mjs 390
           node build/gaps.mjs page/data
           node --no-warnings tests/send.mjs
+          node tests/room.mjs
           node tests/trail_bar.mjs
           node tests/tap.mjs 40
           node tests/source.mjs
@@ -166,7 +167,7 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: python3 build/store/pack.py page .store && node tests/store.mjs page .store && node build/store/send.mjs --packs .store && cp -rl page/data "$RUNNER_TEMP/data" && python3 build/store/pack.py --take page
+        run: python3 build/store/pack.py page .store && node tests/store.mjs page .store && node build/store/room.mjs .store && node build/store/send.mjs --packs .store && cp -rl page/data "$RUNNER_TEMP/data" && python3 build/store/pack.py --take page
 
       # The database of readers' reports. It prints how many there are, never what they say. If it can't be made, the site is published without it and the reports wait in the store (docs/REPORTS.md)
       - name: Make the database for the reports

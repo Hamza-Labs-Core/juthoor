@@ -19,7 +19,7 @@ The workflow **Backup** runs `backup/databases.mjs` at 04:40 UTC. It asks Cloudf
 3. It is taken back out of the bucket, made into a database on GitHub's machine, which is wiped afterwards, and every table is compared with the live one.
 
 Kept are the newest two, and the first of this week, of this month and of the month before. While Cloudflare writes a database out, it answers nobody: once a page reads one of them, think of another way. Cloudflare can't write out a database with a virtual table (full text search, FTS5): then the run fails and says so.
-All files together stay under one GB, about two cents a month. The check fails when they don't.
+All files together stay under two GB, about four cents a month. The check fails when they don't.
 
 **Bringing one back.** Within 30 days, in place: `npx wrangler d1 time-travel restore juthoor-words --timestamp=…`. From a copy, into a new database, never over the live one:
 ```sh
