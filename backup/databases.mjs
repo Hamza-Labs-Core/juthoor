@@ -21,7 +21,7 @@ async function same(d, key, want) {
 }
 const all = must(await ask('/d1/database?name=juthoor-&per_page=100'), 'asking which databases there are').result.map(d => d.name).filter(n => n.startsWith('juthoor-') && !OTHER.includes(n)).sort(); let bad = 0; if (!all.length) throw Error('there is no database to copy');
 for (const name of all) try {
-  const d = await open(name), was = list[name] ??= { copies: [] }; let sum, rows = 0, isNew = false, size = 0;
+  const d = await open(name), before = !!list[name]?.at, was = list[name] ??= { copies: [] }; let sum, rows = 0, isNew = false, size = 0;
   for (let go = 1; go < 3 && !rows; go++) {      // twice, for when it was written to in the meantime
     fs.rmSync(at('d.sql'), { force: true }); await d.dump(at('d.sql')); sum = await sha(at('d.sql')); let c = was.copies.find(c => c.sha256 === sum); isNew = !c;
     if (isNew) { run('xz', '-T0', '-6', '-k', '-f', at('d.sql')); const b = fs.readFileSync(at('d.sql.xz')); c = { key: `databases/${name}/${time.slice(0, 16).replace(':', '')}-${sum.slice(0, 12)}.sql.xz`, at: time, sha256: sum, size: b.length }; await put(c.key, b); }
@@ -29,6 +29,7 @@ for (const name of all) try {
   }
   if (!rows) throw Error('put back, it is not the same: ' + d.differs); was.at = time; was.rows = rows; was.now = sum;
   const stay = keepers(was.copies); for (const c of was.copies) if (!stay.includes(c) && c.sha256 !== sum) { const a = await ask(`${B}/${c.key}`, { method: 'DELETE' }); if (!a.ok && a.status !== 404) stay.push(c); } was.copies = was.copies.filter(c => stay.includes(c) || c.sha256 === sum); await save();
+  if (before) for (const o of must(await ask(`/r2/buckets/juthoor-backups/objects?per_page=1000&prefix=${encodeURIComponent(`databases/${name}/`)}`), 'listing the copies').result) if (!was.copies.some(c => c.key === o.key)) await ask(`${B}/${o.key}`, { method: 'DELETE' });      // what a run that was cut off left behind. Never when the list itself was lost
   console.log(`${name}: ${isNew ? 'a new copy' : 'the same as its last copy'}, put back and compared: ${rows} rows in ${(await d.names()).length} tables. ${was.copies.length} copies are kept, this one ${(size / 1e6).toFixed(0)} MB`);
 } catch (e) { bad++; console.log(`${name}: NOT COPIED, ${e.message}`); console.log(`::error title=Backup::${name} was not copied`); }
 fs.rmSync(tmp, { recursive: true, force: true }); process.exit(bad ? 1 : 0);
