@@ -86,6 +86,8 @@ jobs:
           node tests/usual.mjs
           node tests/which.mjs
           node tests/word_first.mjs
+          node tests/renew.mjs
+          node tests/uses.mjs
           node tests/tap.mjs 40
           node tests/source.mjs
           node tests/standing.mjs

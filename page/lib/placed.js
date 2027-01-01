@@ -143,7 +143,8 @@ export async function look(M, R, q, load, at = 0, inside = false) {
   if (marked && l[0]?.fit) l = l.filter((c, i) => !i || c.fit || !c.row || c.row !== l[0].row);      // another form of the same word, with other harakat, is not what was asked
   // the words of the list that what is printed can be: more than one where the book left harakat out, and the Quran does not have it so
   const can = [], known = marked && ((await load(fileOf(one)))['!']?.[letters(one)] || []).some(e => e[0] === one); if (marked && !known && l[0]?.how !== 'tool') for (const c of l) if (c.row && c.how !== 'root' && c.fit && c.fit >= l[0].fit && parseInt(c.row[2], 16) && worth(c) > worth(l[0]) - 7 && !can.some(o => sounds(o) === sounds(c.row[0]) || whole_(o) === whole_(c.row[0])) && !(can.length && c.row[2].endsWith('l') !== l[0].row?.[2].endsWith('l') && letters(c.row[0]) !== letters(can[0]) && rootsOf(c.row)[0] === rootsOf(l[0].row || c.row)[0])) can.push(c.row[0]);
-  let list = l.map(c => (marked && c.fit && c.how !== 'root' && (c.fit < 3 || (/ى$/.test(bare(one)) && /ا$/.test(bare(c.y.diac)))) ? dress(c.y, one) : c.y)); if (!list.length) list = raw;
+  const only = new Set(l.filter(c => c.row && c.fit && c.how !== 'root').map(c => sounds(c.row[0]))).size < 2;      // one word alone fits what was written
+  let list = l.map(c => (marked && c.fit && c.how !== 'root' && (c.fit < 3 || (/ى$/.test(bare(one)) && /ا$/.test(bare(c.y.diac)))) ? dress(c.y, one, c.fit === 1 && only) : c.y)); if (!list.length) list = raw;
   // the same word twice, as two endings of one form
   const seen = new Set(); list = list.filter(y => { if (none(y)) return true; const k = [sounds(y.diac), y.listed || y.lex, (y.roots || [y.key]).join(), kindOf(y)].join('|'); if (seen.has(k)) return false; seen.add(k); return true; });
   // the analysis still gives a word that no list has the root that is none (زلزلت: ز ل ز ل): it stands under the root that the entries went to (build/roots.py)
