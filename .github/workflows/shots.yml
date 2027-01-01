@@ -1,0 +1,19 @@
+name: Pictures of two words
+# Pictures of a change from a real browser, before it goes online. Only on the branch "compare", with no key and nothing published
+on:
+  push:
+    branches: [compare]
+permissions:
+  contents: read
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: 22
+      - run: node build/shots.mjs
