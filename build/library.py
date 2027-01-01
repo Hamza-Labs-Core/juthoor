@@ -38,9 +38,11 @@ def put(fam, d, cap=60_000):
     flush(); print(fam, len(d), 'roots', len(first), 'files'); return first
 # the lines of poetry, under the words that are least usual in them, and under every word of a root that has few. A line that stands in two sets, or on the site already, comes once
 # A poet's name as it stands alone, whatever the sentence made of it: «لأبي ذؤيب» and «أبو ذؤيب» are one, and of «قالت الخنساء ترثي أخاها» the name is «الخنساء». What names nobody («بعضهم», «أخته») is no name
+# a metre, a kind of poem, or the word before a line: «قرأت», «القصيدة»
+NONE = re.compile(r'(?:ال)?(?:شاهد|[أاآ]خرى?|طويل|كامل|بسيط|وافر|خفيف|متقارب|سريع|منسرح|رمل|رجزا?|مجزوء|مخلع|لغز|حماسة)$|(?:ال)?(?:قصيدة|قصيدتك|معلقة|موشحة)(?:\s|$)|(?:[أا]نشد(?:ني|نا|ك)?|زاد|وقال|قرأت|أحسنت|بديهة|بديعي?تي)(?:\s|$)')
 def named(n):
     n = re.sub(r'\s+(?:ترثي|ترثيه|يرثي|يرثيه|يهجو|يمدح|يصف|وهي|وهو)(?:\s.*)?$', '', re.sub(r'^ت\s+', '', n.strip())); n = re.sub('^أبي(?= )', 'أبو', re.sub('^امر[ئأ](?= )', 'امرؤ', n))
-    return '' if re.match(r'(?:ال)?(?:شعر|شاعر|آخر|راجز|أول|ثانية|ثالثة|رابعة)ك?(?:\s|$)', n) or re.match(r'(?:بعض|أخت|أم|أب|بنت|ابنت|زوج|حاضنت|غير)(?:ه|ها|هم)(?:\s|$)', n) or re.match('(?:ترثي|يرثي)', n) else n
+    return '' if re.match(r'(?:ال)?(?:شعر|شاعر|آخر|راجز|أول|ثانية|ثالثة|رابعة)ك?(?:\s|$)', n) or re.match(r'(?:بعض|أخت|أم|أب|بنت|ابنت|زوج|حاضنت|غير)(?:ه|ها|هم)(?:\s|$)', n) or re.match('(?:ترثي|يرثي)', n) or NONE.match(n) else n
 V, holy = {}, Quran(sys.argv[6])
 def keep(kind, t, who, n, *at):          # no verse of the Quran stands among the lines or the proverbs, and what may be one is left for a look (build/scripture.py)
     d = holy.judge(t, who); d == 'line' or note(d, kind, t, cards[n][0], *at); return d == 'line'
