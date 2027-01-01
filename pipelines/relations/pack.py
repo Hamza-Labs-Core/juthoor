@@ -5,6 +5,7 @@ from multiprocessing import get_context; Pool=get_context('fork').Pool          
 from lib import DIA,PM
 from mgrp import bare,TOK,F,B,LET
 from rbuild import waw,L
+sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../build')); from scripture import Quran,words,LEAD,PLACE
 OUT=sys.argv[1] if len(sys.argv)>1 else 'data'; CAP=100_000
 SECT={'synonym':('r','المترادفات'),'opposite':('r','ضدّ الكلمة'),'contrary':('r','الأضداد: كلمة واحدة لمعنيين متضادّين'),'shade':('r','الفرق بين المتقاربين'),'form':('r','صيغ من الجذر بمعنى واحد'),
 'dialect':('d','لغات القبائل والأقاليم'),'variant':('d','لغات لم تُنسب إلى قبيلة'),
@@ -53,6 +54,19 @@ def work(c):
         out[r]=(M,ox)
     return out
 J=lambda o:json.dumps(o,ensure_ascii=False,separators=(',',':'))
+def verse(x,holy):
+    "a verse of the Quran that a book prints like a line of poetry, with no poet: the verse itself, in its own place. Where the book says that it is read so, its words stay as another reading"
+    if x['k']!='p' or x.get('by') or x.get('bn'): return
+    t=' '.join(x['t']); at=holy.find(t)
+    if not at: return
+    s,a,n,_=at; lead=len(words(PLACE.sub(' ',t)))-len(holy.own(t)); w=[]; off=0
+    for h,half in enumerate(x['t']):
+        for m in x.get('w') or []:
+            if m[0]==h and len(words(PLACE.sub(' ',half[:m[2]])))>=1: w.append(n+off+len(words(PLACE.sub(' ',half[:m[2]])))-1-lead)
+        off+=len(words(PLACE.sub(' ',half)))
+    read=[[0,t]] if re.match(r'[^ء-ي]*[وف]?(?:قرئ|قرا|قرأ)',DIA.sub('',t)) else None
+    for k in ('t','v','un','bn','e'): x.pop(k,None) if k!='e' else None
+    x.update(k='q',s=s,a=a,w=sorted({i for i in w if i>0}),**({'v':read} if read else {}))
 def shards(fam,recs):
     "recs: sorted [(key, json)]"
     d=f'{OUT}/{fam}'; os.makedirs(d,exist_ok=True); first=[];buf=[];n=0;size=0
@@ -75,11 +89,12 @@ def split(r,items,name,extra=None):
     return [(r if q==0 else f'{r}#{q+1:02d}',a,p) for q,(a,p) in enumerate(parts)]
 if __name__=='__main__':
     with Pool(4) as p: A={k:v for d in p.imap_unordered(work,range(32)) for k,v in d.items()}
-    rel=pickle.load(open('rel.pkl','rb')); kind=pickle.load(open('kind.pkl','rb')); Q={f'{a}:{b}':t for a,b,t in json.load(open('quran.json'))}; qi=json.load(open('qidx.json'))
+    rel=pickle.load(open('rel.pkl','rb')); kind=pickle.load(open('kind.pkl','rb')); Q={f'{a}:{b}':t for a,b,t in json.load(open('quran.json'))}; qi=json.load(open('qidx.json')); V=defaultdict(list); [V[a].append(t) for a,b,t in json.load(open('quran.json'))]; holy=Quran.of([V[a] for a in sorted(V)])
     st=Counter(); rec={k:[] for k in 'mxrds'}; has_all=Counter()
     for r in sorted(A):
         M,X=A[r]
         for x in X:
+            verse(x,holy)
             if x['k']=='q': x['t']=Q[f"{x['s']}:{x['a']}"]
         S={**rel.get(r,{}),**kind.get(r,{})}
         has=Counter(x['k'] for x in X); has={k:has[k] for k in 'qph' if has[k]}
