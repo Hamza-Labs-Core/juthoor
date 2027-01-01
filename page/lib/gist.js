@@ -4,9 +4,11 @@ const words = s => flat(s).match(/[\u0621-\u064a]+/g) || [];
 // what a line says when it says nothing: "well known", "see above", how it is vowelled, its plural alone
 const EMPTY = /^(?:و?(?:معروف|معروفه|معروفة|معروفان|م|ج|مثله|مثلها|منه|ايضا|كذلك|واحد|واحدته|واحدتها|بالضم|بالفتح|بالكسر|بالتحريك|محركه|محركة|والجمع|جمعه|جمعها|جمع|اي|هو|هي|قد|مضي|ذكره|ذكرها|تقدم|لغه|لغة|فيه|فيها|مصدر|الاسم|اسم|وهو|وهي|ما|في|من|علي|عن|به|بها|له|لها)$)/;
 const VOICE = /^(?:قال|وقال|قالت|يقال|ويقال|فيقال|تقول|وتقول|يقول|يقولون|ويقولون|انشد|وانشد|قوله|وقوله|كقوله|كقولك|كقولهم|ومنه|وفي|وفلان|وقيل|قيل|وقد|فقال|والجمع|وجمعه|وجمعها|ج|واحدته|والواحده|والواحدة|وتصغيره|والنسبه|والنسبة|كما|ولا|ولم|وليس|لانه|لان|سمي|سميت|وسمي|واصله|وبه|بالضم|بالفتح|بالكسر|والضم|والفتح|والكسر|مثل|وزان|كصبور|محركه|محركة)$/;
+// how a word is built and read, which is not what it means: its باب, its وزن, its plural, that it is one for one and for many
+const GRAMMAR = /^(?:باب|وبابه|نصر|ضرب|طرب|فهم|دخل|قطع|جلس|ظرف|سهل|بوزن|وزن|يتعدي|ويلزم|المصدر|الاخيره|الاخيرة|للواحد|والجمع|والجميع|وجمع|يكون|تكون|يقال|بضم|بفتح|بكسر|وكسر|وضم|وفتح|الزجاج|سيبويه|اللحياني|كراع|كذلك|وكذلك)$/;
 // A line may end at a full stop or a semicolon. At a comma only when what follows begins something else: a plural, a form of the verb, who said it
 function clauses(t) {
-  const out = []; let at = 0; for (const m of t.matchAll(/[.؛:;،,](?=[\s()\]»"]|$)|\s\.\.\.\s|\s\(/g)) { const end = m.index, c = m[0].trim(); if (end - at < 2) continue; out.push([end, c]); } out.push([t.length, '']); return out;
+  const out = []; let at = 0; for (const m of t.matchAll(/[.؛:;،,](?=[\s()\]»"]|$)|\s\.\.\.\s|\s\(|\s(?=و?\u064e?مَ?عْ?رُ?و?ف|و?معروف)/g)) { const end = m.index, c = m[0].trim(); if (end - at < 2) continue; out.push([end, c]); } out.push([t.length, '']); return out;
 }
 // one line out of a passage: [the text, how good it is], or null. head: where the word itself stands in it, [from, to]
 // key: the letters of the root. At a comma before a form of the same root the meaning is over, and how the word is built begins
@@ -16,10 +18,10 @@ export function lineOf(text, from, to, key = '') {
   const said = t.slice(to + lead.length), ends = clauses(said); let best = null;
   for (const [e, c] of ends) {
     const body = said.slice(0, e).trim(), w = words(body); if (c === ':' || c === '(' || c === '...') { if (c === ':' || e > 110) break; }
-    if (e > 130) break; const real = w.filter(x => !EMPTY.test(x)).length; if (!real || (w.length < 2 && !set && e < said.length)) continue; const next = words(said.slice(e, e + 60))[0] || '', ends_ = VOICE.test(next) || form(next), ok = c === '.' || c === '؛' || c === '' || (/[،,]/.test(c) && (ends_ || real > 1)); if (!ok) continue;
+    if (e > 130) break; const real = w.filter(x => !EMPTY.test(x) && !GRAMMAR.test(x) && !(own.length > 2 && form(x))).length; if (!real || (w.length < 2 && !set && e < said.length)) continue; const next = words(said.slice(e, e + 60))[0] || '', ends_ = VOICE.test(next) || form(next), ok = c === '.' || c === '؛' || c === '' || (/[،,]/.test(c) && (ends_ || real > 1)); if (!ok) continue;
     if (VOICE.test(w[0]) || EMPTY.test(w[0]) && real < 2) break; if ((body.match(/[(«[]/g) || []).length !== (body.match(/[)»\]]/g) || []).length) continue;
     // the best line is one clause of four to ten words that opens with its word and a colon
-    const n = w.length, s = (set ? 20 : 0) + (c === '.' || c === '؛' || !c ? 12 : ends_ ? 11 : 0) - (w.some((x, i) => i > 1 && form(x)) ? 5 : 0) - Math.abs(n - 5) * 2.2 - (n > 14 ? 12 : 0) - (/[؟!\d٠-٩]/.test(body) ? 12 : 0) + Math.min(real, 4) * 2; if (!best || s > best[1]) best = [e, s];
+    const n = w.length, s = (set ? 20 : 0) + (c === '.' || c === '؛' || !c ? 12 : ends_ ? 11 : 0) - (w.some((x, i) => i > 1 && form(x)) ? 5 : 0) - Math.abs(n - 5) * 2.2 - (n > 14 ? 12 : 0) - (/[؟!\d٠-٩]/.test(body) ? 12 : 0) + Math.min(real, 4) * 2; if (!best || s > best[1]) best = [e, s]; if (/[،,]/.test(c) && form(next)) break;
   }
   if (!best) return null; const end = to + lead.length + best[0]; return { t: t.slice(from, end).replace(/\s+/g, ' ').trim().replace(/[،,:\s]+$/, ''), s: best[1], whole: end >= t.replace(/[.\s]+$/, '').length, end };
 }
@@ -33,5 +35,6 @@ export function madeOf(text, at, len) {
   return { t: line, s: 30 - Math.abs(w.length - 7) * 1.5, from, end: at + len, whole: false };
 }
 // Do two lines say the same? They share most of the words that carry the meaning
-const core = (t, n) => new Set(words(t).slice(n).filter(x => !EMPTY.test(x) && !VOICE.test(x)).map(x => x.replace(/^(?:وال|فال|بال|كال|لل|ال)/, '').replace(/(?:ه|ها|هم)$/, '').replace(/[اويه]/g, '')));
-export const alike = (a, b) => { const x = core(a, 1), y = core(b, 1); let n = 0; for (const w of x) if (y.has(w)) n++; return n >= Math.min(x.size, y.size) * .5; };
+const stem = x => x.replace(/^(?:وال|فال|بال|كال|لل|ال)/, '').replace(/(?:ه|ها|هم)$/, '').replace(/[اويه]/g, '');
+const core = t => { const w = words(t), h = stem(w[0] || ''); return new Set(w.slice(1).filter(x => !EMPTY.test(x) && !VOICE.test(x) && !GRAMMAR.test(x)).map(stem).filter(x => x && x !== h)); };
+export const alike = (a, b) => { const x = core(a), y = core(b); let n = 0; for (const w of x) if (y.has(w)) n++; return n > 0 && n >= Math.min(x.size, y.size) * .5; };

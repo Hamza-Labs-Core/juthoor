@@ -203,3 +203,6 @@ dialog{border:0;padding:0;margin:0;width:100vw;max-width:none;height:100dvh;max-
 .at-home:not(.down) #f{position:absolute;z-index:3;top:calc(78px + clamp(44px,6.4vw,92px)*1.25 + 74px);left:50%;transform:translateX(-50%);width:min(600px,calc(100vw - 36px));max-width:none;height:62px;padding:0 20px 0 8px;border:2px solid #8a5a1e66;border-radius:31px;background:#fff8e6f2;box-shadow:0 10px 30px #0b1d2a40;--air:#29180a;--soft:#6b5233;--root:#8a3d00}.at-home:not(.down) #q{font-size:24px;color:#29180a}.at-home:not(.down) #f button{height:46px;padding:0 20px;border-radius:23px;background:#8a3d00;color:#fff6e0}
 [data-theme=dark].at-home:not(.down) #f{background:#1b2440f2;border-color:#ffd78f55;--air:#eaeefc;--soft:#b9c4e2}[data-theme=dark].at-home:not(.down) #q{color:#fff}[data-theme=dark].at-home:not(.down) #f button{background:#ffc15e;color:#2a1504}
 .at-home #fsay p:not(#count){display:none}.at-home #count{margin-top:2px!important}
+
+/* on a phone the six places at the foot share its width evenly, and the first stands clear of the edge */
+@media(max-width:899px){#tabbar{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,5fr);padding-inline:6px}#tabs:not([hidden]){display:flex;width:auto;margin:0;min-width:0}#up:not([hidden]),#tabs button{width:auto;margin:0;padding-inline:0}#tabbar:has(#up[hidden]){grid-template-columns:1fr}}
