@@ -1,41 +1,6 @@
 {
 "shots": [
 {
-"name": "1-after-long",
-"q": "ذُرِّيَّة",
-"size": "phone",
-"theme": "light",
-"pause": 2500,
-"full": 9000,
-"do": [
-"document.getElementById('tab-m').click()",
-"document.documentElement.scrollHeight+' high; '+document.querySelectorAll('#more .mean').length+' passages'"
-]
-},
-{
-"name": "1-after-top",
-"q": "ذُرِّيَّة",
-"size": "phone",
-"theme": "light",
-"pause": 1500,
-"do": [
-"document.getElementById('tab-m').click()",
-"scrollTo(0,document.getElementById('more').offsetTop-60)"
-]
-},
-{
-"name": "1-after-open",
-"q": "ذُرِّيَّة",
-"size": "phone",
-"theme": "light",
-"pause": 1500,
-"do": [
-"document.getElementById('tab-m').click()",
-"scrollTo(0,document.getElementById('more').offsetTop-60)",
-"document.querySelector('#more .opens')?.click()"
-]
-},
-{
 "name": "1-after-ex-top",
 "q": "ذُرِّيَّة",
 "size": "phone",
@@ -47,29 +12,25 @@
 ]
 },
 {
-"name": "1-after-slips",
-"q": "ذُرِّيَّة",
+"name": "1-karim-ex",
+"q": "كريم",
 "size": "phone",
-"theme": "light",
-"pause": 2500,
+"theme": "dark",
+"pause": 2000,
 "do": [
-"document.getElementById('tab-m').click()",
-"document.getElementById('shelf-merror')?.scrollIntoView()",
-"[...document.querySelectorAll('#more .shelf')].map(n=>n.id).join(' ')",
-"scrollTo(0,document.body.scrollHeight-2100)"
+"document.getElementById('tab-ex').click()",
+"scrollTo(0,document.getElementById('more').offsetTop-60)"
 ]
 },
 {
-"name": "1-ain-wide",
-"q": "عَيْن",
-"size": "wide",
+"name": "1-after-top",
+"q": "ذُرِّيَّة",
+"size": "phone",
 "theme": "light",
-"pause": 2000,
+"pause": 1500,
 "do": [
 "document.getElementById('tab-m').click()",
-"document.getElementById('more').scrollIntoView()",
-"document.querySelectorAll('#shelf-m .opens')[1]?.click()",
-"document.querySelectorAll('#shelf-m .mean').length+' '+document.querySelector('#shelf-m .rest')?.textContent"
+"scrollTo(0,document.getElementById('more').offsetTop-60)"
 ]
 }
 ]
