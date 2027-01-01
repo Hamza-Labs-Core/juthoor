@@ -14,6 +14,8 @@ Beside the 14 dictionaries the site reads 119 older books of the language: word 
 
 `build/library.py` cuts them for the page at every build, into `page/data/lib/`. `build/store/pack.py` takes the pieces with text from there to the store. `page/library.js` shows them: poetry and proverbs under الشواهد, grammar and measures under الصرف (النحو for a particle), and the rest at the end of الكتب. Where the files are missing, nothing of this shows. A line of poetry that the dictionaries have under the same root is not shown twice.
 
+A root with more than 60 KB of poetry (لقي has 2,854 lines) is cut in parts: the page reads a short list first, with the word, the worth and the poet of each line, and then only the lines that it shows. Three to seven small files open in place of one of half a megabyte.
+
 `library.sets` in `site.json` says which sets the page shows.
 
 To hide a book, put its number in `library.hidden_books` in `site.json`. To add books, send the next file with the command of [SEND.md](SEND.md) and name it in `site.json` and in `build/store/source.sha256`.
