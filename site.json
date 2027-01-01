@@ -13,7 +13,6 @@
   "data": {
     "source": {
       "books": {"file": "juthoor-data-1.tar.xz", "sha256": "9109a200fb8126aa7d2d8fa7ca8d541dabefeaa7c331057768a24cf6945d7839"},
-      "added": {"file": "juthoor-added-2.tar.xz", "sha256": "0ebcb3cfda208916cfd9750a2c364a54e941ff2663f69e794e51de0986a14e7e"},
-      "library": {"file": "juthoor-books-1.tar.xz", "sha256": "1cc082a6363e51e7e45628b6237029096b5c70b88936d2c11c69a6f53900c9af"}},
+      "added": {"file": "juthoor-added-2.tar.xz", "sha256": "0ebcb3cfda208916cfd9750a2c364a54e941ff2663f69e794e51de0986a14e7e"}},
     "spellings": {"store": "words/21cb6bfb54217465.bin", "sha256": "21cb6bfb54217465e2e66e6fd6c5db431c183499d28ea303f05b1f82a4badc9c"}}
 }

@@ -1,6 +1,6 @@
 # The other language books
 
-Beside the 14 dictionaries the site reads 119 older books of the language: word lists by subject, books of proverbs, of grammar, of verbs and measures, and collections of poetry. Their text is private, like that of the dictionaries: it lies in the store under `source/`, as the file that `site.json` names under `data.source.library`, and never in this repository.
+Beside the 14 dictionaries the site reads 119 older books of the language: word lists by subject, books of proverbs, of grammar, of verbs and measures, and collections of poetry. Their text is private, like that of the dictionaries: it lies in the store under `source/`, as the file that `site.json` names under `data.source.library` (until it is named there, the site is made without these books), and never in this repository.
 
 | In the files, under `library/` | A line |
 |---|---|
@@ -14,7 +14,7 @@ Beside the 14 dictionaries the site reads 119 older books of the language: word 
 
 `build/library.py` cuts them for the page at every build, into `page/data/lib/`. `build/store/pack.py` takes the pieces with text from there to the store. `page/library.js` shows them: poetry and proverbs under الشواهد, grammar and measures under الصرف (النحو for a particle), and the rest at the end of الكتب. Where the files are missing, nothing of this shows. A line of poetry that the dictionaries have under the same root is not shown twice.
 
-`library.sets` in `site.json` says which sets the page shows. `set-3`, 110 books of poetry, lies in the file and is not shown yet: a common root has thousands of its lines, and they have to be cut into parts first.
+`library.sets` in `site.json` says which sets the page shows.
 
 To hide a book, put its number in `library.hidden_books` in `site.json`. To add books, send the next file with the command of [SEND.md](SEND.md) and name it in `site.json` and in `build/store/source.sha256`.
 
