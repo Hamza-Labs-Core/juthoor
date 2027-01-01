@@ -74,4 +74,4 @@ It checks words, not sentences. Foreign names are the main gap: of 1,093, 341 we
 
 ## Sound
 
-The voice is the reader's own device. The written pronunciation agreed with Wiktionary's exactly in 81% of 5,276 words, and in its consonants in 94%. Dialect forms come from sources for about 13,000 formal words. Where a country has no source, the page offers an estimate and says that it is one.
+Made voices read the words (docs/VOICE.md). The written pronunciation agreed with Wiktionary's exactly in 81% of 5,276 words, and in its consonants in 94%. Dialect forms come from sources for about 13,000 formal words. Where a country has no source, the page offers an estimate and says that it is one.

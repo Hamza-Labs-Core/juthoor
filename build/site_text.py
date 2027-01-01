@@ -41,7 +41,7 @@ if show and other:
     for l, t in other['about'].items(): about['page'][l]['about'] = t
 V = site.get('voice', {}); L = V.get('lands', {})
 about |= {'notes': show, 'contact': site['contact'] or None, 'voice': bool(V.get('on'))}
-if V.get('on') and L.get('on'): about['lands'] = list(L['voices'])      # the countries whose own words have a voice of their own
+if V.get('on') and L.get('on'): about['lands'] = 'all' if L.get('spare', {}).get('on') else list(L['voices'])      # the countries whose own words the site reads
 Q = site.get('recitation') or {}
 if Q.get('on'):                                          # who recites the verses, and from where (docs/RECITATION.md)
     who = J(top + '/texts/reciters.json')[Q['reciter']]; about['recitation'] = {'name': who['name'], 'at': who['at'], **({'api': True} if Q.get('source') == 'quran.com' else {})}
