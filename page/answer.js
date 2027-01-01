@@ -7,7 +7,7 @@ const clean = t => t.replace(/[⟦⟧()«»"]/g, '').replace(/\s*\[(?:[^\]]*[\d�
 export async function lines(a, key, small) {
   if (!key || !a || a.asRoot) return []; const verb = a.pos === 'verb' || a.kind === 'v', w = nfc(a.listed || a.lex), got = await Said.gists(key).catch(() => null); let l = small ? got?.[bare(toldAs(a.lex)) + '|t'] : got?.[w + (verb ? '|v' : '')] || got?.[rest(w) + (verb ? '|v' : '')];
   if (!l && got && !small) { const flat = s => bare(s), same = Object.keys(got).filter(k => k.endsWith('|v') === verb && flat(k.replace('|v', '')) === flat(w)); if (same.length === 1) l = got[same[0]]; }
-  if (!l) return []; const rows = (await Said.raw(key))?.m || []; return l.filter(([i]) => rows[i]).map(([i, from, to]) => ({ i, t: clean(rows[i][1].replace(/[⟦⟧]/g, ' ').slice(from, to)), books: [...rows[i][2]].map(b => parseInt(b, 16)) }));
+  if (!l) return []; const rows = (await Said.raw(key))?.m || []; return l.filter(([i]) => rows[i]).map(([i, from, to]) => ({ i, from, to, t: clean(rows[i][1].replace(/[⟦⟧]/g, ' ').slice(from, to)), books: [...rows[i][2]].map(b => parseInt(b, 16)) }));
 }
 // what Ibn Faris says that all the words of a root come back to: his own sentence, without the names of its letters before it
 export function core(entries, books) {
