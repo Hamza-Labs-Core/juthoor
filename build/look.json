@@ -1,7 +1,44 @@
-[
-{"name":"1-marid-phone","q":"مريظ","size":"phone","theme":"light","do":[],"pause":2600},
-{"name":"1-hatta-phone","q":"حتى","size":"phone","theme":"light","do":[],"pause":2600},
-{"name":"1-makan-phone","q":"مكان","size":"phone","theme":"dark","do":[],"pause":2600},
-{"name":"1-min-phone","q":"من","size":"phone","theme":"light","do":[],"pause":2600},
-{"name":"2-karim-wide","q":"كريم","size":"wide","theme":"light","do":[],"pause":2600}
+{
+"shots": [
+{
+"name": "1-marid-phone",
+"q": "مريظ",
+"size": "phone",
+"theme": "light",
+"do": [],
+"pause": 2600
+},
+{
+"name": "1-hatta-phone",
+"q": "حتى",
+"size": "phone",
+"theme": "light",
+"do": [],
+"pause": 2600
+},
+{
+"name": "1-makan-phone",
+"q": "مكان",
+"size": "phone",
+"theme": "dark",
+"do": [],
+"pause": 2600
+},
+{
+"name": "1-min-phone",
+"q": "من",
+"size": "phone",
+"theme": "light",
+"do": [],
+"pause": 2600
+},
+{
+"name": "2-karim-wide",
+"q": "كريم",
+"size": "wide",
+"theme": "light",
+"do": [],
+"pause": 2600
+}
 ]
+}
