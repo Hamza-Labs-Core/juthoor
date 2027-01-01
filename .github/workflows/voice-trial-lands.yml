@@ -1,5 +1,5 @@
 name: Voice trial, countries
-# Nine words of three countries on the free credit at Hamsa: may this key use such voices? It puts nothing on the site; the sounds are in the log, to be heard before the voices go on. Runs by hand, or when its script changes on main; never for a pull request
+# A few words of each country, as the site asks for them, to be heard: about a fifth of one of Hamsa's free credits and 120 of the month's characters at Silma. It puts nothing on the site; the sounds are in the log. Runs by hand, or when its script changes on main; never for a pull request
 on:
   workflow_dispatch:
   push:
@@ -22,4 +22,4 @@ jobs:
       - run: node build/voice_trial_lands.mjs
         env:
           HAMSA_API_KEY: ${{ secrets.HAMSA_API_KEY }}
-          SOUNDS: 'yes'
+          SILMA_API_KEY: ${{ secrets.SILMA_API_KEY }}

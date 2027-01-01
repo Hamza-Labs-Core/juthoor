@@ -1,4 +1,4 @@
-// Turns the log of voice_trial_silma.mjs into files to listen to: one for each voice, its words one after another with a rest between them, all at the site's own loudness.
+// Turns the log of voice_trial_silma.mjs or voice_trial_lands.mjs into files to listen to: one for each voice or country, its words one after another with a rest between them, all at the site's own loudness.
 // usage: node build/voice_trial_listen.mjs LOG OUT_DIR
 import fs from 'node:fs'; import path from 'node:path'; import { raise, wave } from '../page/lib/loud.js';
 const [log, out] = process.argv.slice(2), parts = new Map(); for (const [, id, i, , s] of fs.readFileSync(log, 'utf8').matchAll(/SOUND ([a-z]+-[a-z]+-\d+) (\d+)\/(\d+) ([A-Za-z0-9+/=]+)/g)) (parts.get(id) ?? parts.set(id, []).get(id))[i - 1] = s;
