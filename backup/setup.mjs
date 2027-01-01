@@ -1,0 +1,13 @@
+// Before the backup Worker is published: makes its private bucket and its second database, sets how long copies are kept, and locks what must not be lost. usage: node backup/setup.mjs
+import fs from 'node:fs'; import { ask } from '../build/store/ask.mjs'; import { KEEP_DAYS } from './run.js';
+const must = (a, what) => { if (!a.ok) throw Error(`${what} failed (HTTP ${a.status}: ${a.why})`); return a.result; }, DAY = 86400, B = b => '/r2/buckets/' + b, BUCKET = 'juthoor-backups', file = new URL('./wrangler.jsonc', import.meta.url);
+const has = await ask(B(BUCKET)); if (!has.ok) { if (has.status !== 404) must(has, 'looking for the bucket'); must(await ask('/r2/buckets', { method: 'POST', body: { name: BUCKET, locationHint: 'eeur' } }), 'making the bucket'); console.log('The bucket for the copies was made.'); }
+// one rule of ours among those that are there
+async function rule(bucket, kind, r) { const l = must(await ask(`${B(bucket)}/${kind}`), 'reading the rules').rules || []; must(await ask(`${B(bucket)}/${kind}`, { method: 'PUT', body: { rules: [...l.filter(x => x.id !== r.id), r] } }), 'setting a rule'); }
+await rule(BUCKET, 'lifecycle', { id: 'copies of the reports go', enabled: true, conditions: { prefix: 'reports/' }, deleteObjectsTransition: { condition: { type: 'Age', maxAge: KEEP_DAYS * DAY } } });
+await rule(BUCKET, 'lock', { id: 'no copy of the reports is lost', enabled: true, prefix: 'reports/', condition: { type: 'Age', maxAgeSeconds: 28 * DAY } });
+await rule('juthoor', 'lock', { id: 'the sources are not lost', enabled: true, prefix: 'source/juthoor-', condition: { type: 'Indefinite' } });
+console.log(`Copies of the reports go after ${KEEP_DAYS} days, and can't be deleted in their first 28. The files the site is made from can't be deleted or written over.`);
+const named = async n => must(await ask(`/d1/database?name=${n}&per_page=100`), 'looking for a database').find(d => d.name === n), db = await named('juthoor-reports'); if (!db) throw Error('there is no database of reports'); let second = await named('juthoor-restore-test'); second ??= must(await ask('/d1/database', { method: 'POST', body: { name: 'juthoor-restore-test', primary_location_hint: 'eeur' } }), 'making the second database');
+must(await ask(`/d1/database/${second.uuid}/query`, { method: 'POST', body: { sql: fs.readFileSync(new URL('../build/reports.sql', import.meta.url), 'utf8').replace(/ *--.*/g, '') } }), 'preparing the second database');
+fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace('00000000-0000-0000-0000-000000000000', db.uuid).replace('00000000-0000-0000-0000-000000000001', second.uuid)); console.log('Ready to publish.');

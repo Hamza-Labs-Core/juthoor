@@ -8,7 +8,7 @@ Every page has a button, «أبلغ عن خطأ». The form sends the word, the 
 
 The database is made when the site is published, by `build/reports_db.mjs`, with the same `CLOUDFLARE_API_TOKEN`. The token needs the permission **Account, D1, Edit**. Without it the site is published all the same, the run shows a warning, and the reports wait in the store until the permission is there. The run prints how many reports there are and never what they say, because its log is public.
 
-**After twelve months a report is deleted,** whatever its state, by the same quarter-hourly task. The privacy policy (`page/privacy.html`) promises this.
+**After 330 days a report is deleted,** whatever its state, by the same quarter-hourly task. Its last copy goes within 35 days more ([BACKUP.md](BACKUP.md)), so nothing of it is left after twelve months, as the privacy policy (`page/privacy.html`) promises.
 
 ## A row
 

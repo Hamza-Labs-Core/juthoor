@@ -1,0 +1,14 @@
+{
+  // Makes the daily copy of the readers' reports. It has no address: nobody can call it (docs/BACKUP.md)
+  "name": "juthoor-backup",
+  "main": "run.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "triggers": { "crons": ["20 3 * * *"] },
+  "r2_buckets": [{ "binding": "BACKUPS", "bucket_name": "juthoor-backups" }],
+  // setup.mjs puts the real ids here. SECOND is where each copy is put back to see that it is whole. It is emptied again at once
+  "d1_databases": [{ "binding": "DB", "database_name": "juthoor-reports", "database_id": "00000000-0000-0000-0000-000000000000" },
+                   { "binding": "SECOND", "database_name": "juthoor-restore-test", "database_id": "00000000-0000-0000-0000-000000000001" }],
+  "observability": { "enabled": true }
+}
