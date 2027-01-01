@@ -8,11 +8,11 @@ async function weighed(m, mine) {
   const k = fold(mine).replace(/^ال/, ''), n = new Map(), add = (w, v) => { if (w !== k && w !== 'شيء' && !/^(?:اول|اخر|اصل|كلام|معنى|قول|شي|رجل|ناس|قوم|عرب|موضع|لغة)$/.test(w)) n.set(w, (n.get(w) || 0) + v); };
   for (const r of await Said.meanings(m.said).then(d => d?.m || []).catch(() => [])) { if (!Array.isArray(r)) continue; const t = fold(r[1]), v = new Set(r[2]).size; for (const [, x, y] of t.matchAll(DIFF)) if (x === k || y === k) add(x === k ? y : x, 9); const on = [...t.matchAll(SET)]; for (const a of on) if (a[1] === k) for (const b of on) if (b !== a && Math.abs(b.index - a.index) < 130) add(b[1], v); } return [...n].filter(x => x[1] > 2).sort((a, b) => b[1] - a[1]).map(x => x[0]).slice(0, 5);
 }
-// [[heading, words], ...]. kinds: how near the books put the two: told apart, opposite, called its like, and one that only explains it
+// [[heading, words], ...]. kinds: how near the books put the two: told apart, opposite, called its like, and one that only explains it, which two books at least must do
 export async function offers(m, most = 10) {
   const mine = me(m), R = await Said.relations(m.said).catch(() => null) || {}, seen = new Set([flat(mine)]), out = [], group = (t, l) => { const k = []; for (const w of l) { const f = flat(w); if (!fits(w) || seen.has(f) && t) continue; seen.add(f); k.push(w); if (k.length >= most) break; } if (k.length) out.push([t, k]); };
-  const of = (kind, ok = () => true) => { const n = new Map(); for (const x of R[kind] || []) { if (!x.to || !x.w || !ok(x) || matches(mine, one(x.w)) !== 2) continue; const w = one(x.to); n.set(w, (n.get(w) || 0) + new Set((x.r || []).map(p => p[0])).size); } return [...n].sort((a, b) => b[1] - a[1]).map(x => x[0]); };
-  group('قورنت بها', [...of('shade'), ...await weighed(m, mine)]); group('ضدها', of('opposite')); group('مثلها', [...of('synonym', x => x.k === 'said'), ...of('synonym', x => x.k !== 'said')]);
+  const of = (kind, ok = () => true, least = 1) => { const n = new Map(); for (const x of R[kind] || []) { if (!x.to || !x.w || !ok(x) || matches(mine, one(x.w)) !== 2) continue; const w = one(x.to); n.set(w, (n.get(w) || 0) + new Set((x.r || []).map(p => p[0])).size); } return [...n].filter(x => x[1] >= least).sort((a, b) => b[1] - a[1]).map(x => x[0]); };
+  group('قورنت بها', [...of('shade'), ...await weighed(m, mine)]); group('ضدها', of('opposite')); group('مثلها', [...of('synonym', x => x.k === 'said'), ...of('synonym', x => x.k !== 'said', 2)]);
   const same = [...new Set(m.family.map(w => plainEnd(w.word)).filter(w => flat(w) === flat(mine) && w !== plainEnd(mine)))]; if (same.length) out.push(['بحروفها', same.slice(0, most)]); return out;
 }
 export async function list(X) {
