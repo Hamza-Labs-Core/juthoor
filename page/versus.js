@@ -6,7 +6,7 @@ import * as Said from './lib/said.js'; import * as T from './trail.js'; import *
 import { land, grow, lay, plain, grown, growing, forget, clear, hurry } from './scene.js';
 import { ink } from './ink.js'; import { reach } from './title.js'; import { clamp } from './lib/roots.js'; import { SURA } from './tabs.js';
 const html = document.documentElement, still = () => matchMedia('(prefers-reduced-motion: reduce)').matches, lone = c => 'اأإآٱدذرزوؤةىء'.includes(c), isVerb = a => a?.pos === 'verb' || a?.kind === 'v';
-let K, box, two = [], L, facts, planted = 0, rooted = '', sheet, pane = '';
+let K, box, field, two = [], L, facts, planted = 0, rooted = '', sheet, pane = '';
 const said = m => { const a = m.a; return !a ? m.one : a.asRoot ? wsp(a.root) : isVerb(a) ? verbEnd(a.diac) : plainEnd(a.diac); }, lexOf = m => (m.a?.asRoot ? m.a.root : m.a?.listed || m.a?.lex || m.one).replace(/ٱ/g, 'ا'), known = m => !!m.a && !m.guess, stands = m => known(m) && m.key && !m.small && m.root.length > 0;
 const style = () => (sheet ??= new Promise(ok => { const l = el('link'); l.rel = 'stylesheet'; l.href = new URL('./versus.css', import.meta.url); l.onload = l.onerror = ok; document.head.append(l); setTimeout(ok, 2500); }));
 
@@ -107,7 +107,7 @@ function draw(animate) {
     specs.forEach((q, i) => { const lines = () => { leaves.classList.add('plain'); return plain(lanes[i], q.spec, night); }; try { grow(lanes[i], { ...q.spec, shown: () => setTimeout(rest), failed: () => { if (on === planted) lines(); } }, { night, seed: q.seed, key: q.key, still: !fresh }); } catch (e) { console.warn('drawing', e); lines(); } });
     lying.forEach(({ e }, i) => { try { lay(knots[i], { H, u: 1, small, ground, fruit: e, shown: () => setTimeout(rest) }, { night, key: key + i, still: !fresh }); } catch (x) { console.warn('drawing', x); knots[i].dataset.rest = '1'; leaves.classList.add('plain'); } }); rest();
   };
-  paintSky(); if (fresh) setTimeout(start); else start(); if (!small) stand(G, scene); return G;
+  paintSky(); if (fresh) setTimeout(start); else start(); field = G; if (!small) stand(G, scene); return G;
 }
 
 /* ---- the books' own words on a sheet, as large as there is room for ---- */
@@ -156,7 +156,7 @@ function tabs() {
 }
 const ICON = { both: 'M12 4v16M7 20h10M5 8l7-2 7 2M5 8l-2.500 5.500h5zM19 8l-2.500 5.500h5z' }, icon = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`, smooth = () => (still() ? 'auto' : 'smooth');
 // what was touched comes to the eye: on a phone the bar is at the foot, and the words it opens stand below the trees
-const reachPane = () => { const y = box.querySelector('.v-pane').getBoundingClientRect().top + scrollY, bar = document.getElementById('top').offsetHeight, to = y - (html.clientWidth < 900 ? (y > scrollY ? 6 : bar) : bar + box.querySelector('.v-bar').offsetHeight); scrollTo({ top: Math.max(0, to), behavior: smooth() }); };
+const reachPane = () => { const y = box.querySelector('.v-pane').getBoundingClientRect().top + scrollY, bar = document.getElementById('top').offsetHeight, to = y - (html.clientWidth < 900 ? bar : bar + box.querySelector('.v-bar').offsetHeight); scrollTo({ top: Math.max(0, to), behavior: smooth() }); };
 function show(id) {
   const l = tabs(), t = l.find(x => x.id === id) || l[0], row = box.querySelector('.v-tabs'), at = box.querySelector('.v-pane'); row.replaceChildren(...l.map(x => { const b = K.btn('', '', () => { T.step({ ...T.now(), tab: x.id }, 'same'); reachPane(); }); b.innerHTML = icon(ICON[x.id] || K.SIGN[x.id]); b.append(el('span', '', x.title)); b.setAttribute('role', 'tab'); b.ariaSelected = String(x === t); if (x.n) b.append(el('small', '', ar(x.n))); return b; })); if (pane === t.id && at.firstChild) return; pane = t.id; at.replaceChildren(t.make());
 }
@@ -165,8 +165,10 @@ const deep = () => box?.classList.toggle('v-deep', scrollY > box.querySelector('
 /* ---- opening, drawing again, and leaving ---- */
 export async function open(words, s, kit, { fresh, alive }) {
   K = kit; const mine = words.map(w => search(w)); style(); const [A, B] = await readings(...await Promise.all(mine)); await style(); if (!alive()) return; two = [A, B];
-  const shared = meet(A, B); L = P.letters(said(A), said(B)); if (A.a?.asRoot || B.a?.asRoot) L.close = false; const [r, met] = await Promise.all([read(A, B), known(A) && known(B) ? gatherings(A, B).catch(() => []) : []]); if (!alive()) return; facts = { ...r, met, shared };
+  const shared = meet(A, B); L = P.letters(said(A), said(B)); if (A.a?.asRoot || B.a?.asRoot) L.close = false; const met = known(A) && known(B) ? gatherings(A, B).catch(() => []) : [], r = await read(A, B), early = s.tab === 'ex' ? await met : []; if (!alive()) return; const mine_ = facts = { ...r, met: early, shared };
   box = document.getElementById('versus'); if (!box) { box = el('section'); box.id = 'versus'; document.getElementById('scene').before(box); } pane = ''; box.replaceChildren(); const scene = el('div', 'v-scene'), bar = el('div', 'v-bar'), row = el('div', 'v-tabs'), names = two.map((m, k) => { const a = K.link(m.q, 'v-name v-' + 'ab'[k]); a.textContent = said(m); return a; }); row.setAttribute('role', 'tablist'); scene.append(el('div', 'v-sky'), el('div', 'v-tree'), el('div', 'v-leaves')); const up = K.btn('', 'v-up', () => scrollTo({ top: 0, behavior: smooth() })); up.innerHTML = document.querySelector('#up svg')?.outerHTML || ''; up.append(el('span', '', shared ? 'الشجرة' : 'الشجرتان')); bar.append(names[0], up, row, names[1]); box.append(scene, bar, el('div', 'v-pane')); scene.addEventListener('pointerdown', hurry); html.classList.add('at-pair'); draw(fresh); show(s.tab); addEventListener('scroll', deep, { passive: true }); deep();
+  // the verses and lines that have both words are many files: the two words stand there already when they come
+  if (!early.length) Promise.resolve(met).then(l => { if (!l.length || facts !== mine_ || !box?.isConnected) return; facts.met = l; const scene = box.querySelector('.v-scene'); if (SMALL()) { if (!facts.both.length) draw(false); } else { for (const n of scene.querySelectorAll('.v-stand')) n.remove(); stand(field, scene); } show(T.now().tab); });
 }
 export const again = s => { if (!box?.isConnected) return; draw(false); show(s.tab); };
 export const turn = s => show(s.tab);
