@@ -4,7 +4,7 @@ import { el, ar, cite, bare, wsp, search, lettersOf } from './lib/dictionary.js'
 import { partsOf } from './lib/parts.js'; import { seenFrom } from './lib/placed.js'; import { plainEnd, verbEnd } from './lib/letters.js'; import { matches, which } from './lib/which.js';
 import * as Said from './lib/said.js'; import * as T from './trail.js'; import * as P from './lib/pair.js'; import { player, atRest } from './voice.js';
 import { land, grow, lay, plain, grown, growing, forget, clear, hurry } from './scene.js';
-import { ink } from './ink.js'; import { clamp } from './lib/roots.js'; import { SURA } from './tabs.js';
+import { ink } from './ink.js'; import { reach } from './title.js'; import { clamp } from './lib/roots.js'; import { SURA } from './tabs.js';
 const html = document.documentElement, still = () => matchMedia('(prefers-reduced-motion: reduce)').matches, lone = c => 'اأإآٱدذرزوؤةىء'.includes(c), isVerb = a => a?.pos === 'verb' || a?.kind === 'v';
 let K, box, two = [], L, facts, planted = 0, rooted = '', sheet, pane = '';
 const said = m => { const a = m.a; return !a ? m.one : a.asRoot ? wsp(a.root) : isVerb(a) ? verbEnd(a.diac) : plainEnd(a.diac); }, lexOf = m => (m.a?.asRoot ? m.a.root : m.a?.listed || m.a?.lex || m.one).replace(/ٱ/g, 'ا'), known = m => !!m.a && !m.guess, stands = m => known(m) && m.key && !m.small && m.root.length > 0;
@@ -20,6 +20,11 @@ const rowsOf = async m => { const d = m.key || m.small ? await Said.meanings(m.s
 // other forms that the books use when they speak of the word: its plural
 const also = async m => (stands(m) ? ((await Said.more(m.said).catch(() => null))?.plural || []).filter(x => x.w && matches(lexOf(m), x.w)).flatMap(x => x.l || []).filter(w => /^[\u0621-\u0652\u0670]{3,}$/.test(w)) : []);
 const clean = r => { const marks = []; let t = ''; for (const s of r.t.split(/([⟦⟧])/)) if (s === '⟦') marks.push([t.length, 0]); else if (s === '⟧') { if (marks.length) marks.at(-1)[1] = t.length; } else t += s; return { ...r, t, cited: marks.filter(m => m[1]) }; };
+// Words typed without harakat open on the readings that the books set side by side
+async function readings(A, B) {
+  const free = m => !/[\u064b-\u0652\u0670]/.test(m.q) && known(m) && !m.a.asRoot && m.list.length > 1, a = free(A), b = free(B); if (!a && !b) return [A, B]; const l = m => (free(m) ? m.list.slice(0, 7) : [m.a]), word = x => (x.asRoot || x.x === 'guess' ? '' : x.listed || x.lex || x.diac);
+  const rows = (await Promise.all([rowsOf(A), A.key === B.key ? [] : rowsOf(B)])).flat(), [i, j] = P.meant(l(A).map(word), l(B).map(word), rows); return Promise.all([a && i !== A.at ? search(A.q, i) : A, b && j !== B.at ? search(B.q, j) : B]);
+}
 async function read(A, B) {
   const [ra, rb, pa, pb] = await Promise.all([rowsOf(A), A.key === B.key && !A.small ? null : rowsOf(B), also(A), also(B)]), one = !rb, all = one ? ra : [...ra, ...rb];
   const w = [{ w: lexOf(A), also: pa }, { w: lexOf(B), also: pb }], both = known(A) && known(B) ? P.together(w[0], w[1], all.map(clean)) : [];
@@ -32,40 +37,43 @@ async function gatherings(A, B) {
   const [a, b] = await Promise.all([of(A), of(B)]), out = []; for (const [k, w] of a) if (b.has(k) && !(A.key === B.key && String(w) === String(b.get(k)))) { const [s, v] = k.split(':').map(Number); out.push({ k: 'q', s, a: v, w, w2: b.get(k) }); }
   for (const x of out.slice(0, 24)) x.t = await Said.verse(x.s, x.a); const verses = out.filter(x => x.t).sort((x, y) => x.t.length - y.t.length);
   const lines = []; for (const m of A.key === B.key ? [A] : [A, B]) for (const x of stands(m) ? await Said.examples(m.said).catch(() => null) || [] : []) if (x.k !== 'q') lines.push({ x, m, t: [].concat(x.t).join(' … '), books: x.r.map(p => p[0]) });
-  const near = P.together({ w: lexOf(A) }, { w: lexOf(B) }, lines).filter(x => x.near < 200).map(x => ({ ...x, k: x.x.k })); return [...verses, ...near];
+  const near = P.together({ w: lexOf(A) }, { w: lexOf(B) }, lines).map(x => ({ ...x, k: x.x.k })); return [...verses, ...near];
 }
 
 /* ---- the big words ---- */
 // A word drawn whole, in the colours of its parts; where the two are close in their letters, what is the same is dark and only what differs has a colour
-function big(m, k, size) {
+function big(m, k, size, line) {
   const h = el('h2', 'v-big'), w = said(m), a = m.a; h.lang = 'ar'; h.style.fontSize = size + 'px'; if (!a || a.asRoot) { h.textContent = w; return h; }
-  const letters = [...w.matchAll(/([^\u064b-\u0652\u0670])([\u064b-\u0652\u0670]*)/g)].map(x => x[0]), css = getComputedStyle(html), tint = n => css.getPropertyValue(n).trim(), runs = [], kinds = letters.map((_, i) => { if (L.close) { const at = L.at.find(p => (k ? p.j : p.i) === i); return at?.is ? 'off' : 'like'; } return ''; });
+  const letters = [...w.matchAll(/([^\u064b-\u0652\u0670])([\u064b-\u0652\u0670]*)/g)].map(x => x[0]), tint = n => { const i = el('i'); i.style.color = `var(${n})`; html.append(i); const c = getComputedStyle(i).color; i.remove(); return c; }, runs = [], kinds = letters.map((_, i) => { if (L.close) { const at = L.at.find(p => (k ? p.j : p.i) === i); return at?.is ? 'off' : 'like'; } return ''; });
   if (!L.close) { const ps = partsOf(a), ls = ps.letters || []; letters.forEach((_, i) => { kinds[i] = ls.length === letters.length ? ps[ls[i].p]?.kind || 'root' : 'root'; }); }
   let to = 0; letters.forEach((t, i) => { to += t.length; const n = letters[i + 1], joined = !!n && !lone(t[0]) && n[0] !== 'ء', last = runs.at(-1); if (last?.kind === kinds[i]) Object.assign(last, { to, joined }); else runs.push({ kind: kinds[i], to, joined }); });
   const COLOR = { root: '--root', pattern: '--pat', added: '--add', off: '--add', like: '--air', plain: '--air' }; let r = null; try { r = ink(letters.join(''), runs.map(x => ({ ...x, color: tint(COLOR[x.kind] || '--root') })), size, Math.min(devicePixelRatio || 1, 3)); } catch (e) { console.warn('ink', e); }
-  if (!r) { h.textContent = w; return h; } r.canvas.style.cssText = `width:${r.w}px;height:${r.h}px;margin:0 ${-Math.ceil(size * .3)}px`; r.canvas.ariaHidden = 'true'; h.append(r.canvas, el('span', 'v-read', w)); h.up = r.up; h.high = r.h; return h;
+  if (!r) { h.textContent = w; return h; } r.canvas.style.cssText = `width:${r.w}px;height:${r.h}px;left:calc(50% - ${(r.w / 2).toFixed(1)}px);top:${(line.up * size - r.up).toFixed(1)}px`; h.style.height = Math.ceil((line.up + line.down) * size) + 'px'; r.canvas.ariaHidden = 'true'; h.append(r.canvas, el('span', 'v-read', w)); return h;
 }
-const kindOf = m => { const a = m.a; if (!a) return ''; if (a.asRoot) return 'جذر'; const t = a.type?.[0] || (isVerb(a) ? 'فعل' : ''); return [t, a.wazn && `على وزن ${a.wazn}`].filter(Boolean).join(' '); };
-function block(m, k, size) {
-  const d = el('div', 'v-word v-' + 'ab'[k]), h = big(m, k, size), p = el('p', 'v-kind'), t = kindOf(m); d.append(h);
+const kindOf = m => { const a = m.a; if (!a) return ''; if (a.asRoot) return 'جذر'; const t = a.type?.[0] || a.segs?.find(s => s.k === 'stem')?.ar?.split('،')[0] || (isVerb(a) ? 'فعل' : ''); return [t, a.wazn && `على وزن ${a.wazn}`].filter(Boolean).join(' '); };
+function block(m, k, size, line) {
+  const d = el('div', 'v-word v-' + 'ab'[k]), h = big(m, k, size, line), p = el('p', 'v-kind'), t = kindOf(m); d.append(h);
   if (known(m) && !m.a.asRoot && m.a.marks !== false) p.append(player(atRest(m.a.diac), said(m))); p.append(t || (m.guess || !m.a ? 'لم أجدها في المعاجم' : '')); d.append(p);
-  const way = L.close ? P.apart(said(two[0]), said(two[1]), L)[k] : []; if (way.length) d.append(el('p', 'v-way', way.join('، '))); return d;
+  const way = L.close ? P.apart(said(two[0]), said(two[1]), L)[k] : []; if (way.length && way.length < 3) d.append(el('p', 'v-way', way.join(' و'))); return d;
 }
 
 /* ---- the picture ---- */
 const SMALL = () => html.clientWidth < 1100 || innerHeight < 520;
-function plan(one) {
+function plan(one, from) {
   const W = html.clientWidth, small = SMALL(), RH = clamp(innerHeight, 640, 1180), trail = !document.getElementById('trail').hidden;
-  if (small) { const top = trail ? 104 : 72, side = W / 2, half = one ? Math.min(W / 2 - 8, 250) : Math.min(W / 4 - 4, 180), crown = top + 236, ground = crown + (one ? 400 : 384), H = ground + 224; return { W, H, small, one, top, ground, half, crown, cx: one ? [W / 2, W / 2] : [W * .75, W * .25], col: [[side, side], [0, side]] }; }
-  const ground = Math.round(RH * .705), H = RH - 60, half = one ? clamp(W * .19, 216, 380) : clamp(W * .152, 168, 330), gap = 26, crown = trail ? 158 : 132; if (one) { const cx = W / 2, w = W / 2 - half - gap - 34; return { W, H, small, one, top: trail ? 112 : 84, ground, half, crown, cx: [cx, cx], col: [[cx + half + 34, w], [gap, w]] }; }
+  if (small) { const top = trail ? 104 : 70, side = W / 2, half = one ? Math.min(W / 2 - 8, 250) : Math.min(W / 4 - 4, 180), crown = from, ground = crown + (one ? 372 : 360), H = ground + 206; return { W, H, small, one, top, ground, half, crown, cx: one ? [W / 2, W / 2] : [W * .75, W * .25], col: [[side, side], [0, side]] }; }
+  const ground = Math.round(RH * .705), H = RH - 60, half = one ? clamp(W * .19, 216, 380) : clamp(W * .152, 168, 330), gap = 26, crown = trail ? 172 : 150; if (one) { const cx = W / 2, w = W / 2 - half - gap - 34; return { W, H, small, one, top: trail ? 112 : 84, ground, half, crown, cx: [cx, cx], col: [[cx + half + 34, w], [gap, w]] }; }
   const from = gap + half * 2 + 26, to = W - from, mid = to - from; return { W, H, small, one, top: trail ? 112 : 84, ground, half, crown, cx: [W - gap - half, gap + half], col: [[from + mid / 2 + 8, mid / 2 - 8], [from, mid / 2 - 8]], mid: [from, mid] };
 }
 function draw(animate) {
-  const one = facts.shared, G = plan(one), { W, H, small, ground, half, crown } = G, night = html.dataset.theme === 'dark', on = ++planted, scene = box.querySelector('.v-scene'), sky = scene.querySelector('.v-sky'), tree = scene.querySelector('.v-tree'), leaves = scene.querySelector('.v-leaves'), F = 'px "Noto Naskh Arabic"';
-  html.classList.toggle('pair-wide', !small); scene.style.height = H + 'px'; leaves.replaceChildren(); for (const n of scene.querySelectorAll('.v-word,.v-and,.v-stand')) n.remove();
-  // the two words in letters of one size, as large as both have room for
-  const wide = m => K.width('100px Rakkas', said(m)), size = Math.round(Math.min(small ? 84 : 132, ...two.map((m, k) => (G.col[k][1] - (small ? 26 : 30)) / Math.max(40, wide(m)) * 100))); two.forEach((m, k) => { const d = block(m, k, size), [x, w] = G.col[k]; d.style.cssText = `left:${x}px;width:${w}px;top:${G.top}px`; scene.append(d); });
-  if (!one || small) { const d = el('span', 'v-and', 'و'); d.style.cssText = `left:${G.col[0][0] - 20 - (small ? 0 : 8)}px;top:${G.top + size * .62}px`; scene.append(d); }
+  const one = facts.shared, scene = box.querySelector('.v-scene'), sky = scene.querySelector('.v-sky'), tree = scene.querySelector('.v-tree'), leaves = scene.querySelector('.v-leaves'), F = 'px "Noto Naskh Arabic"', night = html.dataset.theme === 'dark', on = ++planted, small = SMALL(); let G = plan(one, 300);
+  html.classList.toggle('pair-wide', !small); leaves.replaceChildren(); for (const n of scene.querySelectorAll('.v-word,.v-and,.v-stand')) n.remove();
+  // the two words in letters of one size, as large as both have room for, and on one line
+  const wide = m => K.width('100px Rakkas', said(m)), size = Math.round(Math.min(small ? 78 : 132, ...two.map((m, k) => (G.col[k][1] - (small ? 26 : 30)) / Math.max(40, wide(m)) * 100))), line = reach(two.map(said)); two.forEach((m, k) => { const d = block(m, k, size, line), [x, w] = G.col[k]; d.style.cssText = `left:${x}px;width:${w}px;top:${G.top}px`; scene.append(d); });
+  if (!one || small) { const d = el('span', 'v-and', 'و'); d.style.cssText = `left:${G.col[0][0] - 20 - (small ? 0 : 8)}px;top:${G.top + line.up * size - (small ? 26 : 34)}px`; scene.append(d); }
+  const under = () => Math.max(...[...scene.querySelectorAll('.v-word')].map(n => n.offsetTop + n.offsetHeight)); G.words = under();
+  // on a phone the sheet hangs under the words, and the trees stand below it
+  if (small) { const n = hung(G, scene); G = { ...plan(one, (n ? n.offsetTop + n.offsetHeight : G.words) + 62), words: G.words }; } const { W, H, ground, half, crown } = G; scene.style.height = H + 'px';
   const specs = [], shades = [], lying = [], berry = (w, x, y, bw, bh, kind, fz, at) => { const e = K.berry(w, x, y, bw, bh, kind, fz, 'a', at); leaves.append(e); return e; };
   const gold = (m, x, y) => { const fz = small ? 23 : 30, w = Math.round(Math.max(small ? 84 : 116, K.width('600 ' + fz + F, lexOf(m)) + (small ? 30 : 44))), h = small ? 52 : 68, e = berry(lexOf(m), x, y, w, h, 'self', fz, m.at || 0); e.title = 'افتح صفحتها'; return { x, y: y - h / 2, w, h, tint: K.TINT.self[+night], el: e, self: 1 }; };
   const sign = (m, x, y) => { if (!m.a?.wazn) return null; const w = small ? 92 : 130, h = small ? 28 : 34, e = el('span', 'wazn', small ? m.a.wazn : `وزن ${m.a.wazn}`); e.style.cssText = `left:${x - w / 2}px;width:${w}px;top:${y}px;height:${h}px;line-height:${h - 4}px`; leaves.append(e); return { x, y: y + h / 2, w, h, el: e }; };
@@ -88,24 +96,33 @@ function draw(animate) {
     specs.forEach((q, i) => { const lines = () => { leaves.classList.add('plain'); return plain(lanes[i], q.spec, night); }; try { grow(lanes[i], { ...q.spec, shown: () => setTimeout(rest), failed: () => { if (on === planted) lines(); } }, { night, seed: q.seed, key: q.key, still: !fresh }); } catch (e) { console.warn('drawing', e); lines(); } });
     lying.forEach(({ e }, i) => { try { lay(knots[i], { H, u: 1, small, ground, fruit: e, shown: () => setTimeout(rest) }, { night, key: key + i, still: !fresh }); } catch (x) { console.warn('drawing', x); knots[i].dataset.rest = '1'; leaves.classList.add('plain'); } }); rest();
   };
-  paintSky(); if (fresh) setTimeout(start); else start(); G.words = Math.max(...[...scene.querySelectorAll('.v-word')].map(n => n.offsetTop + n.offsetHeight)); stand(G, scene); return G;
+  paintSky(); if (fresh) setTimeout(start); else start(); if (!small) stand(G, scene); return G;
 }
 
-/* ---- the stand in the grass: the books' own words, on a sheet, as large as there is room for ---- */
+/* ---- the books' own words on a sheet, as large as there is room for ---- */
 const lit = (p, t, spots, from = 0, to = t.length) => { let i = from; for (const [a, b, k] of spots) { if (b <= i || a >= to) continue; p.append(t.slice(i, a), el('mark', 'w' + k, t.slice(a, b))); i = b; } p.append(t.slice(i, to)); return p; };
+// the part of a passage that is shown first. Where it stops inside the passage three dots say so
+const part = (r, a = r.a ?? 0, b = r.b ?? r.t.length) => { let z = b; if (b < r.t.length) while (z > a && /[\s،:؛(]/.test(r.t[z - 1])) z--; const p = lit(el('p'), r.t, r.spots || [], a, z); if (a) p.prepend('… '); if (b < r.t.length) p.append(/[.؟!]$/.test(r.t.slice(a, z)) ? '' : ' …'); return p; };
 const aya = x => { const p = el('p', 'aya'), l = x.t.split(' '); p.dataset.aya = `${x.s}:${x.a}`; p.append('﴿'); l.forEach((w, i) => p.append(i ? ' ' : '', x.w.includes(i + 1) ? el('mark', 'w1', w) : x.w2.includes(i + 1) ? el('mark', 'w2', w) : w)); p.append('﴾'); return p; };
-const names = l => { const t = [...new Set(l)].map(b => K.books[b].title.replace(/ (في|والمحيط) .*/, '')); return t.length > 2 ? `${t[0]} و${ar(t.length - 1)} غيره` : t.join('، '); };
+const names = l => { const t = [...new Set(l)].map(b => K.books[b].title.replace(/ (في|والمحيط) .*/, '')); return t.length > 2 ? `${t[0]} و${ar(t.length - 1)} غيره` : t.join('، '); }, source = r => (r.k === 'q' ? `سورة ${SURA[r.s - 1]}، ${ar(r.a)}` : names(r.books)), dress = r => 'sheet ' + (r.k === 'q' ? 'gold' : r.k === 'h' ? 'silver' : 'plain');
+// what each word means by itself: how its own passages begin, with the word lit
+const alone = k => facts.mine[k].map(r => { const w = lexOf(two[k]), spots = [...r.t.matchAll(/[\u0621-\u063a\u0641-\u0652\u0670\u0671]+/g)].filter(t => matches(w, t[0]) === 2).map(t => [t.index, t.index + t[0].length, k + 1]), at = spots[0]?.[0] ?? (r.h ? Math.max(0, r.t.indexOf(r.h)) : 0), [a, b] = P.opening(r.t, at); return { ...r, spots, a, b, n: b - a }; }).filter(r => r.n > 14 && r.n < 240 && !/^\s*\S+\s*\S*\s*$/.test(r.t.slice(r.a, r.b)));
+const told = () => [...facts.both.filter(r => r.tells > 1).slice(0, 8), ...facts.met.slice(0, 6), ...facts.both.filter(r => r.tells < 2).slice(0, 3)];
+// a wooden stand in the grass, one sheet at a time
 function stand(G, scene) {
-  if (G.small) return; const put = (list, x, w, label) => {
+  const put = (list, x, w) => {
     if (!list.length) return; const n = el('aside', 'v-stand'), sheet = el('div'), bar = el('div', 'pager'), who = el('span', 'who'); n.append(el('i'), sheet, bar); let at = 0; const high = G.ground - G.words - 14; n.style.cssText = `left:${x}px;width:${w}px;bottom:${G.H - G.ground - 5}px`; scene.append(n);
-    const show = () => { const r = list[at]; sheet.className = 'sheet ' + (r.k === 'q' ? 'gold' : r.k === 'h' ? 'silver' : 'plain'); let cut = false;
-      for (const room of [300, 220, 150, 100]) { if (r.k === 'q') sheet.replaceChildren(aya(r)); else { const [a, b] = P.heart(r.t, r.spots, room), p = lit(el('p'), r.t, r.spots, a, b); cut = a > 0 || b < r.t.length; if (a) p.prepend('… '); if (b < r.t.length && !/[.؟!]\s*$/.test(r.t.slice(a, b))) p.append(' …'); sheet.replaceChildren(p); } let fz = 27; do sheet.style.fontSize = fz + 'px'; while (n.offsetHeight > high && --fz > 16); if (n.offsetHeight <= high) break; }
-      who.replaceChildren(r.k === 'q' ? `سورة ${SURA[r.s - 1]}، ${ar(r.a)}` : names(r.books)); prev.disabled = !at; next.disabled = at >= list.length - 1; whole.hidden = !cut || label === 'own'; };
-    const go = d => { at += d; show(); }, arrow = (t, d, path) => { const b = K.btn('', 'way', () => go(d)); b.ariaLabel = t; b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`; return b; }, prev = arrow('السابق', -1, 'M9 5l7 7-7 7'), next = arrow('التالي', 1, 'M15 5l-7 7 7 7'), whole = K.btn('النص كله', 'every', () => K.same({ tab: 'both' })); bar.append(prev, who, whole, next); if (list.length < 2) prev.hidden = next.hidden = true; show(); document.fonts?.ready?.then(() => n.isConnected && show());
+    const fill = r => { sheet.className = dress(r); sheet.replaceChildren(r.k === 'q' ? aya(r) : part(r)); let fz = 27; do sheet.style.fontSize = fz + 'px'; while (n.offsetHeight > high && --fz > 16); return n.offsetHeight <= high; }; let fit = list.filter(fill); if (!fit.length) fit = list.slice(0, 1);      // what does not fit is left to the tab under the ground
+    const show = () => { fill(fit[at]); who.replaceChildren(source(fit[at])); prev.disabled = !at; next.disabled = at >= fit.length - 1; }, go = d => { at += d; show(); }, arrow = (t, d, path) => { const b = K.btn('', 'way', () => go(d)); b.ariaLabel = t; b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`; return b; }, prev = arrow('السابق', -1, 'M9 5l7 7-7 7'), next = arrow('التالي', 1, 'M15 5l-7 7 7 7'); bar.append(prev, who, next); prev.hidden = next.hidden = fit.length < 2; show(); document.fonts?.ready?.then(() => n.isConnected && show());
   };
   // one tree: under each word its own meaning. Two trees: between them what the books say of both, and then the verses that have both
-  if (G.one) return two.forEach((m, k) => { const l = facts.mine[k].filter(r => bare(r.t).length > 12).slice(0, 12).map(r => ({ ...r, spots: [...r.t.matchAll(/[\u0621-\u063a\u0641-\u0652\u0670\u0671]+/g)].filter(t => matches(lexOf(m), t[0]) === 2).map(t => [t.index, t.index + t[0].length, k + 1]) })), [x, w] = G.col[k]; put(l, x, w, 'own'); });
-  const l = [...facts.both.filter(r => r.tells > 1).slice(0, 6), ...facts.met.slice(0, 6), ...facts.both.filter(r => r.tells < 2).slice(0, 3)], w = Math.min(620, G.mid[1]); put(l, G.mid[0] + (G.mid[1] - w) / 2, w);
+  const l = told(); if (G.one) { const own = [0, 1].map(alone); return two.forEach((m, k) => put(own[k].length ? own[k].slice(0, 12) : l, G.col[k][0], G.col[k][1])); }
+  const w = Math.min(620, G.mid[1]), x = G.mid[0] + (G.mid[1] - w) / 2; put(l.length ? l : [0, 1].flatMap(k => alone(k).slice(0, 3)), x, w);
+}
+// on a phone one sheet hangs under the two words: the passage that tells most, or the meaning of each
+function hung(G, scene) {
+  const n = el('aside', 'v-stand v-hung'), l = told().filter(r => r.k !== 'q' || r.t.length < 190), r = l[0], own = [0, 1].map(k => alone(k).sort((a, b) => b.books.length * 30 - b.n - (a.books.length * 30 - a.n))[0]).filter(Boolean), sheet = el('div'); let who = ''; if (r && (r.tells > 1 || !G.one || own.length < 2)) { sheet.className = dress(r); sheet.append(r.k === 'q' ? aya(r) : part(r)); who = source(r); } else if (own.length) { sheet.className = 'sheet plain'; for (const o of own) sheet.append(part(o)); who = [...new Set(own.map(source))].join('، '); } else return null;
+  const size = sheet.textContent.length; sheet.style.fontSize = (size < 90 ? 22 : size < 170 ? 19.5 : 17.5) + 'px'; n.append(sheet, el('p', 'who', who)); n.style.cssText = `top:${G.words + 8}px;left:10px;right:10px`; scene.append(n); return n;
 }
 
 /* ---- under the ground ---- */
@@ -114,8 +131,9 @@ const placesOf = async r => (await Said.places(r.m.said))[r.i]?.[0] || [];
 const from = (r, get = () => placesOf(r)) => { const s = el('p', 'srcs'), ids = [...new Set(r.books)], add = l => l.forEach(b => s.append(K.btn(K.books[b].title, '', async () => { const p = (await get()).find(p => p[0] === b); if (p) T.step({ q: r.m.q, tab: 'books', spot: 'b-' + p.join('-'), open: [K.books[b].id] }, 'new'); }))); add(ids.slice(0, 3)); if (ids.length > 3) { const b = K.btn(`و${ar(ids.length - 3)} غيرها`, 'also', () => { b.remove(); add(ids.slice(3)); }); s.append(b); } return s; };
 const some = (l, make, n) => { const d = el('div'), u = el('ul', 'finds'); let at = 0; const b = K.btn('', 'rest', () => put(8)), put = k => { for (const to = Math.min(l.length, at + k); at < to; at++) u.append(make(l[at])); b.hidden = at >= l.length; b.textContent = `أرني المزيد، بقي ${ar(l.length - at)}`; }; put(n); d.append(u, b); return d; };
 const sides = f => { const d = el('div', 'v-sides'); two.forEach((m, k) => { const s = el('section', 'v-' + 'ab'[k]), h = el('h3', '', said(m)); s.append(h, f(m, k)); d.append(s); }); return d; };
-const passage = r => { const li = el('li', 'mean'), p = lit(el('p'), r.t, r.spots || []); li.append(p, from(r)); return li; }, none = t => el('p', 'why', t);
-const meanings = () => sides((m, k) => { const l = facts.mine[k]; return l.length ? some(l.map(r => ({ ...r, spots: [] })), r => { const li = passage(r), at = r.h ? r.t.indexOf(r.h) : -1; if (at >= 0) li.replaceChild(lit(el('p'), r.t, [[at, at + r.h.length, k + 1]]), li.firstChild); return li; }, 3) : none(known(m) ? 'لم تفرد لها هذه المعاجم مدخلا.' : 'لم أجدها في هذه المعاجم.'); });
+// the part that speaks of the two comes first, and the whole passage is one touch away, in the same place
+const passage = r => { const li = el('li', 'mean'), cut = r.a > 0 || r.b < r.t.length, p = part(r), foot = from(r); if (cut) { const b = K.btn('النص كله', 'jump', () => { li.firstChild.replaceWith(lit(el('p'), r.t, r.spots || [])); b.remove(); }); foot.append(b); } li.append(p, foot); return li; }, none = t => el('p', 'why', t);
+const meanings = () => sides((m, k) => { const l = facts.mine[k]; return l.length ? some(l.map(r => ({ ...r, spots: [] })), r => { const li = passage({ ...r, a: 0, b: r.t.length }), at = r.h ? r.t.indexOf(r.h) : -1; if (at >= 0) li.replaceChild(lit(el('p'), r.t, [[at, at + r.h.length, k + 1]]), li.firstChild); return li; }, 3) : none(known(m) ? 'لم تفرد لها هذه المعاجم مدخلا.' : 'لم أجدها في هذه المعاجم.'); });
 const example = r => { const li = el('li', 'ex'); if (r.k === 'q') { const s = el('div', 'sheet gold'); s.append(aya(r)); li.append(s, el('p', 'who', `سورة ${SURA[r.s - 1]}، الآية ${ar(r.a)}`)); } else { const s = el('div', r.k === 'h' ? 'sheet silver' : ''); s.append(lit(el('p'), r.t, r.spots)); li.append(s); if (r.x?.by?.length) li.append(el('p', 'who', r.x.by.map(b => b[0]).join('، أو '))); li.append(from(r, async () => r.x.r)); } return li; };
 function tabs() {
   const both = facts.both, l = []; if (both.length) l.push({ id: 'both', title: 'ما قيل فيهما', n: both.length, make: () => some(both, passage, 4) });
@@ -129,7 +147,7 @@ function show(id) {
 
 /* ---- opening, drawing again, and leaving ---- */
 export async function open(words, s, kit, { fresh, alive }) {
-  K = kit; const mine = words.map(w => search(w)); style(); const [A, B] = await Promise.all(mine); await style(); if (!alive()) return; two = [A, B];
+  K = kit; const mine = words.map(w => search(w)); style(); const [A, B] = await readings(...await Promise.all(mine)); await style(); if (!alive()) return; two = [A, B];
   const shared = meet(A, B); L = P.letters(said(A), said(B)); if (A.a?.asRoot || B.a?.asRoot) L.close = false; const [r, met] = await Promise.all([read(A, B), known(A) && known(B) ? gatherings(A, B).catch(() => []) : []]); if (!alive()) return; facts = { ...r, met, shared };
   box = document.getElementById('versus'); if (!box) { box = el('section'); box.id = 'versus'; document.getElementById('scene').before(box); } pane = ''; box.replaceChildren(); const scene = el('div', 'v-scene'), bar = el('div', 'v-bar'), row = el('div', 'v-tabs'), names = two.map((m, k) => { const a = K.link(m.q, 'v-name v-' + 'ab'[k]); a.textContent = said(m); return a; }); row.setAttribute('role', 'tablist'); scene.append(el('div', 'v-sky'), el('div', 'v-tree'), el('div', 'v-leaves')); bar.append(names[0], row, names[1]); box.append(scene, bar, el('div', 'v-pane')); scene.addEventListener('pointerdown', hurry); html.classList.add('at-pair'); draw(fresh); show(s.tab);
 }

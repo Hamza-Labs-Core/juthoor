@@ -1,6 +1,9 @@
 /قارن/فقير/مسكين	1-faqir-miskin-wide	wide	day
-/قارن/فقير/مسكين	2-faqir-miskin-phone	phone	day		full
+/قارن/فقير/مسكين	2-faqir-miskin-phone	phone	day		1400
 /قارن/غِفَار/غُفَار	3-ghifar-wide	wide	day
 /قارن/عام/سنة	4-am-sana-night	wide	night
-/قارن/غِفَار/غَفَّار	5-ghaffar-phone	phone	night		full
+/قارن/وسط/وسط	9-wasat	wide	day
+/قارن/غِفَار/غَفَّار	5-ghaffar-phone	phone	night		1400
 /قارن/قضم/خضم	6-qadm-khadm-wide	wide	day		full
+/قارن/قضم/خضم	7-qadm-phone	phone	day		1400
+/قارن/خَلْف/خَلَف	8-khalf-wide	wide	night		full

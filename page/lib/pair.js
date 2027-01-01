@@ -40,21 +40,36 @@ const TELLS = /(?:^|[^\u0621-\u064a])(?:[وف]?(?:ال)?فرق(?:وا|ت|ان)?(
 const ALIKE = / (?:بمعنى|لغتان|لغة في|سواء|واحد|مثل|كلاهما|مترادف\S*) /;
 // A word in a text is one of the two when its letters are, and its harakat where the two differ by harakat alone. tight: nothing less than the harakat will do
 const finder = (A, B) => { const tight = letters(A.w, B.w).same || which(bare(A.w), bare(B.w)) > 0, forms = o => [o.w, ...(o.also || [])], hit = (o, t) => forms(o).reduce((s, w) => Math.max(s, matches(w, t)), 0), least = tight ? 2 : 1, memo = new Map(); return t => { if (!memo.has(t)) { const a = hit(A, t), b = hit(B, t); memo.set(t, a >= least && a > b ? 1 : b >= least && b > a ? 2 : 0); } return memo.get(t); }; };
-// A, B: { w: the word as the books write it, also: its plural, its masdar }. rows: [{ t: a whole passage, ... }]. Answers those that hold both, the most telling first: { ...row, tells, spots: [[from, to, 1 or 2], ...] }
+// where a sentence ends, and where one only pauses: [place, 1 for a pause]
+const stops = t => [[0, 0], ...[...t.matchAll(/[.؛؟!]["»)\]]*\s+|\n+|[:،]\s+/g)].map(m => [m.index + m[0].length, /^[:،]/.test(m[0]) ? 1 : 0]), [t.length, 0]], flat = s => ` ${bare(s).replace(/[^\u0621-\u064a]+/g, ' ')} `;
+// "the difference between the two comes later": it says where, and not what
+const POINTS = / (?:[وق]?[سق]?يأتي|سيأتي|وسيأتي|تقدم|سبق|ذكرنا|ذكرناه|مذكور|ذكر) /;
+// The part of a passage that speaks of the two, whole sentences where there are any: { a, b, tells, score }
+function heart(t, spots, room = 290) {
+  const S = stops(t), pairs = []; spots.forEach((s, i) => { for (const z of spots.slice(i + 1)) if (z[2] !== s[2]) { pairs.push([s[0], z[1]]); break; } }); let best = null;
+  for (const [x, y] of pairs.slice(0, 24)) for (const [a, p] of S.filter(e => e[0] <= x && x - e[0] < 190)) for (const [b, q] of S.filter(e => e[0] >= y && e[0] - a <= room)) {
+    const f = flat(t.slice(a, b)), within = spots.filter(s => s[0] >= a && s[1] <= b), n = [1, 2].map(k => within.filter(s => s[2] === k).length), tells = TELLS.test(f) ? 3 : WEIGHS.test(f) ? 2 : 1, empty = POINTS.test(f) && Math.min(...n) < 2;
+    const score = (empty ? 0 : tells) * 12 + Math.min(3, Math.min(...n)) * 3 - (b - a) / 42 - (p + q) * 1.6 - (/:\s*$/.test(t.slice(a, b)) ? 4 : 0) - (tells < 2 && !ALIKE.test(f) ? 3 : 0) - (/^\s*[وف]?(?:هو|هي|هما|ذلك|لذلك|هذا|أنه|أنها) /.test(f) ? 3 : 0); if (!best || score > best.score) best = { a, b, tells: empty ? 1 : tells, score };
+  }
+  return best;
+}
+// A, B: { w: the word as the books write it, also: its plural }. rows: [{ t: a whole passage, books }]. Answers those that hold both, the most telling first, each with the part to show first: { ...row, tells, spots: [[from, to, 1 or 2], ...], a, b }
 export function together(A, B, rows) {
   const is = finder(A, B), out = [], seen = new Set();
   for (const r of rows) {
     const spots = []; for (const m of r.t.matchAll(TOKEN)) { if (m[0].length < 2) continue; const k = is(m[0]); if (k) spots.push([m.index, m.index + m[0].length, k]); } if (!spots.some(s => s[2] === 1) || !spots.some(s => s[2] === 2)) continue;
-    let near = 1e9; for (const s of spots) for (const z of spots) if (s[2] === 1 && z[2] === 2) near = Math.min(near, Math.abs(s[0] - z[0])); const flat = ` ${bare(r.t).replace(/[^\u0621-\u064a]+/g, ' ')} `, id = flat.replace(/ /g, '').slice(0, 90); if (seen.has(id)) continue; seen.add(id);
-    const tells = TELLS.test(flat) ? 3 : WEIGHS.test(flat) && near < 90 ? 2 : 1, score = tells * 10 + (near < 30 ? 4 : near < 70 ? 2 : 0) + Math.min(4, spots.length) + Math.min(3, (r.books || []).length) - Math.min(8, r.t.length / 260) - (near > 220 ? 12 : 0) - (tells === 1 && !ALIKE.test(flat) ? 3 : 0); out.push({ ...r, tells, near, spots, score });
+    const h = heart(r.t, spots); if (!h) continue; const id = flat(r.t.slice(h.a, h.b)).replace(/ /g, '').slice(0, 70); if (seen.has(id)) continue; seen.add(id); out.push({ ...r, ...h, spots, score: h.score + Math.min(3, (r.books || []).length) });
   }
-  return out.filter(x => x.near <= 260 || x.tells > 2).sort((a, b) => b.score - a.score);
+  return out.sort((a, b) => b.score - a.score);
 }
-// The part of a long passage that speaks of the two, from the start of a sentence to the end of one: [from, to]. A short passage is given whole
-export function heart(t, spots, room = 260) {
-  if (t.length <= room * 1.25) return [0, t.length]; const ends = [...t.matchAll(/[.؛:!؟]\s|،\s|\n/g)].map(m => [m.index + m[0].length, /[.؛!؟\n]/.test(m[0]) ? 0 : 1]); let best = null;
-  for (const s of spots) for (const z of spots) if (s[2] !== z[2] && s[0] < z[0] && (!best || z[1] - s[0] < best[1] - best[0])) best = [s[0], z[1]]; if (!best) return [0, t.length]; let [a, b] = best;
-  const before = ends.filter(e => e[0] <= a), after = ends.filter(e => e[0] >= b), from = [...before.filter(e => !e[1] && a - e[0] < 170).map(e => e[0]), ...(a < 170 ? [0] : [])].at(-1) ?? before.at(-1)?.[0] ?? 0, more = after.filter(e => e[0] - from <= room), to = more.filter(e => !e[1]).at(-1) || more.at(-1) || after[0]; return [from, to ? to[0] : t.length];
+// The beginning of what a passage says of one word: [from, to], whole sentences as far as there is room
+export function opening(t, at, room = 150) { const S = stops(t), from = at < 70 ? 0 : S.filter(e => e[0] <= at).at(-1)[0], l = S.filter(e => e[0] > Math.max(from, at) && e[0] - from <= room), to = l.filter(e => !e[1] && e[0] - from > 24).at(-1) || l.at(-1) || S.find(e => e[0] > Math.max(from, at)) || [t.length]; return [from, to[0]]; }
+// Two words that came without harakat can each be read in several ways: the reading that the books set beside the other is meant. قضم and خضم are قَضْم and خَضْم, for so they stand together in the books.
+// a, b: the readings, each as its word. rows: the passages of the roots. Answers the places of the two readings, or [0, 0] when the books do not say
+export function meant(a, b, rows) {
+  const n = a.map(() => b.map(() => 0)), memo = new Map(), sure = (l, t, k) => { const id = k + t; if (!memo.has(id)) memo.set(id, l.flatMap((w, i) => (matches(w, t) === 2 ? [i] : []))); return memo.get(id); };
+  for (const r of rows) { const x = new Set(), y = new Set(); for (const m of r.t.matchAll(TOKEN)) { if (m[0].length < 3 || m[0].length > 24) continue; for (const i of sure(a, m[0], 0)) x.add(i); for (const j of sure(b, m[0], 1)) y.add(j); } for (const i of x) for (const j of y) if (a[i] !== b[j]) n[i][j] += 1 / (1 + r.t.length / 600); }
+  let best = [0, 0]; n.forEach((l, i) => l.forEach((v, j) => { if (v > n[best[0]][best[1]] * 1.5 + .2) best = [i, j]; })); return best;
 }
 // The rows of a root that explain this very word. none: the books do not say which word they mean there
 export function own(word, verb, family, rows) { const as = sorter({ word, verb }, family), of = k => rows.filter(r => r.h && as(r.h, r.t).is === k), yes = of('yes'); return yes.length ? yes : of('open'); }
