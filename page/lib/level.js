@@ -1,7 +1,7 @@
 // How far is the word in an example from the word that is read? The examples of the very word stand first, and each other kind under a line of its own, so that none is taken for an example of the word and none is left out.
 // 0 the word itself: its letters, its shadda and the harakat inside it, also with و or ف or ال or one letter of بكل before it, and with any ending (كَرِيمًا and الكَرِيم are كَرِيم)
-// 1 its letters without harakat, where another word of the root has the same letters. 2 the word in another form: with a pronoun, in the dual or the plural. 3 other words of the root. 4 a line that the books quote there and that holds no word of the root
-import { which, open, matches } from './which.js'; import { el, ar } from './dictionary.js';
+// 1 its letters without harakat, where another word of the root has the same letters. 2 the word in another form: with a pronoun, in the dual or the plural. 3 other words of the root. 4 a line that the books quote in what they say of the root, in which no word of it was found
+import { which, open, matches } from './which.js'; import { el, ar, bare } from './dictionary.js';
 const END = /(?:[\u064e]?ا[نت]|[\u064b-\u0650]?[وي]\u0652?ن|\u064f?و\u0652?ا)[\u064b-\u0650]*$/, T = /ت([\u064b-\u0650]?)$/;
 export function leveler(a, family = []) {
   const lex = (a.lex || a.diac).replace(/[\u064b-\u0650]$/, ''), me = [a.diac || lex]; for (const x of open(me[0], false)) if (x !== me[0] && which(lex, x)) me.push(x); const whole = which(lex, me[0]) === 2 || me.length > 1; if (whole) me.push(lex);
@@ -12,7 +12,7 @@ export function leveler(a, family = []) {
     if (kept.size > 20000) kept.clear(); kept.set(s_, n); return n; };
 }
 // the lines between the kinds: w is the word that is read
-export const KINDS = w => ['', `«${w}» أو كلمة أخرى بحروفها، ولم يضبطها الكتاب`, `«${w}» بصيغة أخرى`, 'صيغ وكلمات أخرى من الجذر', 'مما يذكرونه هنا، وليست فيه كلمة من الجذر'];
+export const KINDS = w => ['', `«${bare(w)}» بلا ضبط في الكتاب`, `«${w}» بصيغة أخرى`, 'كلمات أخرى من الجذر', 'مما تورده الكتب في شرحها'];
 const short = a => (a.lex || a.diac).replace(/[\u064b-\u0650]$/, '');
 export const between = (n, a, count) => { const h = el('h3', 'between'), t = el('span', '', KINDS(short(a))[n]); if (count > 1) t.append(' ', el('small', '', ar(count))); h.append(t); return h; }, none = a => el('p', 'why none', `لا شاهد هنا فيه «${short(a)}» بلفظها.`);
 // one list as its kinds: [[kind, its lines], ...], the nearest first
