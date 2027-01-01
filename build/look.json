@@ -1,28 +1,29 @@
 {
+"slow": [
+"علم",
+"كتاب"
+],
 "shots": [
 {
-"name": "1-min-phone",
-"q": "من",
-"size": "phone",
+"name": "1-down-wide",
+"q": "علم",
+"size": "wide",
 "theme": "light",
-"do": [],
-"pause": 2600
+"do": [
+"document.getElementById('down').focus()"
+],
+"pause": 900
 },
 {
-"name": "1-karim-phone",
-"q": "كريم",
+"name": "1-credits-phone",
+"q": "علم",
 "size": "phone",
 "theme": "light",
-"do": [],
-"pause": 2600
-},
-{
-"name": "1-hubb-phone",
-"q": "حب",
-"size": "phone",
-"theme": "dark",
-"do": [],
-"pause": 2600
+"do": [
+"[...document.querySelectorAll('#rock details')].find(d=>/الكتب والطبعات/.test(d.textContent)).open=true",
+"[...document.querySelectorAll('#rock details')].find(d=>/الكتب والطبعات/.test(d.textContent)).scrollIntoView()"
+],
+"pause": 1500
 }
 ]
 }

@@ -1,17 +1,18 @@
-"""The other language books, for the places of a word: poetry, proverbs, what other books say of the root, grammar by particle and صرف by measure. usage: python3 build/library.py SETS DATA OUT [HIDDEN]
-SETS: a folder with set-1, set-2 ... and editions.tsv, out of the private store (docs/LIBRARY.md says what is in them). DATA: page/data, to leave out the lines of poetry that the site has under the same root. OUT: page/data/lib. HIDDEN: Shamela's numbers of the books that site.json hides, with commas.
+"""The other language books, for the places of a word: poetry, proverbs, what other books say of the root, grammar by particle and صرف by measure. usage: python3 build/library.py SETS DATA OUT WHICH [HIDDEN]
+SETS: a folder with set-1, set-2 ... and editions-1.tsv, out of the private store (docs/LIBRARY.md says what is in them). DATA: page/data, to leave out the lines of poetry that the site has under the same root. OUT: page/data/lib. WHICH: the sets that the page shows, with commas. HIDDEN: Shamela's numbers of the books that site.json hides, with commas.
 None of the text is in the repository, and on the site the pieces (c-, e-, p-, v-, w-) are read from the private store (build/store/pack.py).
 man.json    { books: [[title, author, 0 if its page numbers are not the printed ones]], v, p, e, w: [what each file begins with], m: { measure: how many }, g: { particle: [chapters, those about it alone] }, n: "root lines proverbs passages" }
 books.json  [[title, author, editor, publisher, edition, year], ...]: the credits
 v-NNN  { root: [[line, word, [[book, volume, page], ...], poet or 0], ...] }    p-NNN  { root: [[proverb, word, book, volume, page, [what is said of it]], ...] }    e-NNN  { root: [[book, head, volume, page, [paragraphs]], ...] }
 w-NNN  { measure: [[book, heading, volume, page, [[root, example], ...], paragraph], ...] }    g.json  { particle: [[book, heading, volume, page, file, place, letters, particles in its heading], ...] }, the text in c-NNN"""
-import json, lzma, os, re, sys, glob, collections
-SETS, DATA, OUT = sys.argv[1:4]; HIDE = {int(x) for x in (sys.argv[4] if len(sys.argv) > 4 else '').split(',') if x}; os.makedirs(OUT, exist_ok=True); [os.remove(f) for f in glob.glob(OUT + '/*')]
+import json, os, re, sys, glob, collections
+SETS, DATA, OUT, WHICH = sys.argv[1:5]; HIDE = {int(x) for x in (sys.argv[5] if len(sys.argv) > 5 else '').split(',') if x}; os.makedirs(OUT, exist_ok=True); [os.remove(f) for f in glob.glob(OUT + '/*')]
 def rows(n):
-    for s in sorted(glob.glob(SETS + '/set-*')):
-        f = f'{s}/{n}.jsonl.xz'
-        if os.path.exists(f): yield from map(json.loads, lzma.open(f, 'rt', encoding='utf8'))
-cards = {int(c[0]): [*map(str.strip, c[1:9])] for c in (l.split('\t') for l in open(SETS + '/editions.tsv', encoding='utf8').read().split('\n')[1:] if l)}; books, credit, num = [], [], {}
+    for s in WHICH.split(','):
+        if not os.path.isdir(f'{SETS}/{s}'): sys.exit(f'site.json shows {s} of the other books, and it is not in {SETS}')
+        f = f'{SETS}/{s}/{n}.jsonl'
+        if os.path.exists(f): yield from map(json.loads, open(f, encoding='utf8'))
+cards = {int(c[0]): [*map(str.strip, c[1:9])] for c in (l.split('\t') for f in sorted(glob.glob(SETS + '/editions-*.tsv')) for l in open(f, encoding='utf8').read().split('\n')[1:] if l)}; books, credit, num = [], [], {}
 def b(n):
     if n not in num:
         t, who, ed, pub, print_, year, _, printed = cards[n]; t = re.sub(r'\s*\([^()]*\)$', '', t); num[n] = len(books); books.append([t, who] if printed == '1' else [t, who, 0]); credit.append([t, who, ed, pub, print_, year])

@@ -5,7 +5,7 @@ on:
     branches: [reading]
 permissions:
   contents: read
-concurrency: { group: try, cancel-in-progress: true }
+concurrency: { group: "try-${{ contains(github.event.head_commit.message, '[try]') }}", cancel-in-progress: true }
 env:
   WRANGLER_SEND_METRICS: "false"
 jobs:
@@ -22,7 +22,7 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: build/get_data.sh || { echo "::notice::The other language books are not in the store yet, so this try is without them"; rm -rf .data; NO_LIBRARY=1 build/get_data.sh; }
+        run: build/get_data.sh
       - name: Make the site
         run: build/site.sh
       - name: Get the table of the word check
