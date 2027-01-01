@@ -28,7 +28,7 @@ async function alike(A, B) {
   const noun = isVerb(A.a) ? await turn(A, false) : await turn(B, false); return noun ? (isVerb(A.a) ? [noun, B] : [A, noun]) : [A, B];
 }
 async function spoken(A, B) {
-  const free = m => !/[\u064b-\u0652\u0670]/.test(m.q) && known(m) && !m.a.asRoot && m.list.length > 1, a = free(A), b = free(B); if (!a && !b) return [A, B]; const l = m => (free(m) ? m.list.slice(0, 7) : [m.a]), word = x => (x.asRoot || x.x === 'guess' ? '' : x.listed || x.lex || x.diac);
+  const free = m => !/[\u064b-\u0652\u0670]/.test(m.q) && known(m) && !m.a.asRoot && m.list.length > 1, a = free(A), b = free(B); if (!a && !b || !A.a || !B.a) return [A, B]; const l = m => (free(m) ? m.list.slice(0, 7) : [m.a]), word = x => (x.asRoot || x.x === 'guess' ? '' : x.listed || x.lex || x.diac);
   const rows = (await Promise.all([rowsOf(A), A.key === B.key ? [] : rowsOf(B)])).flat(), [i, j] = P.meant(l(A).map(word), l(B).map(word), rows); return Promise.all([a && i !== A.at ? search(A.q, i) : A, b && j !== B.at ? search(B.q, j) : B]);
 }
 async function read(A, B) {
@@ -118,7 +118,7 @@ const told = () => [...facts.both.filter(r => r.tells > 1).slice(0, 8), ...facts
 function stand(G, scene) {
   const put = (list, x, w) => {
     if (!list.length) return; const n = el('aside', 'v-stand'), sheet = el('div'), bar = el('div', 'pager'), who = el('span', 'who'); n.append(el('i'), sheet, bar); let at = 0; const high = G.ground - G.words - 14; n.style.cssText = `left:${x}px;width:${w}px;bottom:${G.H - G.ground - 5}px`; scene.append(n);
-    const fill = r => { sheet.className = dress(r); sheet.replaceChildren(r.k === 'q' ? aya(r) : part(r)); let fz = 27; do sheet.style.fontSize = fz + 'px'; while (n.offsetHeight > high && --fz > 16); return n.offsetHeight <= high; }; let fit = list.filter(fill); if (!fit.length) fit = list.slice(0, 1);      // what does not fit is left to the tab under the ground
+    const fill = r => { sheet.className = dress(r); sheet.replaceChildren(r.k === 'q' ? aya(r) : part(r)); let fz = r.t.length < 90 && !G.one ? 36 : 27; do sheet.style.fontSize = fz + 'px'; while (n.offsetHeight > high && --fz > 16); return n.offsetHeight <= high; }; let fit = list.filter(fill); if (!fit.length) fit = list.slice(0, 1);      // what does not fit is left to the tab under the ground
     const show = () => { fill(fit[at]); who.replaceChildren(source(fit[at])); prev.disabled = !at; next.disabled = at >= fit.length - 1; }, go = d => { at += d; show(); }, arrow = (t, d, path) => { const b = K.btn('', 'way', () => go(d)); b.ariaLabel = t; b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`; return b; }, prev = arrow('السابق', -1, 'M9 5l7 7-7 7'), next = arrow('التالي', 1, 'M15 5l-7 7 7 7'); bar.append(prev, who, next); prev.hidden = next.hidden = fit.length < 2; show(); document.fonts?.ready?.then(() => n.isConnected && show());
   };
   // one tree: under each word its own meaning. Two trees: between them what the books say of both, and then the verses that have both

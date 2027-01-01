@@ -1,6 +1,6 @@
 // The address and the title of a word or a root, the same on the page, in the Worker that answers a direct visit, and in the site maps.
 // A root is written with spaces between its letters (ك ت ب). Its address is /جذر/كتب, and a word's is /كلمة/كتاب. Two words side by side are written فقير | مسكين, and their address is /قارن/فقير/مسكين
-const isPair = w => / \| /.test(w), isRoot = w => /^\S( \S)+$/.test(w), MARKS = /[\u064b-\u065f\u0670]/g;
+export const isPair = w => / \| /.test(w), isRoot = w => /^\S( \S)+$/.test(w), MARKS = /[\u064b-\u065f\u0670]/g;
 export const slug = key => key.replace(/ء/g, 'أ');                       // a root as people write it: أخذ, سأل, قرأ
 export const pathOf = w => !w ? '/' : isPair(w) ? '/قارن/' + w.split(' | ').join('/') : isRoot(w) ? '/جذر/' + slug(w.replace(/ /g, '')) : '/كلمة/' + w.replace(/ /g, '_');
 export function wordAt(path) {

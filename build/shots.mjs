@@ -21,4 +21,4 @@ for (const line of fs.readFileSync(path.join(import.meta.dirname, 'shots.txt'), 
   const key = crypto.randomBytes(32), iv = crypto.randomBytes(12), c = crypto.createCipheriv('aes-256-gcm', key, iv), body = Buffer.concat([c.update(Buffer.from(data, 'base64')), c.final()]), out = Buffer.concat([crypto.publicEncrypt({ key: pub, oaepHash: 'sha256' }, key), iv, c.getAuthTag(), body]).toString('base64'), parts = Math.ceil(out.length / 16000); for (let i = 0; i < parts; i++) console.log(`SHOT ${name} ${i + 1}/${parts} ${out.slice(i * 16000, (i + 1) * 16000)}`); console.log('made', name, 'ready after', took, 'ms'); await p.close(); };
   const late = await Promise.race([one().catch(e => String(e)), wait(70000).then(() => 'late')]); if (late) { console.log('not made:', line.split('\t')[1], late, step); now?.send('Debugger.pause').catch(() => {}); await wait(4000); now?.close(); }
 }
-process.exit(0);
+process.stdout.write("end\n", () => process.exit(0));

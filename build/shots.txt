@@ -1,9 +1,11 @@
-/قارن/قضم/خضم	6-qadm-khadm-wide	wide	day
-/قارن/قضم/خضم	7-qadm-phone	phone	day		1400
-/قارن/خَلْف/خَلَف	8-khalf-wide	wide	night
-/قارن/فقير/مسكين	9-faqir-below	wide	day	scrollTo(0,780)
-/قارن/فقير/مسكين	10-faqir-below-phone	phone	night	scrollTo(0,980)
-/قارن/فقير/مسكين	11-faqir-phone	phone	day
-/قارن/غِفَار/غُفَار	12-ghifar-night	wide	night
-/قارن/فقير/مسكين	13-tablet	tablet	day
-/قارن/عام/سنة	14-big	big	day
+/قارن/فقير/مسكين	meaning-wide-day	wide	day
+/قارن/عام/سنة	meaning-wide-night	wide	night
+/قارن/فقير/مسكين	meaning-phone-day	phone	day
+/قارن/عام/سنة	meaning-phone-night	phone	night
+/قارن/غِفَار/غُفَار	letters-wide-day	wide	day
+/قارن/قضم/خضم	letters-two-roots-wide-day	wide	day
+/قارن/غِفَار/غَفَّار	letters-phone-night	phone	night
+/قارن/قضم/خضم	letters-phone-day	phone	day
+/قارن/فقير/مسكين	below-meanings-wide	wide	day	document.querySelectorAll('.v-tabs button')[1].click();scrollTo(0,780);1
+/قارن/عام/سنة	below-verses-phone	phone	day	document.querySelectorAll('.v-tabs button')[2].click();scrollTo(0,900);1
+/قارن/عام/سنة	big	big	day
