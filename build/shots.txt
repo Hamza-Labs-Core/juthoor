@@ -1,9 +1,6 @@
-/قارن/فقير/مسكين	t1-tap	wide	day	document.querySelector('.v-leaves .self').click();1
-/قارن/فقير/مسكين	t2-back	wide	day	(async()=>{document.querySelector('.v-leaves .self').click();await new Promise(f=>setTimeout(f,6000));history.back();await new Promise(f=>setTimeout(f,3000));return location.pathname+' '+document.documentElement.className})()
-/قارن/استخرج/استنبط	t3-long-phone	phone	day
-/قارن/استخرج/استنبط	t4-long-wide	wide	night
-/قارن/فقير/قنقرظث	t5-missing-phone	phone	day
-/قارن/فقير/قنقرظث	t6-missing-wide	wide	day
-/قارن/فقير/مسكين	t7-theme	wide	day	document.querySelector('#theme,[aria-label*="الليل"],header button:last-of-type')?.click();1
-/قارن/مسؤولية/استقلال	t8-wide	wide	day
-/قارن/عين/عيون	t9-plural	wide	day
+/كلمة/فقير	u1-button-wide	wide	day	(async()=>{document.querySelector('#tab-pair').click();await new Promise(f=>setTimeout(f,1500));document.querySelector('.beside').click();await new Promise(f=>setTimeout(f,2500));document.querySelector('.beside').scrollIntoView({block:'center'});return document.querySelector('.against')?.innerText})()
+/كلمة/فقير	u2-button-phone	phone	night	(async()=>{document.querySelector('#tab-pair').click();await new Promise(f=>setTimeout(f,1500));document.querySelector('.beside').click();await new Promise(f=>setTimeout(f,2500));document.querySelector('.beside').scrollIntoView({block:'center'});return 1})()
+/قارن/استخرج/استنبط	u3-long-phone	phone	day
+/قارن/ملك/مالك	u4-malik	wide	day	document.querySelector('#theme').click();1
+/قارن/ملك/مالك	u5-meaning-phone	phone	day	document.querySelectorAll('.v-tabs button')[1].click();scrollTo(0,950);1
+/قارن/فقير/مسكين	u6-back	wide	day	(async()=>{document.querySelector('.v-leaves .self').click();await new Promise(f=>setTimeout(f,6000));history.back();await new Promise(f=>setTimeout(f,3000));return 1})()
