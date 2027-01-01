@@ -10,7 +10,7 @@ for (const [q, want] of [['علم', /نقيض الجهل|ضد الجهل|خلا�
 
 /* five places, in one order, and none that is empty */
 await go('علم'); ok('a word has its five places', places() === 'm ex dia sarf books', places()); ok('the meaning is open', $('#tab-m').ariaSelected === 'true'); for (const t of ['m', 'ex', 'dia', 'sarf', 'books']) { await tab(t); ok(`  ${t} holds something`, t === 'books' ? all('#strata .layer').length > 5 : all('#more .shelf').length > 0 && text('#more').length > 80, text('#more').slice(0, 80)); ok('  and says whose it is', (t === 'books' ? $('#strata') : $('#more')).getAttribute('aria-labelledby') === 'tab-' + t); }
-await tab('m'); ok('the words that mean the same and the opposite are each one tap away', all('#more .kin .chip').length > 3, text('#more .kin')); const ids = all('#more [id]').map(n => n.id); ok('no two parts have one name', new Set(ids).size === ids.length, ids.filter((x, i) => ids.indexOf(x) !== i).slice(0, 5).join());
+await tab('m'); ok('the words that mean the same and the opposite are each one tap away', all('#more .kin .chip').some(n => bare(n.textContent) === 'جهل' && n.tagName === 'A'), text('#more .kin')); const ids = all('#more [id]').map(n => n.id); ok('no two parts have one name', new Set(ids).size === ids.length, ids.filter((x, i) => ids.indexOf(x) !== i).slice(0, 5).join());
 await go('حتى'); ok('a particle has its grammar in the same place', !has('lib/man.json') || (/النحو/.test(text('#tab-sarf'))), places()); ok('and its meaning first', /الغاية|غاية/.test(await gist()), text('#gist'));
 await go('مريظ'); ok('a spoken spelling leads to the word and its meaning', /مريض/.test(await gist()), text('#gist'));
 // an old link to a tab of its own opens the place where that is now
