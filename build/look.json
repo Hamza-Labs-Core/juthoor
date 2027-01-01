@@ -1,28 +1,6 @@
 {
 "shots": [
 {
-"name": "1-after-ex-top",
-"q": "ذُرِّيَّة",
-"size": "phone",
-"theme": "dark",
-"pause": 2000,
-"do": [
-"document.getElementById('tab-ex').click()",
-"scrollTo(0,document.getElementById('more').offsetTop-60)"
-]
-},
-{
-"name": "1-karim-ex",
-"q": "كريم",
-"size": "phone",
-"theme": "dark",
-"pause": 2000,
-"do": [
-"document.getElementById('tab-ex').click()",
-"scrollTo(0,document.getElementById('more').offsetTop-60)"
-]
-},
-{
 "name": "1-after-top",
 "q": "ذُرِّيَّة",
 "size": "phone",
@@ -32,6 +10,42 @@
 "document.getElementById('tab-m').click()",
 "scrollTo(0,document.getElementById('more').offsetTop-60)"
 ]
+},
+{
+"name": "1-bayt",
+"q": "بيت",
+"size": "phone",
+"theme": "light",
+"pause": 1500,
+"do": [
+"document.getElementById('tab-m').click()",
+"[...document.querySelectorAll('#shelf-m .sense>p:first-child')].map(n=>n.textContent).join(' | ')"
+],
+"full": 9000
+},
+{
+"name": "1-sabr",
+"q": "صبر",
+"size": "phone",
+"theme": "light",
+"pause": 1500,
+"do": [
+"document.getElementById('tab-m').click()",
+"[...document.querySelectorAll('#shelf-m .sense>p:first-child')].map(n=>n.textContent).join(' | ')"
+],
+"full": 9000
+},
+{
+"name": "1-istakhadh",
+"q": "استخذ",
+"size": "phone",
+"theme": "light",
+"pause": 1500,
+"do": [
+"document.getElementById('tab-m').click()",
+"[...document.querySelectorAll('#shelf-m .sense>p:first-child')].map(n=>n.textContent).join(' | ')"
+],
+"full": 9000
 }
 ]
 }
