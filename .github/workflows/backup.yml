@@ -1,18 +1,23 @@
 name: Backup
-# Is all of the site's data backed up? It only reads, and prints numbers alone: the log is public. On its own branch for now
+# Looks every day whether all of the site's data is backed up, and fails when it is not (docs/BACKUP.md). It prints numbers alone: the log is public. The copies are made inside Cloudflare, by the Worker that the first job publishes
 on:
   push:
-    branches: [backup]
+    branches: [main]
+    paths: ["backup/**", ".github/workflows/backup.yml"]
+  schedule:
+    - cron: "40 4 * * *"
+  workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: backup
+env:
+  WRANGLER_SEND_METRICS: "false"
 jobs:
-  check:
-    if: github.ref == 'refs/heads/backup'
+  publish:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-    env:
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -20,4 +25,31 @@ jobs:
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version: 22
-      - run: node --no-warnings backup/check.mjs --all
+      - run: npm ci --ignore-scripts
+      - run: node --no-warnings tests/backup.mjs
+      - name: The bucket, the rules and the second database
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: node backup/setup.mjs
+      - name: Publish the Worker that makes the copies
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx wrangler deploy -c backup/wrangler.jsonc > /tmp/log 2>&1 || { grep -i error /tmp/log | cut -c1-200; exit 1; }; echo published
+  check:
+    if: github.event_name != 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: 22
+      - name: Is all of it backed up? On Mondays, and when asked by hand, row by row
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: if [ "$(date -u +%u)" = 1 ] || [ "${{ github.event_name }}" = workflow_dispatch ]; then node --no-warnings backup/check.mjs --all; else node --no-warnings backup/check.mjs; fi
