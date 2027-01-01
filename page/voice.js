@@ -1,4 +1,4 @@
-// Reads a word aloud: with the site's own voice where it has one (made.js), else with the Arabic voice of the reader's own device.
+// Reads a word aloud with the site's own voices (made.js). Only when those have no sound does an Arabic voice that is already on the device say it. Nobody is ever asked to have one.
 import { atRest, alone } from './voice-text.js'; import * as made from './made.js'; import { evened, HUSH } from './even.js'; export { atRest };
 const S = globalThis.speechSynthesis; let voices = [], now = null; const load = () => { voices = S?.getVoices?.() || []; }; load(); S?.addEventListener?.('voiceschanged', load);
 // ar-SA on a computer, ar_SA in Chrome on Android, ara-SAU-f00 in Firefox on Android
@@ -8,38 +8,29 @@ let turn = 0; const quiet = () => { turn++; if (S?.speaking || S?.pending) S.can
   if (now) { now.classList.remove('on'); const f = now.over; now = null; f?.(); } };
 // The recitation (recite.js) takes its turn like every other sound: what was playing stops, and the next tap on anything stops it
 export const held = b => now === b, take = (b, over) => { quiet(); loud(); const me = turn; now = b; b.over = over; b.classList.add('on'); return { mine: () => me === turn, end: () => { if (me === turn) quiet(); } }; };
-const APPLE = () => /iPhone|iPad|iPod/.test(navigator.userAgent || '') || (/Mac/.test(navigator.userAgent || '') && navigator.maxTouchPoints > 1), TIP = 'إن لم تسمع شيئا فأوقف الوضع الصامت في جهازك.'; let ready = false, told = false;
+const APPLE = () => /iPhone|iPad|iPod/.test(navigator.userAgent || '') || (/Mac/.test(navigator.userAgent || '') && navigator.maxTouchPoints > 1), TIP = 'إن لم تسمع شيئا فأوقف الوضع الصامت.'; let ready = false, told = false;
 // On an iPhone the switch for silence mutes the device's voice, and a page can't see it. It must also be opened inside the touch itself, or it stays mute when it is needed a moment later
 const loud = () => { try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {} }, prime = () => { if (ready || !S || !APPLE()) return; ready = true; const u = new SpeechSynthesisUtterance(' '); u.volume = 0; S.speak(u); };
-const NONE = 'لا صوت عربي على جهازك.', UNSURE = 'ليس في قائمة جهازك صوت عربي.';
-// How to give a phone an Arabic voice. The names of the settings stand in both languages, as many phones here are set to English
-const STEPS = { android: ['أندرويد', ['افتح الإعدادات (Settings)، ثم إمكانية الوصول (Accessibility)، ثم تحويل النص إلى كلام (Text-to-speech output). وفي سامسونج: الإدارة العامة (General management)، ثم تحويل النص إلى كلام (Text-to-speech).', 'المس الترس بجانب المحرك المفضل (Preferred engine)، ثم تثبيت بيانات الصوت (Install voice data).', 'اختر العربية (Arabic) ونزلها، ثم عد إلى هنا وأعد تحميل الصفحة.']], apple: ['آيفون وآيباد', ['افتح الإعدادات (Settings)، ثم تسهيلات الاستخدام (Accessibility)، ثم Read & Speak، واسمها في الإصدارات الأقدم Spoken Content.', 'المس الأصوات (Voices)، ثم العربية (Arabic)، واختر صوتا ونزله.', 'عد إلى هنا وأعد تحميل الصفحة.']] };
-export function howTo(label = 'كيف أضيفه؟') {
-  const b = document.createElement('button'), ua = navigator.userAgent || '', mine = /Android/i.test(ua) ? ['android'] : /iPhone|iPad|iPod/.test(ua) ? ['apple'] : ['android', 'apple']; b.type = 'button'; b.className = 'how';  b.textContent = label;
-  b.onclick = e => {
-    e.stopPropagation(); document.getElementById('voice-steps')?.remove(); const box = document.createElement('section'), x = document.createElement('button'), title = document.createElement('h2'), shut = () => { box.remove(); b.focus({ preventScroll: true }); }; box.id = 'voice-steps'; box.setAttribute('role', 'dialog'); box.ariaLabel = title.textContent = 'إضافة صوت عربي'; x.type = 'button'; x.textContent = 'أغلق'; x.onclick = shut; box.onkeydown = q => { if (q.key === 'Escape') shut(); }; box.append(title);
-    for (const k of mine) { const [name, l] = STEPS[k], h = document.createElement('b'), o = document.createElement('ol'); h.textContent = name; for (const t of l) { const li = document.createElement('li'); li.textContent = t; o.append(li); } box.append(h, o); } box.append(x); document.body.append(box); x.focus({ preventScroll: true });
-  }; return b;
-}
+const NONE = 'لا صوت لهذه الكلمة الآن.';
 // says a list of pieces with a rest between them; each(i) tells which one is being said. Answers '' or why there is no sound.
-// tell: for a country's own word { land, text, rec }: whose voice, what it is given, and a speaker's recording, which comes first. The standard voice is never put in their place where the device can take that country's own
+// tell: for a country's own word { land, text, of, rec }: whose word it is, what is asked for, the formal word it was worked out from if no source has it, and a speaker's recording, which comes first
 function speak(list, o = {}) {
-  const T = o.tell || {}, c = T.land && made.can([T.text], 'w', T.land) ? T.land : '', from = T.rec && made.landed() ? wiki(T.rec) : ''; if (c || from) return ours(c ? [T.text] : list, list, o, { land: c, from, only: !c && !!o.where });
+  const T = o.tell || {}, c = T.land && made.can([T.text], 'w', T.land, T.of) ? T.land : '', from = T.rec && made.landed() ? wiki(T.rec) : ''; if (c || from) return ours(c ? [T.text] : list, list, o, { land: c, of: T.of, from, only: !c && !!o.where });
   const { k = 'w', b } = o; if (o.where || !made.can(list, k)) return device(list, o); return ours(list, list, o, {});
 }
 function ours(list, shown, o, how) {
   const { k = 'w', b } = o; quiet(); loud(); prime(); const me = turn; now = b; b.classList.add('on'); b.over = () => { made.stop(); o.over?.(); };
-  made.play(list, k, { ...how, rest: k === 's' && list.length > 1 ? 40 : o.rest, each: i => { if (me === turn) o.each?.(i); }, over: () => { if (me === turn) quiet(); },
+  made.play(list, k, { ...how, patient: !!how.land || !arabic().length, rest: k === 's' && list.length > 1 ? 40 : o.rest, each: i => { if (me === turn) o.each?.(i); }, over: () => { if (me === turn) quiet(); },
     fail: i => { if (me !== turn) return; const why = device(shown.slice(i), { ...o, each: n => o.each?.(n + i) }); if (why) { quiet(); mute(b, why); } } });
   return '';
 }
 function device(list, { where = '', rate = .9, rest = 170, each, over, mark, b }) {
-  load(); const v = pick(where); if (!S) return 'هذا المتصفح لا ينطق'; if (v && list.some(t => t.includes('گ')) && tongue(v) !== 'ar-eg') return 'يحتاج إلى صوت مصري على جهازك';
+  load(); const v = pick(where); if (!S || (where && !v) || (v && list.some(t => t.includes('گ')) && tongue(v) !== 'ar-eg')) return NONE;
   quiet(); loud(); ready = true; const me = turn; now = b; b.over = over; b.classList.add('on'); if (APPLE() && !told) { told = true; setTimeout(() => { if (!b.closest('.sounds')?.nextElementSibling?.matches('.mute') && !b.nextElementSibling?.matches('.mute')) { mute(b, TIP); setTimeout(() => { const n = (b.closest('.sounds') || b).nextElementSibling; if (n?.textContent === TIP) n.remove(); }, 9000); } }, 600); } let began = 0; const blind = !v && voices.length > 0, end = why => { if (me !== turn) return; quiet(); if (why) mute(b, why); };
-  const next = i => { if (me !== turn) return; if (i >= list.length) return end(blind ? UNSURE : ''); const u = new SpeechSynthesisUtterance(alone(list[i]).replace(/گ/g, 'ج').replace(/چ/g, 'تش')); u.lang = v?.lang || 'ar-SA'; if (v) u.voice = v; u.rate = Array.isArray(rate) ? rate[i] : rate; let done = false; u.onstart = () => { began ||= Date.now(); if (me === turn) each?.(i); }; u.onboundary = x => { if (me === turn && x.name !== 'sentence') mark?.(x.charIndex); }; u.onend = () => { if (done) return; done = true; if (blind && Date.now() - (began || Date.now()) < 160) return end(NONE); if (i + 1 >= list.length) next(i + 1); else setTimeout(() => next(i + 1), rest); }; u.onerror = x => { if (!/interrupted|canceled/.test(x.error)) end(!v || /language|voice/.test(x.error) ? NONE : 'تعذر تشغيل الصوت على جهازك'); }; S.resume?.(); S.speak(u); speak.last = u; };   // the last one is kept, or some browsers drop it before it ends
+  const next = i => { if (me !== turn) return; if (i >= list.length) return end(blind ? NONE : ''); const u = new SpeechSynthesisUtterance(alone(list[i]).replace(/گ/g, 'ج').replace(/چ/g, 'تش')); u.lang = v?.lang || 'ar-SA'; if (v) u.voice = v; u.rate = Array.isArray(rate) ? rate[i] : rate; let done = false; u.onstart = () => { began ||= Date.now(); if (me === turn) each?.(i); }; u.onboundary = x => { if (me === turn && x.name !== 'sentence') mark?.(x.charIndex); }; u.onend = () => { if (done) return; done = true; if (blind && Date.now() - (began || Date.now()) < 160) return end(NONE); if (i + 1 >= list.length) next(i + 1); else setTimeout(() => next(i + 1), rest); }; u.onerror = x => { if (!/interrupted|canceled/.test(x.error)) end(!v || /language|voice/.test(x.error) ? NONE : 'تعذر تشغيل الصوت'); }; S.resume?.(); S.speak(u); speak.last = u; };   // the last one is kept, or some browsers drop it before it ends
   next(0); setTimeout(() => { if (!began && me === turn) end(NONE); }, 5000); return '';
 }
-export function mute(b, t) { const at = b.closest('.sounds') || b; if (at.nextElementSibling?.classList.contains('mute')) at.nextElementSibling.remove(); if (!t) return; const n = document.createElement('small'); n.className = 'mute'; n.textContent = t; n.setAttribute('role', 'status'); if (t === NONE || t === UNSURE) n.append(' ', howTo()); at.after(n); }
+export function mute(b, t) { const at = b.closest('.sounds') || b; if (at.nextElementSibling?.classList.contains('mute')) at.nextElementSibling.remove(); if (!t) return; const n = document.createElement('small'); n.className = 'mute'; n.textContent = t; n.setAttribute('role', 'status'); at.after(n); }
 export { quiet };
 export const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="go" d="M8 5.2v13.6L19 12z"/><path class="halt" d="M7 6h4v12H7zM13 6h4v12h-4z"/></svg>';
 export const make = (cls, label, html) => { const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.ariaLabel = b.title = label; b.innerHTML = html; return b; };

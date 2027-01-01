@@ -20,4 +20,4 @@ if (!old) {      // no file: the first time, or it was lost. The database itself
 }
 const n = +run('python3', `${dir}/delta.py`, at('old.db'), at('new.db'), at('out.db'), at('changes.sql')).trim().split('\n').at(-1); if (n > MOST) throw Error(`${n} rows would change, more than ${MOST}. Nothing was written: look at why, or fill a new database with load.mjs`);
 if (!n) { await note(made, [old]); console.log('No row has changed.'); process.exit(0); }
-const next = await keep(at('out.db')); await note(null, [old, next]); await d.run([at('changes.sql')]); const rows = await d.equal(at('out.db')); if (!rows) throw Error(`the database is not the same afterwards: ${d.differs}`); await note(made, [next]); console.log(`${n} rows changed, and every table is the same: ${rows} rows`);
+const next = await keep(at('out.db')); await note(null, [old, next]); await d.run([at('changes.sql')]); const rows = await d.equal(at('out.db')); if (!rows) throw Error(`the database is not the same afterwards: ${d.differs}`); await note(made, [next, old]); console.log(`${n} rows changed, and every table is the same: ${rows} rows`);
