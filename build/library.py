@@ -1,9 +1,11 @@
 """The other language books, for the places of a word: poetry, proverbs, what other books say of the root, grammar by particle and صرف by measure. usage: python3 build/library.py SETS DATA OUT WHICH [HIDDEN]
 SETS: a folder with set-1, set-2 ... and editions-1.tsv, out of the private store (docs/LIBRARY.md says what is in them). DATA: page/data, to leave out the lines of poetry that the site has under the same root. OUT: page/data/lib. WHICH: the sets that the page shows, with commas. HIDDEN: Shamela's numbers of the books that site.json hides, with commas.
-None of the text is in the repository, and on the site the pieces (c-, e-, p-, v-, w-) are read from the private store (build/store/pack.py).
+None of the text is in the repository, and on the site the pieces (c-, e-, l-, p-, v-, w-) are read from the private store (build/store/pack.py).
 man.json    { books: [[title, author, 0 if its page numbers are not the printed ones]], v, p, e, w: [what each file begins with], m: { measure: how many }, g: { particle: [chapters, those about it alone] }, n: "root lines proverbs passages" }
 books.json  [[title, author, editor, publisher, edition, year], ...]: the credits
-v-NNN  { root: [[line, word, [[book, volume, page], ...], poet or 0], ...] }    p-NNN  { root: [[proverb, word, book, volume, page, [what is said of it]], ...] }    e-NNN  { root: [[book, head, volume, page, [paragraphs]], ...] }
+v-NNN  { root: [[line, word, [[book, volume, page], ...], poet or 0], ...] }. A root with more than one piece can hold has a list in place of its lines, and they stand in l-NNN, one array a file, which the page reads as the reader goes on:
+       { f: [word, how many lines, word, how many, ...] in the order of the lines, s: a letter for each line, its worth (base 36: the number of its books up to 9, and 10 more if its poet is named), a: the number of its first file, b: [the first line of each file], t: [[poet, line, steps to the next ones ...], ...] for each poet with two lines or more }
+p-NNN  { root: [[proverb, word, book, volume, page, [what is said of it]], ...] }    e-NNN  { root: [[book, head, volume, page, [paragraphs]], ...] }
 w-NNN  { measure: [[book, heading, volume, page, [[root, example], ...], paragraph], ...] }    g.json  { particle: [[book, heading, volume, page, file, place, letters, particles in its heading], ...] }, the text in c-NNN"""
 import json, os, re, sys, glob, collections
 SETS, DATA, OUT, WHICH = sys.argv[1:5]; HIDE = {int(x) for x in (sys.argv[5] if len(sys.argv) > 5 else '').split(',') if x}; os.makedirs(OUT, exist_ok=True); [os.remove(f) for f in glob.glob(OUT + '/*')]
@@ -47,6 +49,24 @@ for k, (t, ws, at, poets) in V.items():
         if k[:22] in has[r]: had += 1; continue
         v[r].append([t, w, at, poets.most_common(1)[0][0] if poets else 0])
 for l in v.values(): l.sort(key=lambda x: (not x[3], -len(x[2])))
+# A root with thousands of lines is half a megabyte. Its lines go into files of their own, the forms of one word side by side, and what stays is the list by which the page picks them
+LONG, PART = 60_000, 24_000; lfiles = 0; bare = lambda w: re.sub('[^\u0621-\u064a]', '', dia.sub('', w)).translate(str.maketrans('إأآى', 'اااي')); core = lambda w: re.sub('^لل', '', re.sub('^[وفبلك]?ال', '', bare(w)))
+def parted(l):
+    global lfiles
+    size = collections.Counter(core(x[1]) for x in l); l = sorted(l, key=lambda x: (-size[core(x[1])], core(x[1]), x[1], not x[3], -len(x[2]))); f, at, cur, z, who = [], [], [], 0, {}; first = lfiles
+    def flush():
+        global lfiles
+        open(f'{OUT}/l-{lfiles:03}.json', 'w', encoding='utf8').write(D(cur)); lfiles += 1
+    for i, x in enumerate(l):
+        if f and f[-2] == x[1]: f[-1] += 1
+        else: f += [x[1], 1]
+        if x[3]: who.setdefault(x[3], []).append(i)
+        n = len(D(x).encode())
+        if z and z + n > PART: flush(); cur, z = [], 0
+        if not z: at.append(i)
+        cur.append(x); z += n
+    flush(); return {'f': f, 's': ''.join('0123456789abcdefghij'[min(9, len(x[2])) + 10 * bool(x[3])] for x in l), 'a': first, 'b': at, 't': [[k, n[0], *(b - a for a, b in zip(n, n[1:]))] for k, n in who.items() if len(n) > 1]}
+lines = {r: len(l) for r, l in v.items()}; v = {r: parted(l) if len(D(l).encode()) > LONG else l for r, l in sorted(v.items())}; print(sum(isinstance(l, dict) for l in v.values()), 'roots with their lines in', lfiles, 'files of their own')
 print('on the site already:', had)
 p = collections.defaultdict(list)
 for t, ws, n, vol, pg, say in rows('proverbs'):
@@ -77,4 +97,4 @@ open(OUT + '/g.json', 'w', encoding='utf8').write(D(g))
 man = {'v': put('v', v), 'p': put('p', p), 'e': put('e', e), 'w': put('w', m)}; man['m'] = {k: len(l) for k, l in m.items()}
 alone = lambda h: ' '.join(w for w in re.sub('[^\u0621-\u064a ]', ' ', dia.sub('', h)).split() if w not in 'هذا باب فصل حرف ذكر معنى القول في'.split())
 man['g'] = {k: [len(l), sum(alone(x[1]) == k for x in l)] for k, l in g.items()}
-man['books'] = books; open(OUT + '/books.json', 'w', encoding='utf8').write(D(credit)); man['n'] = '\n'.join(f'{r} {len(v.get(r, []))} {len(p.get(r, []))} {len(e.get(r, []))}' for r in sorted({*v, *p, *e})); open(OUT + '/man.json', 'w', encoding='utf8').write(D(man)); print(files, 'files of grammar', len(books), 'books')
+man['books'] = books; open(OUT + '/books.json', 'w', encoding='utf8').write(D(credit)); man['n'] = '\n'.join(f'{r} {lines.get(r, 0)} {len(p.get(r, []))} {len(e.get(r, []))}' for r in sorted({*v, *p, *e})); open(OUT + '/man.json', 'w', encoding='utf8').write(D(man)); print(files, 'files of grammar', len(books), 'books')
