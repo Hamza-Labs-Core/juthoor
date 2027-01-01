@@ -1,6 +1,6 @@
 // Filler in the shape of data/lib (build/library.py), for pictures of the page where the books themselves are not at hand. Not one line of it is from a book
 const line = (w, n = 4) => Array.from({ length: n }, (_, i) => (i === 1 ? w : ['سطر', 'هنا', 'للتجربة', 'فقط'][i % 4])).join(' '), para = (w, n) => `«${w}» ` + Array.from({ length: n }, () => 'نص للتجربة لا من كتاب').join('، ') + '.';
-const ROOTS = { علم: ['عِلْم', 'عَالِم'], كرم: ['كَرِيم', 'كَرَم'], كتب: ['كِتَاب', 'كَاتِب'] }, poets = ['شاعر أول', 'شاعر ثان', 0, 'شاعر أول', 'شاعر ثالث', 'شاعر ثان'], keys = Object.keys(ROOTS).sort();
+const ROOTS = { علم: ['عِلْم', 'عَالِم'], كرم: ['كَرِيم', 'كَرَم'], كتب: ['كِتَاب', 'كَاتِب'], ذرر: ['ذُرِّيَّة', 'ذَرّ'] }, poets = ['شاعر أول', 'شاعر ثان', 0, 'شاعر أول', 'شاعر ثالث', 'شاعر ثان'], keys = Object.keys(ROOTS).sort();
 const all = f => Object.fromEntries(keys.map(k => [k, Array.from({ length: 14 }, (_, i) => f(ROOTS[k][i % 2], i))]));
 const files = {
   'man.json': { books: [['كتاب أول', 'مؤلف أول'], ['كتاب ثان', 'مؤلف ثان'], ['كتاب ثالث', 'مؤلف ثالث', 0]], n: keys.map(k => `${k} 14 14 14`).join('\n'), v: [keys[0]], p: [keys[0]], e: [keys[0]], w: ['فعل'], m: { فعيل: 5, فعل: 5 }, g: { حتى: [9, 9] } },
