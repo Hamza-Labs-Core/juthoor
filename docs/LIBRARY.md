@@ -18,7 +18,7 @@ Beside the 15 dictionaries the site reads more than two hundred older books of t
 
 A root with more than 60 KB of poetry (لقي has 2,854 lines) is cut in parts: the page reads a short list first, with the word, the worth and the poet of each line, and then only the lines that it shows. Three to seven small files open in place of one of half a megabyte.
 
-`library.sets` in `site.json` says which sets the page shows. `modern` is one of them: 109 books of today's authors, as a list of names, words and page numbers at the end of الكتب (في كتب المعاصرين). A book of grammar names many words in passing, so there a word counts only when three of them have it in a heading.
+`library.sets` in `site.json` says which sets the page shows. `modern` is one of them: more than a hundred books of today's authors, as a list of names, words and page numbers at the end of الكتب (في كتب المعاصرين). A book of grammar names many words in passing, so there a word counts only when three of them have it in a heading.
 
 Of two files `editions-N.tsv` that name one book, the one with the higher number counts. `editions-9.tsv` holds all the books, corrected.
 
