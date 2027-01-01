@@ -1,0 +1,10 @@
+// Small things a reader meets: what a touch on the search box does, one choice shown once, the trail, and the number on a tab. usage: node tests/faults.mjs
+import { open } from './browser.mjs'; let bad = 0; const ok = (n, c, x = '') => { if (!c) bad++; console.log(c ? 'ok  ' : 'FAIL', n, c ? '' : x); };
+const { w, go, text, until, $, all, tab, wait } = await open({ hash: '', width: 1300 }), pane = () => text('.pane') || '', num = () => text('#tab-m small');
+await go('حتى'); const t = all('#alts button').map(b => b.textContent.trim()); ok('حتى offers no choice twice', new Set(t).size === t.length, t.join(' | '));
+for (const q of ['يجب', 'علم', 'ورد', 'رأي']) { await go(q); const t = all('#alts button').map(b => b.textContent.trim()); ok(q + ' still has its choices, each once', t.length > 1 && new Set(t).size === t.length, t.join(' | ')); }
+await go('علم'); await until(() => num()).catch(() => {}); const own = /«[^»]*»\s*([٠-٩]+)/.exec(pane())?.[1]; ok('the tab counts the meanings of the word, not of the root', num() && num() === own, `${num()} ${own}`); await go('ع ل م'); await until(() => num()).catch(() => {}); ok('and those of a root on its own page', num().length === 3, num());
+const q = $('#q'); q.focus(); q.dispatchEvent(new w.Event('focus')); ok('a touch on the search box marks the word in it', q.selectionStart === 0 && q.selectionEnd === q.value.length && q.value.length > 1, [q.selectionStart, q.selectionEnd, q.value].join()); q.blur(); q.value = 'شج'; q.setSelectionRange(2, 2); q.dispatchEvent(new w.Event('focus')); ok('but not one that is being typed', q.selectionStart === 2);
+await go('ورد'); ok('ورد opens on a word of its own, not on و and رد', !/رَد|رِد/.test(text('#word').normalize('NFC').replace(/^وَ/, '')) || /^وَرَدَ?$/.test(text('#word').normalize('NFC')), text('#word')); ok('  under و ر د', /و ر د/.test(text('body')));
+for (const x of ['وكيف', 'بها', 'وهم']) { await go(x); ok(x + ' is read as people mean it', /^(وَ?كَيْف|بِهَ?ا|وَ?هُمْ?)/.test(text('#word').normalize('NFC')), text('#word')); }
+console.log(bad ? `${bad} failed` : 'all checks of the small faults pass'); process.exit(bad ? 1 : 0);

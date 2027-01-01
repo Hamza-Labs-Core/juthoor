@@ -1,10 +1,11 @@
 // What the books say about a root, each thing once, and today's spoken words. Small files, found by the first root of each. Shapes: build/said.mjs and the two threads' FORMAT.
-import { get } from './dictionary.js';
+import { get, outdated } from './dictionary.js';
 import { letters } from './placed.js';
 import { modern } from './exact.js';
 import { less, find, key, cardOf, cards } from './spoken.js';
 const DIR = 'data/said/', pad = (n, w = 4) => String(n).padStart(w, '0'); let man, spoken;
-const one = kind => async k => { man ??= await get(DIR + 'manifest.json'); return (await get(`${DIR}${kind}-${pad(find(man[kind], k, (a, b) => a < b ? -1 : a > b ? 1 : 0))}.json`))[k]; };
+// A root that is not in the file that should have it: the list is of an older version than the file. That is a load that failed, and never "the books say nothing"
+const one = kind => async k => { man ??= await get(DIR + 'manifest.json'); const v = (await get(`${DIR}${kind}-${pad(find(man[kind], k, (a, b) => a < b ? -1 : a > b ? 1 : 0))}.json`))[k]; if (v === undefined && k && await outdated(true)) throw Error('a new version came out'); return v; };
 const M = one('m'), Xs = one('x');
 // a root's meanings as they stand in its own file, and the places in them of each word's short lines (build/gists.mjs)
 export const raw = k => M(k), gists = async k => { man ??= await get(DIR + 'manifest.json'); return (await get(`data/g/${pad(find(man.m, k, (a, b) => a < b ? -1 : a > b ? 1 : 0))}.json`))[k]; };

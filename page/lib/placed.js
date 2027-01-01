@@ -82,6 +82,7 @@ async function candidates(one, raw, load, again) {
     let row = its.find(r => of(r) > 1) || its[0], other = false;
     if (!row && !itself) { row = l.filter(r => of(r) === 3 && parseInt(r[2], 16) && which(a.lex, r[0]) === 1).sort((x, y) => books(y) - books(x))[0]; other = !!row; }      // the list prints the word with fewer harakat, or with more
     if (row && itself && have(row, kind)) continue; const y = row ? reading(row, kind, a) : { ...a, ...(!isTool(a.pos) && a.pos !== 'noun_prop' && { out: 1 }) }; if (row && kindOf(y) === kind) y.diac = a.diac;
+    if (y.out && !row && itself && l.some(r => r[3]?.use && bare(r[0]) === r[0] && !parseInt(r[2], 16))) y.more = { use: 1 };      // the list has it without harakat, and says that the books' text holds it
     out.push({ y, row, how: itself ? 'word' : 'form', ...(row ? said(rootsOf(row), row[0], kind) : said([a.key], a.lex, kind)), a, other });
   }
   // 3. a form of the Quran that the analysis cannot read, or reads as another verb: فَأَعْرِضْ is of أَعْرَضَ, though its letters also fit عَرَضَ
@@ -136,6 +137,8 @@ export async function look(M, R, q, load, at = 0, inside = false) {
   const marked = HARAKA.test(one), old = R.old || {}; let l = await candidates(one, raw, load, async w => (await readings(M, R, w)).list);
   for (const a of raw) if (a.asRoot && !l.some(c => c.how === 'word' && c.row && (c.y.roots || []).includes(a.key))) l.push({ y: a, how: 'root', q: 0, fit: 1, i: l.length });
   l = sorted(one, l);
+  // Without harakat, a whole word that most of the books have comes before the same letters cut into و or ب and another word: ورد is وَرَدَ, and not وَرَدٌّ. Small words with something joined to them (بها, وهم) keep their place, and so do those that the Quran has so cut (وكيف), and what people mean by the spelling (below)
+  if (!marked && at < 99) { const cut = c => c?.how === 'form' && c.y.segs?.some(s => s.k === 'pre' && !/مضارع|تعريف/.test(s.ar)), i = cut(l[0]) ? l.findIndex(c => c.how === 'word' && c.row && books(c.row) > 7 && spelledSo(one, c.row[0]) && !(l[0].q >= 1 && !(c.q >= 1)) && !c.y.segs?.some(s => s.k === 'pre' && !/مضارع|تعريف/.test(s.ar))) : -1; if (i > 0) l.unshift(...l.splice(i, 1)); }
   // Without harakat, the reading that people mean comes first: يَجِبُ and not يُجِبْ (build/usual.mjs). The others keep their order
   const usual = !marked && at < 99 && (await load(fileOf(one)))['+']?.[bare(nfc(one))]; if (usual) { const form = usual.replace('*', ''), its = l.map((c, i) => i).filter(i => { const y = l[i].y; return y.diac && !y.asRoot && kindOf(y) === (form === usual ? 'n' : 'v') && sounds(y.diac) === sounds(form) && bare(nfc(y.diac)) === bare(form); }), i = its.find(i => l[i].a) ?? its[0] ?? 0; if (i > 0 && !/^[=~]/.test(usual)) l.unshift(...l.splice(i, 1)); }
   if (twin) { const i = l.findIndex(c => c.fit > 1 && kindOf(c.y) === twin); if (i > 0) l.unshift(...l.splice(i, 1)); }
@@ -143,7 +146,8 @@ export async function look(M, R, q, load, at = 0, inside = false) {
   if (marked && l[0]?.fit) l = l.filter((c, i) => !i || c.fit || !c.row || c.row !== l[0].row);      // another form of the same word, with other harakat, is not what was asked
   // the words of the list that what is printed can be: more than one where the book left harakat out, and the Quran does not have it so
   const can = [], known = marked && ((await load(fileOf(one)))['!']?.[letters(one)] || []).some(e => e[0] === one); if (marked && !known && l[0]?.how !== 'tool') for (const c of l) if (c.row && c.how !== 'root' && c.fit && c.fit >= l[0].fit && parseInt(c.row[2], 16) && worth(c) > worth(l[0]) - 7 && !can.some(o => sounds(o) === sounds(c.row[0]) || whole_(o) === whole_(c.row[0])) && !(can.length && c.row[2].endsWith('l') !== l[0].row?.[2].endsWith('l') && letters(c.row[0]) !== letters(can[0]) && rootsOf(c.row)[0] === rootsOf(l[0].row || c.row)[0])) can.push(c.row[0]);
-  let list = l.map(c => (marked && c.fit && c.how !== 'root' && (c.fit < 3 || (/ى$/.test(bare(one)) && /ا$/.test(bare(c.y.diac)))) ? dress(c.y, one) : c.y)); if (!list.length) list = raw;
+  const only = new Set(l.filter(c => c.row && c.fit && c.how !== 'root').map(c => sounds(c.row[0]))).size < 2;      // one word alone fits what was written
+  let list = l.map(c => (marked && c.fit && c.how !== 'root' && (c.fit < 3 || (/ى$/.test(bare(one)) && /ا$/.test(bare(c.y.diac)))) ? dress(c.y, one, c.fit === 1 && only) : c.y)); if (!list.length) list = raw;
   // the same word twice, as two endings of one form
   const seen = new Set(); list = list.filter(y => { if (none(y)) return true; const k = [sounds(y.diac), y.listed || y.lex, (y.roots || [y.key]).join(), kindOf(y)].join('|'); if (seen.has(k)) return false; seen.add(k); return true; });
   // the analysis still gives a word that no list has the root that is none (زلزلت: ز ل ز ل): it stands under the root that the entries went to (build/roots.py)

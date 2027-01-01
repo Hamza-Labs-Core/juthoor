@@ -36,7 +36,9 @@ export function same(asked, read, own = false) {
   return r;
 }
 // the reading, with the harakat that were written: only its ending can differ
-export function dress(a, asked) {
+// full: where the one who wrote the word left a harakah or a shadda out, that of the reading stands: دمِيرِيّ is shown and read out as دَمِيرِيّ. Not at its end, which the sentence gives
+export function dress(a, asked, full) {
+  if (full) { const own = [...a.segs.map(s => s.t).join('').normalize('NFC').matchAll(/([^\u064b-\u0652\u0670])([\u064b-\u0652\u0670]*)/g)], his = [...asked.normalize('NFC').matchAll(/([^\u064b-\u0652\u0670])([\u064b-\u0652\u0670]*)/g)]; if (own.length === his.length) asked = his.map(([l, c, m], i) => i === his.length - 1 || /[\u064b-\u0650\u0652\u0670]/.test(m) || own[i][1] !== c ? l : (c + m + (m ? own[i][2].replace('\u0651', '') : own[i][2])).normalize('NFC')).join(''); }
   const n = s => s.replace(/[\u064b-\u0652\u0670]/g, '').length; if (n(asked) !== n(a.segs.map(s => s.t).join(''))) return a; const l = [...asked.matchAll(/([^\u064b-\u0652\u0670])([\u064b-\u0652\u0670]*)/g)]; let i = 0;
   const segs = a.segs.map(s => { const k = n(s.t), t = l.slice(i, i + k).map(m => m[0]).join(''); i += k; return { ...s, t }; }); return { ...a, segs, diac: segs.map(s => s.t).join('') };
 }

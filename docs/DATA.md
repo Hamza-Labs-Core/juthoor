@@ -22,7 +22,13 @@ build/get_data.sh     # into .data/, ignored by git
 build/site.sh         # what the site serves, by site.json. About 12 minutes on four cores
 ```
 
-To change the data: pack the folders again, send the file to the store under a new name (`node build/store/send.mjs FILE=source/NAME`), and put its name and checksum in `site.json`.
+To change the data, or to add to it: pack the folders again under the next number, and send the file with the command of [SEND.md](SEND.md), from any computer that is signed in to the site's Cloudflare account:
+
+```
+node cli/juthoor.mjs send juthoor-added-2.tar.xz
+```
+
+It reads the file through, puts it in the store under `source/`, and prints its checksum. Last, put the name and the checksum in `site.json`, and a line in `build/store/source.sha256`. A name that is taken is never used again: what is in the store under `source/juthoor-` is locked. No file goes through the draft release any more.
 
 ## What the site serves, under `page/data/`
 
@@ -54,7 +60,9 @@ A page turn inside a paragraph is written `⟦volume:page⟧`. A line of notes i
 ## The roots of the entries
 The source files name an entry by its heading, and a heading is not always a root: it can be a whole word (ريهقان), a misprint, or missing, so that a chapter stands under the root before it. `texts/roots.tsv` says for each such entry, or part of one, which root the books give it and why. It came from an audit of all 12,558 roots and leaves 11,857, and 63 words without a root, like names of places. `build/roots.py` applies it while the site is built and stops if a letter is lost.
 - A root that is gone keeps its address: `old` in `s/index.json` says which root it leads to.
-- `added.jsonl` in the private data holds 2,665 entries of العين, تهذيب, القاموس and المجمل that the first cut of the books had lost. Without that file the site is built without them.
+- `added.jsonl` in the private data holds the 4,609 entries that the first cut of the books had lost: 2,665 of العين, تهذيب, القاموس and المجمل, found by the audit of the roots, and 1,944 passages of all the books, found later by `build/recover.py` (chapters on words of four letters and more, on small words, and entries whose chapter the first cut did not understand). Without that file the site is built without them. New lines go at the end, so that the places that the other files name stay as they are.
+- `build/recover.py` compares what the import read of each book with what stands on the site, and gives each passage that stands nowhere to the root printed over it, to the root under which the other books have its word, or, when it goes on from the passage before it, to that one's. What it can give no root it lists. Prefaces, closing essays and lists of letters stay out.
+- `build/gaps.mjs` keeps a gap from passing unseen: `build/gaps.json` says, in numbers alone, how many letters the site has of each volume and which printed pages it has nothing of. The build's tests fail when another page is missing or a volume has lost letters. After an import that adds to the books, run it with `write` and read what it prints before you keep the list.
 - The places in `texts/roots.tsv` count the entries as `importers` cut them today. If the books are cut again, make the table again.
 
 ## Where a word stands
@@ -165,6 +173,8 @@ The letters of a word are not enough to know it: رَبّ and رُبّ are two w
 **The letter before ة has a fatha, or is a long alif.** That holds for every word, so where a text has another mark there, the mark stands on the wrong letter: القاموس has الذُّرِيِّةُ in our text and الذُّرِّيَّةُ in its printed edition. `settle` in `pipelines/words/extract.py` sets it right for the reading alone, never in the text that is shown. A word that only such a slip made joins the nearest word with the same root and letters, and stays apart where a vowel further from the end is another one (صِغْوَة, صَغْوَة). A ت after a sukun, or with one, is a verb's and not a ة: رَضَّيْتُهُ, صَوَّحَتْهُ. `page/lib/ta.js` reads an address or a tapped word by the same rule, so that an old spelling opens the word it is of. Run the pipeline with `SHOW_SLIPS=file` to read what was joined.
 
 Two vowellings that a book prints side by side are two words, also where the second stands nowhere else (فَجْوَة, فُجْوَة). A word that a book calls مُثَلَّثة counts for the other two vowels of its first letter, where its root has those words. An example that holds another word with the same letters is not shown over the ground: it belongs to that word, and the tab of examples has it among the other words of the root. One whose print lacks the marks that would tell is named with «بلا ضبط تام».
+
+**A word that no book explains, though the books use it** (`build/uses.mjs`), shows the sentences they use it in, each with its book, volume and page and a button that opens it there. The build looks in every entry of every book for each word of the list that has no meaning under its own roots. It knows the word by its letters and by the harakat that are printed; where the print has too few to tell it from another word of the list, the place is left out. When a sentence says what the word is (the word stands at its head, and then «قرية», «اسم جبل», «: دخان الفضة»), it is shown first, as the word's meaning. When the books print the letters with other harakat only, the page says so.
 
 **A word that the books call a tribe or a people** (`build/peoples.mjs`) has their words for it before its meanings, with the book named and the way to the whole passage. The build finds them by how the books say it (قبيلة، حي من، بطن من، رهط، بنو), and never from a list of names. Where a book prints the name without harakat and it can be more than one word, nothing is said of any. The word stays the noun that it is.
 

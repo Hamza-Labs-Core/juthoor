@@ -86,6 +86,12 @@ jobs:
           node tests/usual.mjs
           node tests/which.mjs
           node tests/word_first.mjs
+          node tests/renew.mjs
+          node tests/uses.mjs
+          node tests/faults.mjs
+          node build/gaps.mjs page/data
+          node --no-warnings tests/send.mjs
+          node tests/trail_bar.mjs
           node tests/tap.mjs 40
           node tests/source.mjs
           node tests/standing.mjs
