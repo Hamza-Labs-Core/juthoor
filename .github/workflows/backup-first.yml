@@ -1,0 +1,43 @@
+name: Backup, the first time
+# Sets the backup up as the owner asked on 31 December 2026, and runs it once for real. Only on its own branch. It deletes nothing, and prints numbers alone: the log is public
+on:
+  push:
+    branches: [backup-first]
+permissions:
+  contents: read
+concurrency:
+  group: backup
+env:
+  WRANGLER_SEND_METRICS: "false"
+jobs:
+  first:
+    if: github.ref == 'refs/heads/backup-first'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts
+      - run: node --no-warnings tests/backup.mjs
+      - name: The bucket, the rules and the second database
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: node backup/setup.mjs
+      - name: Publish the Worker, every five minutes at first, and wait for its first copy. Then once a night
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          go() { npx wrangler deploy -c "$1" > /tmp/log 2>&1 || { grep -i error /tmp/log | cut -c1-200; return 1; }; echo "published: $(grep -i schedule /tmp/log)"; }
+          sed 's#20 3 \* \* \*#*/5 * * * *#' backup/wrangler.jsonc > backup/often.jsonc; go backup/often.jsonc
+          for i in $(seq 90); do node --no-warnings backup/check.mjs > /tmp/c 2>&1 && break; sleep 15; done; go backup/wrangler.jsonc; grep -v '^::' /tmp/c
+      - name: Is all of it backed up? Row by row
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: node --no-warnings backup/check.mjs --all
