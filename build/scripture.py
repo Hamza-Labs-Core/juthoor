@@ -7,7 +7,7 @@ MARKS = re.compile('[\u0610-\u061a\u064b-\u065f\u0670\u06d6-\u06ed\u0640]'); bar
 once = lambda t: re.sub(r'(.)\1+', r'\1', t); keep = functools.lru_cache(1 << 18)
 bones = keep(lambda w: re.sub(r'(.)\1+', r'\1', re.sub('[اأإآٱىيوؤئء]', '', re.sub('[ةت]$', 'ه', bare(w)))))      # «ٱلَّيۡلِ» is «الليل», and «رَحۡمَتَ» is «رحمة»
 # the letters once more, with و and ي inside the word: what agrees in these too is the same words for certain
-firm = keep(lambda w: re.sub('ى|(?<=.)ي$', '', re.sub('[اأإآٱؤئء]', '', re.sub('[ةت]$', 'ه', bare(re.sub('ى(?=\u0670)|و(?=\u0670[ةه])', 'ا', w))))))
+firm = keep(lambda w: re.sub('ى|(?<=.)ي$', '', re.sub('[اأإآٱؤئء]', '', re.sub('[ةت]$', 'ه', bare(re.sub('ى(?=\u0670)|و(?=\u0670[ةه])', 'ا', w.replace('\u06e7', 'ي')))))).replace('برهيم', 'برهم'))      # the Quran writes «إبرهم» too
 SAYS = r'(?:(?:[وف]?(?:أما |اما )?(?:[ك]?قوله|قول الله|قال الله)|[وف]?قرئ|[وف]?قرأ(?:\s+بعضهم)?)(?:\s+(?:تعالى|تعالي|عز وجل|جل وعز|سبحانه|تبارك وتعالى))*\s*(?:«[٠-٩\d]+»)?\s*:?\s*)'
 LEAD, BEFORE = re.compile(r'^[\s\[(«"﴿]*' + SAYS), re.compile(r'(?:^|[\s\[(«"])[وف]?(?:أما |اما )?[ك]?قوله(?=[\s:«])')
 GOD, HIS = re.compile(r'(?:قال|قول|يقول) اللا?ه (?:تعالى|عز وجل|جل وعز|تبارك وتعالى)'), re.compile(r'قوله (?:تعالى|عز وجل|جل وعز|تبارك وتعالى)')
@@ -19,11 +19,11 @@ class Quran:
     def __init__(self, folder=None, suras=None):
         self.s, self.firm, self.at = [], [], collections.defaultdict(list)
         for verses in suras or [json.load(open(f, encoding='utf8')) for f in sorted(glob.glob(folder + '/*.json'))]:
-            t, start, end, p, f = [], {}, {0}, 0, {0: 0}; h = []
+            t, start, end, p, f = [], {}, {0}, 0, {0: (0, 0)}; h = []
             for a, v in enumerate(verses):
                 for n, w in enumerate(v.split(' ')):
                     if not words(w): continue
-                    x = bones(''.join(words(w))); start.setdefault(p, (a + 1, n + 1)); t.append(x); p += len(x); end.add(p); h.append(firm(w)); f[p] = len(h)
+                    x = bones(''.join(words(w))); start.setdefault(p, (a + 1, n + 1)); t.append(x); p += len(x); end.add(p); h.append(firm(w)); f[p] = (f[p][0] if x == '' and p in f else len(h), len(h))      # «أو» has none of the letters that count, so it may belong to the words before it or not
             self.s.append((''.join(t), start, end)); self.firm.append((h, f))
         if len(self.s) != 114: raise SystemExit(f'the text of the Quran is not whole in {folder}: {len(self.s)} suras')
         for k, (t, start, _) in enumerate(self.s):
@@ -31,13 +31,15 @@ class Quran:
     of = classmethod(lambda c, suras: c(suras=suras))
     def own(self, t): return [w for w in (bones(x) for x in words(LEAD.sub('', bare(PLACE.sub(' ', t))))) if w]
     def same(self, t):         # the whole line is there: 2 where its words agree in every letter that the two spellings share, 1 where they only seem to
-        own = [w for w in re.findall('[\u0610-\u061a\u0621-\u065f\u0670\u0671\u06d6-\u06ed]+', LEAD.sub('', PLACE.sub(' ', t.replace('\u0640', '')))) if words(w)]; line, me, got = ''.join(map(bones, own)), once(''.join(map(firm, own))), 0
+        own = [w for w in re.findall('[\u0610-\u061a\u0621-\u065f\u0670\u0671\u06d6-\u06ed]+', LEAD.sub('', PLACE.sub(' ', t.replace('\u0640', '')))) if words(w)]; line, me, got = ''.join(map(bones, own)), once(''.join(map(firm, own))), 0      # a book may begin after the و of the verse, or add one
         for k, p in self.at.get(line[:KEY], ()) if len(line) >= KEY else ():
             b, _, end = self.s[k]; h, f = self.firm[k]; q = p + len(line)
             if q in end and b.startswith(line, p):
-                got = 1; n = f[q]; x = ''
-                while n and len(once(x)) < len(me): n -= 1; x = h[n] + x
-                if once(x) == me: return 2
+                got = 1
+                for n in range(f[q][0], f[q][1] + 1):
+                    x = ''
+                    while n and len(once(x)) < len(me): n -= 1; x = h[n] + x
+                    if once(x).lstrip('وي') == me.lstrip('وي'): return 2
         return got
     def longest(self, l):      # the longest stretch of whole words that the Quran has: (letters, words, sura, where)
         best, line, at = (0, 0, 0, 0), ''.join(l), [0]
@@ -75,7 +77,7 @@ class Quran:
         b = bare(t); l = self.own(t); size = sum(map(len, l)) or 1; n, k, *_ = self.longest(l); halves = b.split('...'); two = len(halves) > 1 and len(words(halves[1])) > 1
         if n == size and (len(l) >= small or len(l) == 2 and CITED.search(b)) and n > 5:
             sure = self.same(t)
-            if sure == 2: return 'verse'
+            if sure == 2 or size > 17: return 'verse'
             if size > 11: return 'unclear'
         near = self.nearly(l) if k > 1 and len(l) > 3 and size > 11 and n >= .3 * size else 0
         if named: return 'unclear' if near >= .85 else 'line'          # a poet may take words of a verse into a line of his own
