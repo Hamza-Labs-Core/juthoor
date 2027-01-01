@@ -13,7 +13,7 @@ jobs:
   first:
     if: github.ref == 'refs/heads/backup-first'
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -22,21 +22,18 @@ jobs:
         with:
           node-version: 22
       - run: npm ci --ignore-scripts
-      - run: node --no-warnings tests/backup.mjs
-      - name: The bucket, the rules and the second database
+      - run: node --no-warnings tests/databases.mjs
+      - name: 'Copy each database, put the copy back, and compare'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: node backup/setup.mjs
-      - name: Publish the Worker, every five minutes at first, and wait for its first copy. Then once a night
+        run: node --no-warnings backup/databases.mjs
+      - name: 'Once more: nothing has changed, so no second copy'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: |
-          go() { npx wrangler deploy -c "$1" > /tmp/log 2>&1 || { grep -i error /tmp/log | cut -c1-200; return 1; }; echo "published: $(grep -i schedule /tmp/log)"; }
-          sed 's#20 3 \* \* \*#*/5 * * * *#' backup/wrangler.jsonc > backup/often.jsonc; go backup/often.jsonc
-          for i in $(seq 90); do node --no-warnings backup/check.mjs > /tmp/c 2>&1 && break; sleep 15; done; go backup/wrangler.jsonc; grep -v '^::' /tmp/c
-      - name: Is all of it backed up? Row by row
+        run: node --no-warnings backup/databases.mjs
+      - name: 'Is all of it backed up? Row by row'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
