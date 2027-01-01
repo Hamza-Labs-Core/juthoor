@@ -1,6 +1,8 @@
-/كلمة/فقير	u1-button-wide	wide	day	(async()=>{document.querySelector('#tab-pair').click();await new Promise(f=>setTimeout(f,1500));document.querySelector('.beside').click();await new Promise(f=>setTimeout(f,2500));document.querySelector('.beside').scrollIntoView({block:'center'});return document.querySelector('.against')?.innerText})()
-/كلمة/فقير	u2-button-phone	phone	night	(async()=>{document.querySelector('#tab-pair').click();await new Promise(f=>setTimeout(f,1500));document.querySelector('.beside').click();await new Promise(f=>setTimeout(f,2500));document.querySelector('.beside').scrollIntoView({block:'center'});return 1})()
-/قارن/استخرج/استنبط	u3-long-phone	phone	day
-/قارن/ملك/مالك	u4-malik	wide	day	document.querySelector('#theme').click();1
-/قارن/ملك/مالك	u5-meaning-phone	phone	day	document.querySelectorAll('.v-tabs button')[1].click();scrollTo(0,950);1
-/قارن/فقير/مسكين	u6-back	wide	day	(async()=>{document.querySelector('.v-leaves .self').click();await new Promise(f=>setTimeout(f,6000));history.back();await new Promise(f=>setTimeout(f,3000));return 1})()
+/قارن/فقير/مسكين	n1-wide	wide	day
+/قارن/فقير/مسكين	n2-phone	phone	night
+/قارن/ملك/مالك	n3-malik	wide	day
+/قارن/غِفَار/غَفَّار	n4-ghaffar-phone	phone	day
+/قارن/قضم/خضم	n5-tab-phone	phone	day	(async()=>{document.querySelectorAll('.v-tabs button')[1].click();await new Promise(f=>setTimeout(f,1800));return scrollY})()
+/كلمة/فقير	n6-button-phone	phone	day	(async()=>{const w=ms=>new Promise(f=>setTimeout(f,ms));document.querySelector('#tip button')?.click();document.querySelector('#tabs button').click();await w(2500);const b=document.querySelector('.setby');b.click();await w(2500);b.scrollIntoView({block:'center'});return document.querySelector('.against')?.innerText.replace(/\s+/g,' ').length})()
+/كلمة/فقير	n7-button-wide	wide	night	(async()=>{const w=ms=>new Promise(f=>setTimeout(f,ms));document.querySelector('#tip button')?.click();await w(1500);const b=document.querySelector('.setby');b.click();await w(2500);b.scrollIntoView({block:'center'});return 1})()
+/قارن/استخرج/استنبط	n8-long	phone	day
