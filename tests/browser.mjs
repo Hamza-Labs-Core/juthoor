@@ -2,6 +2,8 @@
 import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath, pathToFileURL } from 'node:url'; import { JSDOM } from 'jsdom'; import { createCanvas, Path2D } from '@napi-rs/canvas';
 export const page = path.join(path.dirname(fileURLToPath(import.meta.url)), '../page');
 let asked;
+// the parts that stand in one of the five places, and were tabs of their own before
+export const PARTS = { pair: ['m', 'pair'], more: ['m', 'figure'], words: ['sarf', 'words'], ammiya: ['dia', 'ammiya'], say: ['dia', 'say'], roots: ['sarf', 'roots'] };
 export async function open({ site = 'https://x.test/', hash = '', width = 1440, height = 850, theme = 'light', motion = false, silent = false, letters = 1, slow = 0, stored = {} } = {}) {
   const html = fs.readFileSync(page + '/index.html', 'utf8'), w = new JSDOM(html.replace(/<script type="module"[\s\S]*?<\/script>/g, ''), { url: site + hash, pretendToBeVisual: true }).window, P = w.HTMLElement.prototype, get = (o, k, f) => Object.defineProperty(o, k, { get: f, configurable: true });
   for (const k in stored) w.localStorage.setItem(k, stored[k]); w.innerWidth = width; w.innerHeight = height; w.document.documentElement.dataset.theme = theme; for (const k of ['clientWidth', 'offsetWidth']) get(P, k, () => width); get(P, 'clientHeight', () => height);
@@ -19,5 +21,5 @@ export async function open({ site = 'https://x.test/', hash = '', width = 1440, 
   const $ = s => w.document.querySelector(s), all = s => [...w.document.querySelectorAll(s)], wait = ms => new Promise(r => setTimeout(r, ms)), until = async f => { for (let i = 0; i < 600 && !f(); i++) await wait(15); return f(); }, ready = async () => { await wait(20); await until(() => w.document.documentElement.dataset.ready === '1'); await wait(30); };
   await import(pathToFileURL(page + '/main.js')); await ready();
   const go = async q => { $('#q').value = q; $('#f').dispatchEvent(new w.Event('submit', { cancelable: true })); await ready(); }, text = s => ($(s)?.textContent || '').replace(/\u200d/g, '').normalize('NFC');
-  return { w, $, all, wait, until, ready, go, text, net, said, moved, lag, tab: async id => { $('#tab-' + id).click(); await ready(); } };
+  return { w, $, all, wait, until, ready, go, text, net, said, moved, lag, tab: async id => { const [place, part] = PARTS[id] || [id]; $('#tab-' + place).click(); await ready(); if (part) { await $('#more').box?.to?.(part); await ready(); } } };
 }

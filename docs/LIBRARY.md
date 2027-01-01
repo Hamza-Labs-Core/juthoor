@@ -1,0 +1,21 @@
+# The other language books
+
+Beside the 14 dictionaries the site reads 119 older books of the language: word lists by subject, books of proverbs, of grammar, of verbs and measures, and collections of poetry. Their text is private, like that of the dictionaries: it lies in the store under `source/`, as the files that `site.json` names under `data.library`, and never in this repository.
+
+| In the files, under `library/` | A line |
+|---|---|
+| `set-N/entries.jsonl.xz` | `[root, Shamela's number of the book, head word as printed, volume, page, 1, [paragraphs]]`. The root is worked out, by the chapter and the site's list of words |
+| `set-N/passages.jsonl.xz` | `[[[root, word, 1 or 0], ...], number, heading, volume, page, [paragraph]]`: books that are not in the order of words. 1: the print marks the word. The others stay out |
+| `set-N/verses.jsonl.xz` | `[line, [[root, word], ...] least usual first, [[number, volume, page], ...], [[poet, [places that name them]], ...]]`. No poet: the book names none, and the page says so |
+| `set-N/proverbs.jsonl.xz` | `[proverb, [[root, word], ...], number, volume, page, [what the book says of it]]` |
+| `set-N/chapters.jsonl.xz` | `[number, chapter above, heading, volume, page, [words], [measures], [paragraphs]]`: grammar |
+| `set-N/measures.jsonl.xz` | `[measure, number, heading, volume, page, [[root, example], ...], paragraph]` |
+| `editions.tsv` | author, editor, publisher, edition and year of each book, from Shamela's own cards. The last column is 0 where the page numbers are Shamela's and not the printed ones: the page then says بترقيم الشاملة |
+
+`build/library.py` cuts them for the page at every build, into `page/data/lib/`. `build/store/pack.py` takes the pieces with text from there to the store. `page/library.js` shows them: poetry and proverbs under الشواهد, grammar and measures under الصرف (النحو for a particle), and the rest at the end of الكتب. Where the files are missing, nothing of this shows. A line of poetry that the dictionaries have under the same root is not shown twice.
+
+To hide a book, put its number in `library.hidden_books` in `site.json`. To add books, send the next file with the command of [SEND.md](SEND.md) and name it in `site.json` and in `build/store/source.sha256`.
+
+# The short meanings
+
+`build/gists.mjs` picks, for each word, the one to three lines that say in the fewest words what the books say of it. It goes by rules alone (`page/lib/gist.js`): what each book says first, how many books agree, whether the line gives the opposite of the word or only how it is built. It writes places and no text, `page/data/g/NNNN.json`, one file for each of `said/m-NNNN.json`: `{ root: { word: [[passage, from, to], ...] } }`. About 64,500 words have one. A word without one shows none.

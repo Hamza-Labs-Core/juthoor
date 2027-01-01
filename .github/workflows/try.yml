@@ -1,0 +1,107 @@
+name: Try
+# Builds the site from the branch "reading" and runs every test of it, as Site does on main. It publishes nothing and sends nothing to the store: the key is only used to read the data. It runs when the message of the last commit says [try]
+on:
+  push:
+    branches: [reading]
+permissions:
+  contents: read
+concurrency: { group: try, cancel-in-progress: true }
+env:
+  WRANGLER_SEND_METRICS: "false"
+jobs:
+  try:
+    if: github.ref == 'refs/heads/reading' && contains(github.event.head_commit.message, '[try]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with: { node-version: 22 }
+      - name: Get the data
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: build/get_data.sh || { echo "::notice::The other language books are not in the store yet, so this try is without them"; rm -rf .data; NO_LIBRARY=1 build/get_data.sh; }
+      - name: Make the site
+        run: build/site.sh
+      - name: Get the table of the word check
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: node build/store/get.mjs $(node -p "const s = JSON.parse(require('fs').readFileSync('site.json','utf8')).data.spellings; s.store + ' ' + s.sha256") page/data/words.bin
+      - run: npm ci --ignore-scripts
+      - name: Test the page, the API, the settings and the rate limit
+        run: |
+          # Each stands on its own, so four run at a time. A test prints when it is through, and one that fails fails the step
+          mkdir -p /tmp/tests; all() { xargs -P "$1" -d '\n' -I{} bash -c 'o=/tmp/tests/$(echo "$1" | tr -c "a-zA-Z0-9\n" _); if timeout 400 $1 > "$o" 2>&1; then r=0; else r=1; fi; echo "== $1"; cat "$o"; exit $r' _ {}; }
+          all 4 <<'TESTS'
+          node tests/page_dom.mjs
+          node tests/page_dom.mjs 390
+          node tests/address.mjs
+          node tests/placed.mjs
+          node tests/usual.mjs
+          node tests/which.mjs
+          node tests/word_first.mjs
+          node tests/renew.mjs
+          node tests/uses.mjs
+          node tests/faults.mjs
+          node tests/places.mjs
+          node tests/places.mjs 390
+          node build/gaps.mjs page/data
+          node --no-warnings tests/send.mjs
+          node tests/trail_bar.mjs
+          node tests/tap.mjs 40
+          node tests/source.mjs
+          node tests/standing.mjs
+          node tests/rule.mjs
+          node tests/wide.mjs
+          node tests/loud.mjs
+          node tests/heard.mjs
+          node tests/pages.mjs
+          node tests/check_words.mjs
+          node tests/slips.mjs
+          node tests/held.mjs
+          node tests/lists.mjs
+          node tests/roots.mjs
+          node tests/fits.mjs 320
+          node tests/fits.mjs 390 1.7
+          node tests/fits.mjs 390 2.3
+          node tests/fits.mjs 1440 1.7
+          node tests/first.mjs
+          node tests/first.mjs silent
+          node tests/first.mjs broken
+          node tests/first.mjs still
+          node tests/device.mjs
+          node tests/ink.mjs
+          node tests/title.mjs
+          node tests/letters.mjs
+          node tests/forest.mjs
+          node tests/home.mjs
+          node tests/small.mjs
+          node tests/quran.mjs
+          node tests/api.mjs
+          node tests/sarf.mjs
+          node tests/data.mjs
+          python3 tests/mended.py page/data
+          python3 tests/delta.py
+          node tests/reports.mjs
+          node tests/voice_page.mjs
+          node tests/sound.mjs
+          node tests/trees.mjs
+          node tests/lands_page.mjs
+          node tests/recite.mjs
+          node tests/policy.mjs
+          TESTS
+          # These measure how long something takes, so they do not share the machine with the rest
+          all 2 <<'TIMED'
+          node tests/leave.mjs
+          node tests/leave.mjs 390
+          node tests/live.mjs
+          node tests/voice.mjs
+          node tests/voice_silma.mjs
+          TIMED
+
+      - name: Pack the books as for the store, and compare each piece
+        if: always()
+        run: python3 build/store/pack.py page .store && node tests/store.mjs page .store

@@ -89,6 +89,8 @@ jobs:
           node tests/renew.mjs
           node tests/uses.mjs
           node tests/faults.mjs
+          node tests/places.mjs
+          node tests/places.mjs 390
           node build/gaps.mjs page/data
           node --no-warnings tests/send.mjs
           node tests/trail_bar.mjs

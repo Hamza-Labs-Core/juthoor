@@ -4,7 +4,7 @@ import list from './store.json' with { type: 'json' };
 const at = new Map(); for (const [kind, [w, runs]] of Object.entries(list.kinds)) at.set(kind, { w, runs: runs.map(([pack, from, sizes, tags]) => { let n = 0; const start = new Uint32Array(sizes.length + 1); sizes.forEach((s, i) => { start[i] = n; n += s; }); start[sizes.length] = n; return { pack, from, start, tags }; }) });
 // path: data/s/e-012.json
 export function placeOf(path) {
-  const m = /^data\/((?:s|said)\/[a-z]+-)(\d+)\.json$/.exec(path), k = m && at.get(m[1]); if (!k) return null; const n = +m[2]; if (String(n).padStart(k.w, '0') !== m[2]) return null;
+  const m = /^data\/((?:s|said|lib)\/[a-z]+-)(\d+)\.json$/.exec(path), k = m && at.get(m[1]); if (!k) return null; const n = +m[2]; if (String(n).padStart(k.w, '0') !== m[2]) return null;
   for (const r of k.runs) if (n >= r.from && n - r.from < r.start.length - 1) { const i = n - r.from; return r.start[i + 1] === r.start[i] ? null : { key: `packs/${r.pack}.bin`, offset: r.start[i], length: r.start[i + 1] - r.start[i], tag: r.tags.slice(i * 8, i * 8 + 8) }; }
   return null;
 }

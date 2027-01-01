@@ -217,3 +217,5 @@ dialog{border:0;padding:0;margin:0;width:100vw;max-width:none;height:100dvh;max-
 /* the title and the search stand together, high in the sky, so that the trees keep the rest of it */
 .at-home #fsay{top:62px}.at-home #fsay h1{font-size:clamp(44px,6.4vw,84px)}.at-home:not(.down) #f{height:58px}
 @media(max-width:899px){.deep:not(.at-home) #q{color:#f8ead2}#up:not([hidden]){align-items:center}}
+/* for a reader with a keyboard: seen only when it is reached */
+#down{position:absolute;z-index:9;inset-inline-start:12px;top:70px;background:#2a1a0e;color:#ffe9c4;border-radius:22px;padding:0 18px;clip-path:inset(50%);pointer-events:none}#down:focus-visible{clip-path:none;outline:3px solid #ffc56e;outline-offset:2px}.at-home #down{display:none}
