@@ -5,7 +5,7 @@ on:
     branches: [compare]
 permissions:
   contents: read
-concurrency: { group: "try-${{ contains(github.event.head_commit.message, '[try]') }}", cancel-in-progress: true }
+concurrency: { group: "try-compare-${{ contains(github.event.head_commit.message, '[try]') }}", cancel-in-progress: true }
 env:
   WRANGLER_SEND_METRICS: "false"
 jobs:
