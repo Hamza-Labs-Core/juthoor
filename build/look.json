@@ -1,11 +1,7 @@
-{"shots":[
+[
 {"name":"1-marid-phone","q":"مريظ","size":"phone","theme":"light","do":[],"pause":2600},
 {"name":"1-hatta-phone","q":"حتى","size":"phone","theme":"light","do":[],"pause":2600},
-{"name":"2-grammar-phone","q":"حتى","size":"phone","theme":"dark","do":["document.querySelector('#tab-sarf').click()"],"pause":2600},
-{"name":"2-m-phone","q":"كريم","size":"phone","theme":"light","do":["document.querySelector('#tab-m').click()"],"pause":2600},
-{"name":"3-home-night","q":"","size":"phone","theme":"dark","do":["new Promise(f=>setTimeout(f,40000))"],"pause":2600},
-{"name":"3-sets-phone","q":"علم","size":"phone","theme":"dark","do":["document.querySelector('#set').click()"],"pause":2600},
-{"name":"3-kana-phone","q":"كان","size":"phone","theme":"light","do":[],"pause":2600},
-{"name":"3-ayn-wide","q":"عين","size":"wide","theme":"dark","do":["new Promise(f=>setTimeout(f,9000))"],"pause":2600},
-{"name":"3-small-phone","q":"استخرج","size":"small","theme":"light","do":[],"pause":2600}
-]}
+{"name":"1-makan-phone","q":"مكان","size":"phone","theme":"dark","do":[],"pause":2600},
+{"name":"1-min-phone","q":"من","size":"phone","theme":"light","do":[],"pause":2600},
+{"name":"2-karim-wide","q":"كريم","size":"wide","theme":"light","do":[],"pause":2600}
+]

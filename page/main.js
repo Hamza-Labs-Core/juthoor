@@ -410,7 +410,7 @@ let run = 0;
 /* the meaning, in a line or a few, under the word itself. It is asked for with the word and stands there before the tree, so nothing moves when it comes */
 const short = async w => { const m = await search(w).catch(() => null); return m?.a && m.key ? (await import('./answer.js')).lines(m.a, m.key).catch(() => []) : []; };
 function meant(m) {
-  const box = $('gist'); box.hidden = true; box.replaceChildren(); m.meant = (async () => { await (m.guess || !m.a ? m.checking : 0); const d = await answer({ model: m, books, link, btn, same, short, means: async () => sense(await Said.spokenWord(m.one).catch(() => []), m.one).ar[0]?.t.replace(/[.؟!]+$/, '') || '' }).catch(e => { console.warn('answer', e); return null; }); if (m !== model || !d) return; box.className = 'leaf ' + (d.dataset.kind || '') + (d.dataset.long === 'true' ? ' long' : ''); box.replaceChildren(...d.childNodes); box.hidden = false; })();
+  const box = $('gist'); box.hidden = true; box.replaceChildren(); m.meant = (async () => { if (m.guess || !m.a) m.check ??= await m.checking; const d = await answer({ model: m, books, link, btn, same, short, means: async () => sense(await Said.spokenWord(m.one).catch(() => []), m.one).ar[0]?.t.replace(/[.؟!]+$/, '') || '' }).catch(e => { console.warn('answer', e); return null; }); if (m !== model || !d) return; box.className = 'leaf ' + (d.dataset.kind || '') + (d.dataset.long === 'true' ? ' long' : ''); box.replaceChildren(...d.childNodes); box.hidden = false; })();
 }
 // A spoken form of a word that is known, as هقول is of أقول: its tree is that word's, not that of the root nearest to its letters
 async function fromSpoken(m) {
@@ -426,8 +426,8 @@ async function otherWords(m, s) {
     const l = sameLetters(own, a_verb(a), (await get(fileOf(own)).catch(() => ({})))[plainLetters(own)], TWIN); if (l.length < 2) return [];
     return [lead('كلمات أخرى بالحروف نفسها'), ...fold(l.map(o => { const b = btn(o.t, '', () => { if (!o.on) visit(o.t, o.at); }); b.ariaPressed = String(o.on); return b; }))];
   }
-  if (m.list.length < 2) return []; const mine_ = said(m.list[m.at]) + (isTool(m.list[m.at].pos || '') ? '' : m.list[m.at].root), had = new Set([mine_]), shows = [], one = skeleton(plainEnd(m.one)), alone = [], twice = [];
-  m.list.forEach((r, i) => { const t = said(r), k = t + (isTool(r.pos || '') ? '' : r.root), own = i === m.at, two = !r.asRoot && skeleton(plainEnd(r.diac)).length > one.length; if (!own && (had.has(k) || shows.some(x => alike(x, r)) || alike(m.list[m.at], r) || (marked && !far && !r.asRoot && skeleton(plainEnd(r.diac)) !== one))) return; had.add(k); shows.push(r); const b = btn(t, '', () => { if (!own) visit(s.q, i); }); b.ariaPressed = String(own); (two ? twice : alone).push(b); });
+  if (m.list.length < 2) return []; const face = r => said(r).normalize('NFC'), had = new Map([[face(m.list[m.at]), [m.list[m.at]]]]), again = r => { const l = had.get(face(r)); return !!l && (!r.root || l.some(x => x.root === r.root || !x.root || isTool(x.pos || '') || isTool(r.pos || ''))); }, shows = [], one = skeleton(plainEnd(m.one)), alone = [], twice = [];
+  m.list.forEach((r, i) => { const t = said(r), own = i === m.at, two = !r.asRoot && skeleton(plainEnd(r.diac)).length > one.length; if (!own && (again(r) || shows.some(x => alike(x, r)) || alike(m.list[m.at], r) || (marked && !far && !r.asRoot && skeleton(plainEnd(r.diac)) !== one))) return; const l = had.get(face(r)); if (l && !own) l.push(r); else if (!l) had.set(face(r), [r]); shows.push(r); const b = btn(t, '', () => { if (!own) visit(s.q, i); }); b.ariaPressed = String(own); if (l && !own) b.append(el('small', '', ` ${wsp(r.root)}`)); (two ? twice : alone).push(b); });
   if (shows.length < 2) return []; return marked || !twice.length ? fold([...alone, ...twice]) : [...fold(alone), lead('وبحرف مشدد'), ...fold(twice)];
 }
 async function show(s, how) {
