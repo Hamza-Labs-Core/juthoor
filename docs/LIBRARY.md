@@ -10,13 +10,17 @@ Beside the 15 dictionaries the site reads more than two hundred older books of t
 | `set-N/proverbs.jsonl` | `[proverb, [[root, word], ...], number, volume, page, [what the book says of it]]` |
 | `set-N/chapters.jsonl` | `[number, chapter above, heading, volume, page, [words], [measures], [paragraphs]]`: grammar |
 | `set-N/measures.jsonl` | `[measure, number, heading, volume, page, [[root, example], ...], paragraph]` |
+| `modern/where.jsonl` | `[root, word as printed or "" for the whole root, number, volume, first page, last page, how]`: where the books of today's authors speak of a root. 3: a heading names the word, or a dictionary in the order of the roots has it there. 2: an entry opens with it. **No text of these books is in the file, and none may be added:** they are in copyright |
+| `modern/kinds.json` | `{ number: d, s, q, p, g or l }`: a dictionary by root, a word list of one subject, on the Quran, on poetry, grammar and rhetoric, a study of the language |
 | `editions-1.tsv` | author, editor, publisher, edition and year of each book, from Shamela's own cards. The last column is 0 where the page numbers are Shamela's and not the printed ones: the page then says بترقيم الشاملة |
 
 `build/library.py` cuts them for the page at every build, into `page/data/lib/`. `build/store/pack.py` takes the pieces with text from there to the store. `page/library.js` shows them: poetry and proverbs under الشواهد, grammar and measures under الصرف (النحو for a particle), and the rest at the end of الكتب. Where the files are missing, nothing of this shows. A line of poetry that the dictionaries have under the same root is not shown twice.
 
 A root with more than 60 KB of poetry (لقي has 2,854 lines) is cut in parts: the page reads a short list first, with the word, the worth and the poet of each line, and then only the lines that it shows. Three to seven small files open in place of one of half a megabyte.
 
-`library.sets` in `site.json` says which sets the page shows.
+`library.sets` in `site.json` says which sets the page shows. `modern` is one of them: 109 books of today's authors, as a list of names, words and page numbers at the end of الكتب (في كتب المعاصرين). A book of grammar names many words in passing, so there a word counts only when three of them have it in a heading.
+
+Of two files `editions-N.tsv` that name one book, the one with the higher number counts. `editions-9.tsv` holds all the books, corrected.
 
 To hide a book, put its number in `library.hidden_books` in `site.json`. To add books, send the next file with the command of [SEND.md](SEND.md) and name it in `site.json` and in `build/store/source.sha256`.
 

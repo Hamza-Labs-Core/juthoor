@@ -1,11 +1,12 @@
 """The other language books, for the places of a word: poetry, proverbs, what other books say of the root, grammar by particle and صرف by measure. usage: python3 build/library.py SETS DATA OUT WHICH [HIDDEN]
 SETS: a folder with set-1, set-2 ... and editions-1.tsv, out of the private store (docs/LIBRARY.md says what is in them). DATA: page/data, to leave out the lines of poetry that the site has under the same root. OUT: page/data/lib. WHICH: the sets that the page shows, with commas. HIDDEN: Shamela's numbers of the books that site.json hides, with commas.
-None of the text is in the repository, and on the site the pieces (c-, e-, l-, p-, v-, w-) are read from the private store (build/store/pack.py).
-man.json    { books: [[title, author, 0 if its page numbers are not the printed ones]], v, p, e, w: [what each file begins with], m: { measure: how many }, g: { particle: [chapters, those about it alone] }, n: "root lines proverbs passages" }
+None of the text is in the repository, and on the site the pieces (c-, e-, l-, p-, t-, v-, w-) are read from the private store (build/store/pack.py).
+man.json    { books: [[title, author, 0 if its page numbers are not the printed ones]], v, p, e, w: [what each file begins with], m: { measure: how many }, g: { particle: [chapters, those about it alone] }, n: "root lines proverbs passages", and the modern books' entries where there are any, t, kind: the modern books' kinds (d in the order of roots, s of one subject, q on the Quran, p on poetry, g grammar, l studies of the language) }
 books.json  [[title, author, editor, publisher, edition, year], ...]: the credits
 v-NNN  { root: [[line, word, [[book, volume, page], ...], poet or 0], ...] }. A root with more than one piece can hold has a list in place of its lines, and they stand in l-NNN, one array a file, which the page reads as the reader goes on:
        { f: [word, how many lines, word, how many, ...] in the order of the lines, s: a letter for each line, its worth (base 36: the number of its books up to 9, and 10 more if its poet is named), a: the number of its first file, b: [the first line of each file], t: [[poet, line, steps to the next ones ...], ...] for each poet with two lines or more }
 p-NNN  { root: [[proverb, word, book, volume, page, [what is said of it]], ...] }    e-NNN  { root: [[book, head, volume, page, [paragraphs]], ...] }
+t-NNN  { root: [[book, word as the book prints it or "" for the whole root, [[volume, first page, last page], ...]], ...] }: where the books of today's authors speak of it (the set `modern`). Names of books, words and page numbers, and none of their text
 w-NNN  { measure: [[book, heading, volume, page, [[root, example], ...], paragraph], ...] }    g.json  { particle: [[book, heading, volume, page, file, place, letters, particles in its heading], ...] }, the text in c-NNN"""
 import json, os, re, sys, glob, collections
 SETS, DATA, OUT, WHICH = sys.argv[1:5]; HIDE = {int(x) for x in (sys.argv[5] if len(sys.argv) > 5 else '').split(',') if x}; os.makedirs(OUT, exist_ok=True); [os.remove(f) for f in glob.glob(OUT + '/*')]
@@ -90,11 +91,25 @@ for n, up, h, vol, pg, ws, ms, ps in rows('chapters'):
     if z and z + size * 2 > 60_000: flush()
     for w in ws: g[w].append([b(n), clean(h) or clean(up), vol, pg, files, len(cur), size, len(ws)])
     cur.append(ps); z += size * 2
-flush(); m = collections.defaultdict(list)
+flush()
+# the books of today's authors: only where each speaks of the root. A book of grammar names many words in passing, so there a word counts that three of them have in a heading
+today, kind = collections.defaultdict(list), {}
+if 'modern' in WHICH.split(','):
+    kind = {int(k): v for k, v in json.load(open(f'{SETS}/modern/kinds.json', encoding='utf8')).items()}; W = [x for x in rows('where') if x[2] not in HIDE]; head = collections.defaultdict(set); at_ = collections.defaultdict(list)
+    for r, w, n, vol, a, z, how in W:
+        if kind[n] == 'g' and how == 3: head[r, core(w)].add(n)
+    for r, w, n, vol, a, z, how in W:
+        if kind[n] != 'g' or how == 3 and len(head[r, core(w)]) > 2: at_[r, n, w].append([vol, a, z])
+    wide = collections.Counter(n for r, n in {(r, n) for r, n, w in at_})          # of two dictionaries, the one that has more roots stands first
+    for (r, n, w), l in sorted(at_.items(), key=lambda x: (cards[x[0][1]][7] == '0', -wide[x[0][1]])): today[r].append([b(n), w, l])
+    print('modern books', len({x[0] for l in today.values() for x in l}), 'roots', len(today), 'places', sum(len(x[2]) for l in today.values() for x in l))
+m = collections.defaultdict(list)
 for k, n, h, vol, pg, ex, t in rows('measures'):
     if n not in HIDE: m[k].append([b(n), clean(h), vol, pg, ex, clean(t)])
 open(OUT + '/g.json', 'w', encoding='utf8').write(D(g))
 man = {'v': put('v', v), 'p': put('p', p), 'e': put('e', e), 'w': put('w', m)}; man['m'] = {k: len(l) for k, l in m.items()}
 alone = lambda h: ' '.join(w for w in re.sub('[^\u0621-\u064a ]', ' ', dia.sub('', h)).split() if w not in 'هذا باب فصل حرف ذكر معنى القول في'.split())
 man['g'] = {k: [len(l), sum(alone(x[1]) == k for x in l)] for k, l in g.items()}
-man['books'] = books; open(OUT + '/books.json', 'w', encoding='utf8').write(D(credit)); man['n'] = '\n'.join(f'{r} {lines.get(r, 0)} {len(p.get(r, []))} {len(e.get(r, []))}' for r in sorted({*v, *p, *e})); open(OUT + '/man.json', 'w', encoding='utf8').write(D(man)); print(files, 'files of grammar', len(books), 'books')
+man['books'] = books
+if today: man['t'] = put('t', today); man['kind'] = {num[n]: k for n, k in kind.items() if n in num}
+open(OUT + '/books.json', 'w', encoding='utf8').write(D(credit)); man['n'] = '\n'.join(f'{r} {lines.get(r, 0)} {len(p.get(r, []))} {len(e.get(r, []))}' + (f' {len(today[r])}' if r in today else '') for r in sorted({*v, *p, *e, *today})); open(OUT + '/man.json', 'w', encoding='utf8').write(D(man)); print(files, 'files of grammar', len(books), 'books')
