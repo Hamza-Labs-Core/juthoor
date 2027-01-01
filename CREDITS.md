@@ -20,7 +20,7 @@ Names and licences of everything here that others made. The page shows the credi
 
 | What | From | Terms |
 |---|---|---|
-| Text of 14 dictionaries and their editors' notes | al-Maktaba al-Shamela 4. Each edition is named in `build/books.json` | No licence. See [docs/DATA.md](docs/DATA.md) |
+| Text of the dictionaries and their editors' notes | al-Maktaba al-Shamela 4. Each edition is named in `build/books.json` | No licence. See [docs/DATA.md](docs/DATA.md) |
 | Quran text | [Tanzil Project](https://tanzil.net), Uthmani | CC BY 3.0, unchanged copies only |
 | Recitation of the verses, when it is on | [Quran Foundation](https://quran.foundation), and the reciter named beside it | Their [developer terms](https://api-docs.quran.foundation/legal/developer-terms/). Played from their servers, never kept here. See [docs/RECITATION.md](docs/RECITATION.md) |
 | Where each root stands in the Quran | [Quranic Arabic Corpus](https://corpus.quran.com) 0.4, Kais Dukes | GNU GPL. Kept as files of its own, with its notice at `/data/said/quran-notice.txt` |

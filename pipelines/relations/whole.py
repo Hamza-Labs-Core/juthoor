@@ -100,7 +100,7 @@ def root_(a):
         return ' '.join(out),o
     clean=lambda t: re.sub(r'[\s،؛:(\[«"]+$','',re.sub(r'(?:[\s،؛]+[(\[]?و[\u064b-\u0652]*[\s(\[]*)$','',t.strip()))
     for u in U:
-        u['w']=sum(max(1,t-f) for f,t,_,_ in u['p']); u['g']={g for *_,g,_ in u['p']}; u['n_']=sum(min(len({p[0] for p in M[g]['r']}),14)*max(1,t-f) for f,t,g,_ in u['p'])/u['w']
+        u['w']=sum(max(1,t-f) for f,t,_,_ in u['p']); u['g']={g for *_,g,_ in u['p']}; u['n_']=sum(len({p[0] for p in M[g]['r']})*max(1,t-f) for f,t,g,_ in u['p'])/u['w']
         r=u['raw']; s=''.join(r[u['j']:u['j2']+1]); n=len(LET.findall(s)) or 1; u['v']=min(1,len(re.findall('[\u064b-\u0652]',s))/n)
         u['s']=(min(u['w'],900)+.25*max(0,min(u['w'],1500)-900))*(.75+.35*u['v'])*(1 if u['o']==2 else .8 if u['o'] else .6)
     U.sort(key=lambda u:(-u['s'],u['b'],u['n'],u['f'])); has=defaultdict(list)

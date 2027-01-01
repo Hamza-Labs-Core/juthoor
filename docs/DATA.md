@@ -8,7 +8,8 @@ In the site's own **private store** on Cloudflare, under `source/`, as the files
 
 | Folder in the file | Holds | Made by |
 |---|---|---|
-| `text/` | the 14 books, entry by entry, and their editors' notes | `importers/`, `build/split.py`, `build/page_data.py` |
+| `text/` | the 14 books that go by roots, entry by entry, and their editors' notes | `importers/`, `build/split.py`, `build/page_data.py` |
+| `by-word/` | a book that goes by words and not by roots, paragraph by paragraph as it is printed: المنجد في اللغة | `importers/shamela4.py` |
 | `family/` | the words of each root | `build/family.py` |
 | `relations/quran/` | the Quran's text and every place of each root in it. The rest of the folder (meanings, examples, synonyms, dialects) is made again at every build and is not read | `pipelines/relations/` |
 | `spoken/` | today's spoken words | `pipelines/spoken/` |
@@ -22,7 +23,13 @@ build/get_data.sh     # into .data/, ignored by git
 build/site.sh         # what the site serves, by site.json. About 12 minutes on four cores
 ```
 
-To change the data: pack the folders again, send the file to the store under a new name (`node build/store/send.mjs FILE=source/NAME`), and put its name and checksum in `site.json`.
+To change the data, or to add to it: pack the folders again under the next number, and send the file with the command of [SEND.md](SEND.md), from any computer that is signed in to the site's Cloudflare account:
+
+```
+node cli/juthoor.mjs send juthoor-added-2.tar.xz
+```
+
+It reads the file through, puts it in the store under `source/`, and prints its checksum. Last, put the name and the checksum in `site.json`, and a line in `build/store/source.sha256`. A name that is taken is never used again: what is in the store under `source/juthoor-` is locked. No file goes through the draft release any more.
 
 ## What the site serves, under `page/data/`
 
@@ -54,8 +61,22 @@ A page turn inside a paragraph is written `⟦volume:page⟧`. A line of notes i
 ## The roots of the entries
 The source files name an entry by its heading, and a heading is not always a root: it can be a whole word (ريهقان), a misprint, or missing, so that a chapter stands under the root before it. `texts/roots.tsv` says for each such entry, or part of one, which root the books give it and why. It came from an audit of all 12,558 roots and leaves 11,857, and 63 words without a root, like names of places. `build/roots.py` applies it while the site is built and stops if a letter is lost.
 - A root that is gone keeps its address: `old` in `s/index.json` says which root it leads to.
-- `added.jsonl` in the private data holds 2,665 entries of العين, تهذيب, القاموس and المجمل that the first cut of the books had lost. Without that file the site is built without them.
+- `added.jsonl` in the private data holds the 4,609 entries that the first cut of the books had lost: 2,665 of العين, تهذيب, القاموس and المجمل, found by the audit of the roots, and 1,944 passages of all the books, found later by `build/recover.py` (chapters on words of four letters and more, on small words, and entries whose chapter the first cut did not understand). Without that file the site is built without them. New lines go at the end, so that the places that the other files name stay as they are.
+- `build/recover.py` compares what the import read of each book with what stands on the site, and gives each passage that stands nowhere to the root printed over it, to the root under which the other books have its word, or, when it goes on from the passage before it, to that one's. What it can give no root it lists. Prefaces, closing essays and lists of letters stay out.
+- `build/gaps.mjs` keeps a gap from passing unseen: `build/gaps.json` says, in numbers alone, how many letters the site has of each volume and which printed pages it has nothing of. The build's tests fail when another page is missing or a volume has lost letters. After an import that adds to the books, run it with `write` and read what it prints before you keep the list.
 - The places in `texts/roots.tsv` count the entries as `importers` cut them today. If the books are cut again, make the table again.
+
+## A book that goes by words
+المنجد في اللغة of كراع النمل goes by the parts of the body, animals, birds, arms, the sky, and then by the first letter of the word as it is written. It prints no roots, so `build/by_word.py` finds them at every build, by rule and from no list:
+
+- **The root of a word** is the one under which the other books have that very word, harakat and shadda included. Where they have it under several, what they say of it there is set beside what this book says: ضاع, it was lost, goes under ضيع, and ضاع, it spread (of musk), under ضوع.
+- **A word that no other book has** takes the root that its letters allow and that the words around it share.
+- A paragraph that goes on to a word of another root opens an entry there. Every entry says that its root was inferred, nothing is dropped, and the count of letters must agree.
+- It takes its place among the books by the year its author died, so the numbers of the books after it move on by one. `texts/roots.tsv` and `build/run_on.json` count the books without it, and every step after `by_word.py` reads the numbers from `index.json`.
+- Shamela has most verse numbers of this book back to front (٦١ for ١٦). One is turned round only where the verse of that number has the quoted words. The words themselves are never touched.
+- `SHOW=file python3 build/by_word.py TEXT BOOKS_DIR` writes what each paragraph was given, to be read by eye. Of about 940 places, a handful are open to doubt, like الضَّعَة (a plant) under وضع and not ضعو.
+
+To add another book of this kind: its line in `build/books.json` with `"rule": "word"`, and its blocks as `by-word/ID.jsonl` in the private data. Without the file, the site is built without the book.
 
 ## Where a word stands
 `texts/all-words/` comes from the grown list of words, a private database, by `build/all_words.py`: words, labels, and the book, volume and page of each, with no passage. `build/word_roots.py` brings its words into the one list (`more.l` says from where: b these books, o other old books, p a place, w modern, n a modern name, x a form that a source calls wrong, s spoken), and `build/standing.py` writes what the sources say to `data/st/`. `page/lib/standing.js` reads that for the page and the API.
@@ -65,7 +86,7 @@ The source files name an entry by its heading, and a heading is not always a roo
 - A word shows what a source says, with its name and place. Where one calls it wrong and others have it, the page says that they differ and shows both. It never picks one.
 - A word found only in a modern source is called modern, never wrong.
 - A form that is called wrong leads to the form that the source gives in its place.
-- A word that only a list or another old book has comes after every word that one of the 14 books explains.
+- A word that only a list or another old book has comes after every word that one of the site's books explains.
 - A spoken word stays in its own part, and leads to its word in the books where a dictionary of spoken Arabic says so.
 - Labels were gathered by rule. In small samples read by hand about 1 label in 15 and 1 brought-back word in 12 were wrong. Under each there is a link to report it.
 - Words that no dictionary here has are in `texts/all-words/rule.tsv.xz`: made by the rules of Arabic from a word of the list (r), used in other books (u), borrowed (f), names (m). Those that books use hang on the trees. The rest are written to `data/r/` by `build/rule.py`, are asked for only when nothing else knows the word, hang on no tree, and say what they are made from and how far they were found. One that was not found says so, and is never called right or wrong.
@@ -140,6 +161,7 @@ Numbers are Shamela's own book numbers. Editions are as Shamela lists them, and 
 | Book | Id | Author | Number | Edition |
 |---|---|---|---|---|
 | كتاب العين | `ayn` | الخليل بن أحمد الفراهيدي (d. 170 AH) | 1682 | مهدي المخزومي وإبراهيم السامرائي، دار ومكتبة الهلال |
+| المنجد في اللغة | `munajjad` | كراع النمل (d. 310 AH) | 36950 | أحمد مختار عمر وضاحي عبد الباقي، عالم الكتب، الطبعة الثانية |
 | تهذيب اللغة | `tahdhib` | أبو منصور الأزهري (d. 370 AH) | 7031 | محمد عوض مرعب، دار إحياء التراث العربي |
 | الصحاح | `sihah` | الجوهري (d. 393 AH) | 23235 | أحمد عبد الغفور عطار، دار العلم للملايين |
 | مقاييس اللغة | `maqayis` | ابن فارس (d. 395 AH) | 21710 | عبد السلام محمد هارون، دار الفكر |
@@ -173,6 +195,8 @@ Two vowellings that a book prints side by side are two words, also where the sec
 **A meaning that is given to several words in a row** (والغَفَّارُ والغافِرُ: من صفاتِ الله) stays with all of them (`names()` in `pipelines/relations/whole.py`): a piece that only names its word goes on into the one that says what it means.
 
 A word that only the books or the Quran have gets its وزن from `page/lib/wazn.js`: its root and its harakat are laid over each other, and the outcome counts only when it is a pattern of the books: `build/wazn.mjs` counts the patterns of the words that they explain and writes `page/lib/wazn_list.js`, those of five roots or more with two of them in two books. On the 43,000 forms of the word analysis it gives an answer for 96 in 100, and the same one in nearly all of them; the rest differ mostly because the analysis writes every plain verb as فَعَل. What it is, a noun, a plural, an adjective or a verb, is the letter after the books in its row of `data/w` (`n`, `l`, `s`, `v`, and `w` for a verb and a noun): the way the books themselves use it, or the Quranic Arabic Corpus for a word of the Quran. Where nothing gives it, the page says neither. A verb and a noun that are spelled the same each hang on the tree when four books or more have the one that the analysis lacks, or more books than have the other. A noun has to show itself as one: `build/word_roots.py` counts the books that print it with ال, with tanwin, or with a damma or a kasra at its end. One that never does, like رَجَّع or أَكْرَب, is the verb, and its books are added to it.
+
+**No verse of the Quran stands as anything else.** Books print a verse, or «وقوله: ...» before a comment on one, in the same way as a line of poetry, a hadith or a proverb. `build/scripture.py` holds each of these lines against the whole text of the Quran at every build, without harakat and whichever way it is spelled, also a part of a verse, several verses or one cut in two halves. There is no list of verses found by hand. A line that is all Quran becomes a verse in its own place (the dictionaries) or leaves the poetry and the proverbs (the other books). A poet, or a hadith, that takes words of a verse into words of his own stays. Where nearly all of a line is a verse and the rule can't tell, it is left out and noted for a look: the build's log says how many of each, and the book, volume and page of each unclear one, never its text. `LOOKED=FILE build/site.sh` writes the lines themselves to a file on your own computer. `tests/scripture.mjs` then asks the same of every line in the files that are about to go out, and that each verse on the page is the Quran's text letter for letter. If one line fails, or the text of the Quran is not there, the run stops before anything is stored or published, and the site stays as it was.
 
 A word of the Quran opens with a verse that holds that very word, and nothing about another word takes its place, also where the window is too short for the verse: then the stand is left out, and the verse is in its tab. A few hundred words have no list of verses under their own root (names, and words like تلك): `build/quran.mjs` writes theirs into `data/said/alone.json`. `tests/word_first.mjs` opens every third spelling of the Quran and checks both.
 

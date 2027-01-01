@@ -7,6 +7,8 @@ const DIR = 'data/said/', pad = (n, w = 4) => String(n).padStart(w, '0'); let ma
 // A root that is not in the file that should have it: the list is of an older version than the file. That is a load that failed, and never "the books say nothing"
 const one = kind => async k => { man ??= await get(DIR + 'manifest.json'); const v = (await get(`${DIR}${kind}-${pad(find(man[kind], k, (a, b) => a < b ? -1 : a > b ? 1 : 0))}.json`))[k]; if (v === undefined && k && await outdated(true)) throw Error('a new version came out'); return v; };
 const M = one('m'), Xs = one('x');
+// a root's meanings as they stand in its own file, and the places in them of each word's short lines (build/gists.mjs)
+export const raw = k => M(k), gists = async k => { man ??= await get(DIR + 'manifest.json'); return (await get(`data/g/${pad(find(man.m, k, (a, b) => a < b ? -1 : a > b ? 1 : 0))}.json`))[k]; };
 // A word may stand on two roots, and the books may explain it in the entries of yet another: then what is said of them is read as one list. what: { word, keys: its roots, from: the other roots, of which only the word's own passages count }.
 // The numbers of the second list go on from those of the first, and a place in a book that is not under the first root carries its root at the end
 const plans = new WeakMap(), sum = h => (h.q || 0) + (h.p || 0) + (h.h || 0), own = (h, w) => h && letters(h.replace(/^[وف]?\u064e?ال/, '').replace(/^(.)([\u064b-\u0650]?)\u0651/, '$1$2').split(' ')[0]) === w;

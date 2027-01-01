@@ -7,7 +7,7 @@ Git holds the code. The books' text and the words are data, and live in the site
 | R2, bucket `juthoor`, `packs/` | the text that readers see: entries, editors' notes, meanings, examples. Every piece is gzipped by itself and stands in a pack with its like |
 | R2, `words/` | the table of the word check (`worker/check_words.js`), one file of 14 MB, read once and kept for as long as a Worker lives |
 | R2, `source/` | the files that the site and the databases are made from (`site.json`, `data`) |
-| R2, `source/words-….db.xz` | what `juthoor-words` holds, as a file, so that the next version can tell what changed. `source/words.json` names it |
+| R2, `source/words-….db.xz` | what `juthoor-words` holds, as a file, so that the next version can tell what changed. `source/words.json` names it, and the one before, which stays until the words change again |
 | D1, `juthoor-words` | sources, roots, entries, words, and a row for each book that puts a word under a root: volume, page, and which entry. `entry.piece` names the piece in R2 that holds its text. No text of a book |
 | D1, `juthoor-spellings` | every spelling of the owner's library, with its counts and readings |
 
@@ -22,6 +22,8 @@ No page waits for D1. It is where the words are kept, looked up and corrected.
 
 ## Versions, and going back
 A pack, and a table, is named by what is in it and never changes. Each published version carries its own list of packs, so old and new never mix. Going back to an earlier version of the Worker brings its text back too: `build/store/keep.mjs` keeps the packs of the last two sets of text, and deletes older ones after each publish.
+
+Before a version's packs are sent, `build/store/room.mjs` adds up all files of the site and the new packs. When that would pass two GB, which is what was agreed to, the publishing stops and nothing is sent. A change in every book adds about 270 MB until the older packs are let go of.
 
 ## Taking a book down
 Add it to `hidden_books` in `site.json` and publish. Then run `node build/store/keep.mjs --only-this`, which deletes every older pack at once. The book's rows leave `juthoor-words` with the publish.

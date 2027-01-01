@@ -8,7 +8,7 @@ for (const f of fs.readdirSync(family)) for (const l of Object.values(JSON.parse
   const t = wordText(w); if (!t) { left++; continue; } let n = 0; for (let b = books; b; b >>>= 1) n += b & 1; words.set(t, Math.max(words.get(t) || 0, (common ? 100 : 0) + n));
 }
 for (const [w, n] of words) for (const s of inArabic(S, S.say(w).p, /ة$/.test(w)).syl) { const t = partText(s); if (t) parts.set(t, (parts.get(t) || 0) + 1 + n); }
-// a syllable that hardly any word has is left to the device
+// a syllable that hardly any word has is left without a sound
 const order = m => [...m].sort((a, b) => b[1] - a[1]).map(x => x[0]), W = order(words), P = order(new Map([...parts].filter(x => x[1] > 5)));
 const shelf = Array.from({ length: 256 }, () => new Set()); for (const t of [...W, ...P]) { const h = createHash('sha256').update(t).digest(); shelf[h[0]].add(h.subarray(1, 7).toString('hex')); }
 const dir = path.join(page, 'data/voice'); fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });

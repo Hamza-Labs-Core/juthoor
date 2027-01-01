@@ -148,6 +148,16 @@ if os.path.exists(f'{ALL}/rule.tsv.xz'):
         extra[k] = {'l': l[0], **({'of': made[1:]} if made else {})}; there_[k].add(r)
         if r in file_of: fam.setdefault(r, []).append([w, l[1:] or 'n', '', '', 0, 1, 0] + (['pl'] if made and made[2][0] == 'l' else [])); count_['words brought in, ' + l[0]] += 1
         else: bare_.append((k, w, l, [])); count_['words with no root brought in, ' + l[0]] += 1
+# A root that no list has a word for, in an entry that opens with its word, as the chapters on long words do: والخَذْزُوفُ: السريع. That word is its fruit, as the book prints it
+names_ = set(J(TEXT + '/names.json')) if os.path.exists(TEXT + '/names.json') else set()                # foreign words and names have an entry and no root, and no tree
+for r in sorted(file_of):
+    if r in names_ or fam.get(r) or r in FRUIT['tool'] or r in FRUIT['empty'] or len(r) < 4 or any(r in v for v in also_.values()): continue
+    for e in J(f'{TEXT}/e-{file_of[r]:03d}.json'):
+        m = re.match('^[^\u0621-\u064a]*([وف][\u064b-\u0652]?)?(?:[اٱ]ل[\u0652]?)?([\u0621-\u064a][\u0621-\u0652\u0670]{3,})', e[6][0] if e[0] == r and e[6] else ''); w = m and re.sub('[\u064b-\u0650]+$', '', re.sub('^(.[\u064b-\u0650]?)\u0651', r'\1', m[2])); k = w and said(w)
+        if not w or letters(w) not in letters(e[2]) or not fits(w, r): continue
+        if k in there_ and there_[k] - {''}: break                                  # it hangs on the tree of another root, and the page of this one says so
+        fam.setdefault(r, []).append([w, 'n', '', '', 0, 3, telling(w, r) or of_books(r)]); there_[k].add(r); adopted.add((r, k))
+        count_['roots whose word is the heading of their entry'] += 1; break
 # والثُّبَة is الثُّبَة with و before it, as a book went on to it, and no word of its own
 AND = re.compile(f'^و[{V}]?ال(?:ْ|(?=[ء-ي][{V}]?ّ))(.+)$'); AND_ = re.compile(f'^و[{V}]?ال([^ْ].+)$')
 def alone(w, r):

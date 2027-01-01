@@ -1,0 +1,98 @@
+{
+"shots": [
+{
+"name": "1-before-q",
+"q": "ذُرِّيَّة",
+"size": "phone",
+"theme": "dark",
+"pause": 2500,
+"do": [
+"document.getElementById('tab-ex').click()",
+"scrollTo(0,document.getElementById('more').offsetTop-60)",
+"(()=>{const h=document.querySelector('#shelf-ex .between, #shelf-ex h3');if(h)scrollTo(0,h.getBoundingClientRect().top+scrollY-420)})()",
+"[...document.querySelectorAll('#more h3,#more h4.far')].map(h=>h.textContent).join(' | ')"
+],
+"live": 1
+},
+{
+"name": "1-after-q",
+"q": "ذُرِّيَّة",
+"size": "phone",
+"theme": "dark",
+"pause": 2500,
+"do": [
+"document.getElementById('tab-ex').click()",
+"scrollTo(0,document.getElementById('more').offsetTop-60)",
+"(()=>{const h=document.querySelector('#shelf-ex .between, #shelf-ex h3');if(h)scrollTo(0,h.getBoundingClientRect().top+scrollY-420)})()",
+"[...document.querySelectorAll('#more h3,#more h4.far')].map(h=>h.textContent).join(' | ')"
+]
+},
+{
+"name": "1-before-p",
+"q": "عَيْن",
+"size": "phone",
+"theme": "dark",
+"pause": 2500,
+"do": [
+"document.getElementById('tab-ex').click()",
+"scrollTo(0,document.getElementById('more').offsetTop-60)",
+"[...document.querySelectorAll('#more .subs button')].find(b=>/^الشعر/.test(b.textContent)).click()",
+"(()=>{const h=document.querySelector('#shelf-ex .between, #shelf-ex h3');if(h)scrollTo(0,h.getBoundingClientRect().top+scrollY-420)})()",
+"[...document.querySelectorAll('#more h3,#more h4.far')].map(h=>h.textContent).join(' | ')"
+],
+"live": 1
+},
+{
+"name": "1-after-p",
+"q": "عَيْن",
+"size": "phone",
+"theme": "dark",
+"pause": 2500,
+"do": [
+"document.getElementById('tab-ex').click()",
+"scrollTo(0,document.getElementById('more').offsetTop-60)",
+"[...document.querySelectorAll('#more .subs button')].find(b=>/^الشعر/.test(b.textContent)).click()",
+"(()=>{const h=document.querySelector('#shelf-ex .between, #shelf-ex h3');if(h)scrollTo(0,h.getBoundingClientRect().top+scrollY-420)})()",
+"[...document.querySelectorAll('#more h3,#more h4.far')].map(h=>h.textContent).join(' | ')"
+]
+},
+{
+"name": "1-after-lib",
+"q": "ذُرِّيَّة",
+"size": "phone",
+"theme": "light",
+"pause": 2500,
+"do": [
+"document.getElementById('tab-ex').click()",
+"scrollTo(0,document.getElementById('more').offsetTop-60)",
+"document.getElementById('shelf-poems')?.scrollIntoView()",
+"[...document.querySelectorAll('#more h3,#more h4.far')].map(h=>h.textContent).join(' | ')"
+]
+},
+{
+"name": "1-after-none",
+"q": "ذُرِّيَّة",
+"size": "phone",
+"theme": "light",
+"pause": 2500,
+"do": [
+"document.getElementById('tab-ex').click()",
+"scrollTo(0,document.getElementById('more').offsetTop-60)",
+"[...document.querySelectorAll('#more .subs button')].find(b=>/^الشعر/.test(b.textContent)).click()"
+]
+},
+{
+"name": "1-after-wide",
+"q": "عَيْن",
+"size": "wide",
+"theme": "light",
+"pause": 2500,
+"do": [
+"document.getElementById('tab-ex').click()",
+"document.getElementById('more').scrollIntoView()",
+"[...document.querySelectorAll('#more .subs button')].find(b=>/^الشعر/.test(b.textContent)).click()",
+"document.querySelector('#shelf-ex .between')?.scrollIntoView({block:'center'})"
+]
+}
+]
+}

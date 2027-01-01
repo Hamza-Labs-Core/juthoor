@@ -4,10 +4,11 @@ Every piece is gzipped by itself, and the pieces of one kind stand one after ano
 OUT/packs/NAME.bin goes to the store. worker/store.json is the list the Worker finds a piece by; it holds places and short hashes, and no words. --take: the pieces leave PAGE, so they are not published as files too. The list stays."""
 import base64, hashlib, json, os, re, shutil, sys, zlib
 from concurrent.futures import ThreadPoolExecutor
-KINDS = {'s': re.compile(r'([ehn]-)(\d+)\.json'), 'said': re.compile(r'([a-z]+-)(\d+)\.json')}       # the folders under data/ that hold text of the books. The words, the roots and the analysis stay files
+KINDS = {'s': re.compile(r'([ehn]-)(\d+)\.json'), 'said': re.compile(r'([a-z]+-)(\d+)\.json'), 'lib': re.compile(r'([celnptvw]-)(\d+)\.json')}       # the folders under data/ that hold text of the books. The words, the roots and the analysis stay files
 CAP = 64_000_000; name = lambda b, n: base64.urlsafe_b64encode(hashlib.sha256(b).digest())[:n].decode()
 def found(page):
     for d, x in KINDS.items():
+        if not os.path.isdir(f'{page}/data/{d}'): continue          # without the other books there is no lib/
         for f in sorted(os.listdir(f'{page}/data/{d}')):
             m = x.fullmatch(f)
             if m: yield f'{d}/{m[1]}', m[2], f'{page}/data/{d}/{f}'
@@ -15,6 +16,8 @@ if sys.argv[1] == '--take':
     l = [f for _, _, f in found(sys.argv[2])]
     for f in l: os.unlink(f)
     print(len(l), 'pieces are read from the store now, and are no files of the site any more'); sys.exit()
+if sys.argv[1] == '--left':                                            # how many files are left to publish
+    page = sys.argv[2]; print(sum(len(f) for _, _, f in os.walk(page)) - sum(1 for _ in found(page))); sys.exit()
 page, out = sys.argv[1:3]; shutil.rmtree(out, ignore_errors=True); os.makedirs(out + '/packs'); kinds = {}
 for k, n, f in found(page): kinds.setdefault(k, {})[int(n)] = (n, f)
 def packed(f):

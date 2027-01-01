@@ -54,7 +54,7 @@ For each of the 28,001 notes on the site's entries, the words around its place w
 |---|---|
 | Words on the trees | 31,106 |
 | A tapped word opens as itself (a third of them tried) | 99.8% |
-| Words with no line of their own in the 14 books | 32%. The page says so. About half of those show the word they come from and its meanings, the rest an English sense and the root |
+| Words with no line of their own in the books | 32%. The page says so. About half of those show the word they come from and its meanings, the rest an English sense and the root |
 | Fruits of the trees that open under another root than their tree's | none of 126,879 (30,461 of 133,582 before the words had one list) |
 | Words that the books themselves give two roots or more | 3,356: 410 read twice in the books' own words, 1,509 read in the audit of the roots, 79 made from such words, and 1,358 of long roots that some books put under a shorter one. Another 37 have even evidence and stand under both |
 | Words of the books that the lexicon lacks, given the root of the article they stand in | 68,257. Guessed roots in running book text fell from 5.4% to 0.6% |
@@ -74,4 +74,4 @@ It checks words, not sentences. Foreign names are the main gap: of 1,093, 341 we
 
 ## Sound
 
-The voice is the reader's own device. The written pronunciation agreed with Wiktionary's exactly in 81% of 5,276 words, and in its consonants in 94%. Dialect forms come from sources for about 13,000 formal words. Where a country has no source, the page offers an estimate and says that it is one.
+Made voices read the words (docs/VOICE.md). The written pronunciation agreed with Wiktionary's exactly in 81% of 5,276 words, and in its consonants in 94%. Dialect forms come from sources for about 13,000 formal words. Where a country has no source, the page offers an estimate and says that it is one.
