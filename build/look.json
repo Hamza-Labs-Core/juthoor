@@ -1,31 +1,6 @@
 {
 "shots": [
 {
-"name": "1-before-top",
-"live": 1,
-"q": "ذُرِّيَّة",
-"size": "phone",
-"theme": "light",
-"pause": 1500,
-"do": [
-"document.getElementById('tab-m').click()",
-"scrollTo(0,document.getElementById('more').offsetTop-60)",
-"document.documentElement.scrollHeight+' high; '+document.querySelectorAll('#more .mean').length+' passages'"
-]
-},
-{
-"name": "1-before-long",
-"live": 1,
-"q": "ذُرِّيَّة",
-"size": "phone",
-"theme": "light",
-"pause": 2500,
-"full": 9000,
-"do": [
-"document.getElementById('tab-m').click()"
-]
-},
-{
 "name": "1-after-long",
 "q": "ذُرِّيَّة",
 "size": "phone",
@@ -45,32 +20,43 @@
 "pause": 1500,
 "do": [
 "document.getElementById('tab-m').click()",
+"scrollTo(0,document.getElementById('more').offsetTop-60)"
+]
+},
+{
+"name": "1-after-open",
+"q": "ذُرِّيَّة",
+"size": "phone",
+"theme": "light",
+"pause": 1500,
+"do": [
+"document.getElementById('tab-m').click()",
 "scrollTo(0,document.getElementById('more').offsetTop-60)",
 "document.querySelector('#more .opens')?.click()"
 ]
 },
 {
-"name": "1-after-ex",
+"name": "1-after-ex-top",
 "q": "ذُرِّيَّة",
 "size": "phone",
 "theme": "dark",
-"pause": 2500,
-"full": 9000,
+"pause": 2000,
 "do": [
 "document.getElementById('tab-ex').click()",
-"[...document.querySelectorAll('#more .who')].map(n=>n.textContent).join(' / ')"
+"scrollTo(0,document.getElementById('more').offsetTop-60)"
 ]
 },
 {
-"name": "1-before-ex",
-"live": 1,
+"name": "1-after-slips",
 "q": "ذُرِّيَّة",
 "size": "phone",
-"theme": "dark",
+"theme": "light",
 "pause": 2500,
 "do": [
-"document.getElementById('tab-ex').click()",
-"[...document.querySelectorAll('#more .who')].map(n=>n.textContent).join(' / ')"
+"document.getElementById('tab-m').click()",
+"document.getElementById('shelf-merror')?.scrollIntoView()",
+"[...document.querySelectorAll('#more .shelf')].map(n=>n.id).join(' ')",
+"scrollTo(0,document.body.scrollHeight-2100)"
 ]
 },
 {
@@ -84,17 +70,6 @@
 "document.getElementById('more').scrollIntoView()",
 "document.querySelectorAll('#shelf-m .opens')[1]?.click()",
 "document.querySelectorAll('#shelf-m .mean').length+' '+document.querySelector('#shelf-m .rest')?.textContent"
-]
-},
-{
-"name": "1-hatta",
-"q": "حتى",
-"size": "phone",
-"theme": "dark",
-"pause": 1500,
-"do": [
-"document.getElementById('tab-m').click()",
-"scrollTo(0,document.getElementById('more').offsetTop-60)"
 ]
 }
 ]
