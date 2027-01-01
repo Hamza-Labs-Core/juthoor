@@ -2,7 +2,8 @@
 // A shadda belongs to the word, at its end too. A book that prints no harakat, or too few of them, leaves the question open, and then the page says so.
 const plain = c => /[إأآٱ]/.test(c) ? 'ا' : c === 'ى' ? 'ي' : c;
 // each letter: c, as it is compared; d, doubled; v, its vowel or sukun, also where an alif after it says it; free: a joining alif, whose vowel is not the word's
-export const spelled = s => { const l = [...s.normalize('NFC').matchAll(/([\u0621-\u063a\u0641-\u064a\u0671])([\u064b-\u0652\u0670]*)/g)].map(m => ({ c: plain(m[1]), d: m[2].includes('\u0651'), v: m[2].match(/[\u064e-\u0650\u0652]/)?.[0] || (m[2].includes('\u0670') ? '\u064e' : ''), bare: !m[2], free: /[اٱ]/.test(m[1]), h: m[1] === 'إ' ? 2 : m[1] === 'أ' ? 1 : 0 })); l.forEach((x, i) => { if (!x.v && l[i + 1]?.c === 'ا' && l[i + 1].bare) x.v = '\u064e'; }); l.marked = l.some(x => !x.bare); return l; };
+const TAN = { '\u064b': '\u064e', '\u064c': '\u064f', '\u064d': '\u0650' };
+export const spelled = s => { const l = [...s.normalize('NFC').matchAll(/([\u0621-\u063a\u0641-\u064a\u0671])([\u064b-\u0652\u0670]*)/g)].map(m => ({ c: plain(m[1]), d: m[2].includes('\u0651'), v: m[2].match(/[\u064e-\u0650\u0652]/)?.[0] || TAN[m[2].match(/[\u064b-\u064d]/)?.[0]] || (m[2].includes('\u0670') ? '\u064e' : ''), bare: !m[2], free: /[اٱ]/.test(m[1]), h: m[1] === 'إ' ? 2 : m[1] === 'أ' ? 1 : m[1] === 'آ' ? 3 : 0, y: m[1] === 'ى' })); l.forEach((x, i) => { if (!x.v && l[i + 1]?.c === 'ا' && l[i + 1].bare) x.v = '\u064e'; }); l.marked = l.some(x => !x.bare); return l; };
 const cached = new Map(), of = s => { if (typeof s !== 'string') return s; let x = cached.get(s); if (!x) { if (cached.size > 4000) cached.clear(); cached.set(s, x = spelled(s)); } return x; };
 // h: a hamza above its alif is no hamza below it: أَقسام is not إِقسام
 // 2: the same word. 1: it may be. 0: another word
@@ -10,6 +11,8 @@ export function which(word, seen) {
   const a = of(word), b = of(seen), z = a.length - 1; if (z < 0 || b.length - 1 !== z) return 0; let sure = 2;
   for (let i = 0; i <= z; i++) {
     const x = a[i], y = b[i]; if (x.c !== y.c || (x.h && y.h && x.h !== y.h)) return 0; if (!i && (x.free || y.free)) continue;
+    // a و or a ي after its own vowel, with nothing on it, is long and not doubled (نِيم is not نِيَّم); and an ى after a fatha is an alif (القُوَى is not قُوَيّ)
+    if (i && x.d && !y.d && !y.v && (i < z ? b[i - 1].v && b[i - 1].v === { و: '\u064f', ي: '\u0650' }[y.c] : y.y && b[i - 1].v === '\u064e')) return 0;
     if (i && x.d !== y.d) { if (y.d ? i < z || a.marked : i < z ? y.v : y.v && y.v !== '\u0652') return 0; sure = 1; }
     if (i === z) break; if (x.v && y.v && x.v !== y.v) return 0;
     if (!y.v && x.v && x.v !== '\u0652' && !('اوي'.includes(a[i + 1].c) && a[i + 1].bare && b[i + 1].bare)) sure = 1;

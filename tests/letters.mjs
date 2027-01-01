@@ -1,5 +1,5 @@
 // A shadda is a letter and not a haraka (page/lib/letters.js), a word names the others that have its letters, and a word that the books call a tribe says so in its meanings (build/peoples.mjs).
-import fs from 'fs'; import { sameLetters, skeleton, plainEnd } from '../page/lib/letters.js'; import { TWIN, fileOf, letters } from '../page/lib/placed.js'; import { which } from '../page/lib/which.js'; import { same } from '../page/lib/exact.js'; import { agree, tail } from '../page/lib/found.js'; import { fits } from '../page/lib/kin.js'; import { sounds } from '../page/lib/names.js'; import { open } from './browser.mjs';
+import fs from 'fs'; import { sameLetters, skeleton, plainEnd } from '../page/lib/letters.js'; import { TWIN, fileOf, letters } from '../page/lib/placed.js'; import { which } from '../page/lib/which.js'; import { same } from '../page/lib/exact.js'; import { agree, tail } from '../page/lib/found.js'; import { fits } from '../page/lib/kin.js'; import { sounds } from '../page/lib/names.js'; import { open } from './browser.mjs'; import { mend, odd } from '../page/lib/ta.js';
 let bad = 0; const D = new URL('../page/data/', import.meta.url), J = f => JSON.parse(fs.readFileSync(new URL(f, D), 'utf8')), ok = (t, v, more = '') => { console.log(v ? 'ok  ' : 'FAIL', t, v ? '' : more); if (!v) bad++; };
 const bare = w => w.normalize('NFC').replace(/[\u064b-\u0652\u0670]/g, ''), noShadda = w => w.normalize('NFC').replace(/[\u0651\u0652]/g, '');
 ok('a doubled letter is counted twice, and harakat are not', skeleton('غَفَّار') === 'غففار' && skeleton('غِفَار') === skeleton('غُفَار') && skeleton('رَبّ') === 'ربب' && skeleton('نَّجْم') === 'نجم');
@@ -18,6 +18,13 @@ for (const [, l] of all) {
 }
 ok(`each of ${words} words stands once among the words of its letters, and ${sets} name the same others whichever is open`, !uneven.length, uneven.length + ' ' + uneven.slice(0, 9)); ok('none with the ending that a sentence gives', !ends.length, ends.slice(0, 9)); ok('none with a letter more or less', !mixed.length, mixed.slice(0, 9));
 ok(`${pairs} pairs that differ in a shadda alone are two words everywhere`, !Object.keys(drop).length, Object.entries(drop).map(([k, v]) => k + ' ' + v.length + ' ' + v.slice(0, 6)).join(' | '));
+
+/* the letter before ة */
+const wrong = all.flatMap(([, l]) => l.filter(r => parseInt(r[2], 16) && odd(r[0])).map(r => r[0])); ok('no word of the books has another mark than a fatha before its ة', !wrong.length, wrong.length + ' ' + wrong.slice(0, 9));
+const of = w => J(fileOf(w).slice(5))[letters(w)] || [], in_ = (w, b) => of(w).some(r => r[0].normalize('NFC') === w.normalize('NFC') && parseInt(r[2], 16) >> b & 1); const to = async w => (await mend(w, of, async () => '')).normalize('NFC');
+for (const [w, is] of [['ذُرِيِّة', 'ذُرِّيَّة'], ['الذُّرِيِّةُ', 'الذُّرِّيَّةُ'], ['نُغْبُة', 'نُغْبَة'], ['شِيَعُة', 'شِيعَة'], ['طُفُولِيِّة', 'طُفُولِيَّة'], ['غُدٌة', 'غُدَّة'], ['رَضَّيْة', 'رَضَّى'], ['صِغْوُة', 'صِغْوَة'], ['صَغْوُة', 'صَغْوَة'], ['كِتَابَة', 'كِتَابَة'], ['غَفَّارَة', 'غَفَّارَة']]) { const got = await to(w); ok(`  ${w} leads to ${is}`, got === is.normalize('NFC'), got); }
+ok('القاموس counts for ذُرِّيَّة, and for the other reading of it that the root has', in_('ذُرِّيَّة', 12) && in_('ذِرِّيَّة', 12)); ok('صِغْوَة stands beside صَغْوَة', in_('صِغْوَة', 13) && in_('صَغْوَة', 13)); ok('a word that a book gives beside another is kept', in_('فُجْوَة', 2) && in_('فَجْوَة', 2));
+ok('no verb with a pronoun stands as a noun', !['صَوَّحَة', 'حَاجَيْة', 'بَيَّنْة', 'شَاكَرْة'].some(w => of(w).some(r => r[0].normalize('NFC') === w.normalize('NFC') && parseInt(r[2], 16))));
 
 /* the tribes */
 const row = w => (J(fileOf(w).slice(5))[letters(w)] || []).filter(r => r[3]?.folk && which(w, r[0])), folk = all.flatMap(([, l]) => l.filter(r => r[3]?.folk)); ok(`${folk.length} words are the names of tribes, by the rule`, folk.length > 900 && folk.length < 1600);

@@ -76,11 +76,30 @@ def noun_ends(s, art, root):
                 if p == 'ي' and s[-1][1]: continue                 # a doubled ي is part of the word
                 w[-1][2] = ''
                 if w[-1][0] == 'ي' and len(w) > 3 and w[-2][2] == A and root[-1] not in WEAK: w = w[:-1]; w[-1][2] = ''
-                if w[-1][0] == 'ت': out.append((cp(w[:-1]) + [['ة', '', '']], c, .5))
+                if w[-1][0] == 'ت' and s[len(w) - 1][2] != O and (len(w) < 3 or w[-2][2] != O): y = cp(w[:-1]) + [['ة', '', '']]; off = settle(y, root); out.append((y, c, 1.1 if off else .5))       # a silent ت, and one after a silent letter, is a verb's: صَوَّحَتْهُ, رَضَّيْتُهُ. After a misplaced vowel it is that of ة only where the word is there already
                 if w[-1][0] in 'ؤئ' : w[-1][0] = 'ء' if len(w) > 1 and w[-2][0] in 'اوي' else w[-1][0]
                 if w[-1][0] == 'ا' and weakend: y = cp(w); y[-1][0] = 'ى'; out.append((y, c, .54))
                 out.append((w, c, .55))
     return out
+
+
+def settle(ls, root):
+    """The letter before ة has a fatha or is a long alif, in every word. Another mark there is one that the print put on the wrong letter: النُغْبُةُ is النُغْبَةُ,
+    النَّطِيَحُة is النَّطِيحَة. Sets it right for the reading alone, not in the book's text, and says whether it did."""
+    if len(ls) < 3 or ls[-1][0] != 'ة' or ls[-2][0] in 'اى' or ls[-2][2] in ('', A): return False
+    x, y = ls[-2], ls[-3]; v = x[2]
+    if root[-1] == 'ه' and 'ه' not in bare(ls[:-1]) and v == I and x[0] != 'ء': ls[-1][0] = 'ه'; return False          # نَمِةٌ of ن م ه: the dots are the slip
+    if x[0] == 'ت' and root[-1] != 'ت' and v != O: ls[-1][0] = 'ه'; return False                       # مُطْفِئَتُة: the same
+    if len(ls) > 3 and y[0] in 'وي' and not y[1] and y[2] in (A, U if y[0] == 'و' else I) and ls[-4][2] == (U if y[0] == 'و' else I): y[2] = ''
+    elif v == O and not y[2] and y[0] not in LONG: y[2] = O
+    x[2] = A; return True
+
+
+def apart(a, b):
+    """In how many marks two spellings of the same letters differ: a vowel that is another one, a letter doubled in one only. A mark slips one letter, not further:
+    with two different vowels away from the end they are two words (صِغْوَة, صَغْوَة)."""
+    if any(x[2] and y[2] and x[2] != y[2] and O not in (x[2], y[2]) for x, y in zip(a[:-3], b[:-3])): return 9
+    return sum(bool(x[2] and y[2] and x[2] != y[2]) + (bool(x[1]) != bool(y[1])) for x, y in zip(a[:-1], b[:-1]))
 
 
 VERB = {3: {'123': 'I', '1ا23': 'III', 'أ123': 'IV', 'ت123': 'V', 'ت1ا23': 'VI', 'ان123': 'VII', 'ا1ت23': 'VIII', 'ا1ط23': 'VIII', 'ا1د23': 'VIII', 'ا123': 'IX', 'است123': 'X', 'اس123': 'X', 'ا12و23': 'XII', 'ا12ا3': 'XI', 'ا12و3': 'XIII', 'ا12ن3': '', 'ا12ن33': '', '1و23': '', '1ي23': '', '12و3': '', '12ي3': '', '1ن23': '', 'ت1و23': '', 'ت1ي23': '', 'ت12و3': '', 'ت1ن23': '', '123ى': '', 'م123': '', 'تم123': '', '1212': '', 'ا123ى': '', 'ا12ن3ى': '', 'ه123': '', '1ه23': '', '123م': '', '123ن': '', 'ا12ا33': ''},
@@ -170,17 +189,20 @@ class Reader:
         return [dict(x, ls=cp(x['ls'])) for x in self.seen[raw]]
 
     def read_(self, raw, root):
-        ls = parse(raw)
+        ls = parse(raw); slip = settle(ls, root)
         if len(ls) < 2 or not carries(ls, root): return []
         n = min(len(root), 5); out = []; pr = self.prior(n); strong = [c for c in root if c not in WEAK]
         for s, art, c0 in fronts(ls, root):
             for t, end, c1 in noun_ends(s, art, root):
-                pron = c1 >= .5
+                c1_ = c1; pron = c1 >= .5
                 if len(t) < 2: continue
                 if bare(t).endswith('وا') and not pron and fold(root[-1]) not in 'وي' or bare(t).endswith('وا') and len(t) > 2 and t[-2][2] == '' and t[-3][2] == U: continue
                 if t[0][0] == 'ت' and root[0] != 'ت' and t[-1][0] == 'ي' and end == '' and not art and root[-1] not in 'يو' and any(x[1] and x[2] == A for x in t[2:-1]): continue      # an order to a woman
                 if t[-1][0] == 'ت' and not art and end not in ('T', 'Ty') and root[-1] != 'ت' and t[-2][2] in (O, A): continue
                 if t[-1][0] == 'ه' and root[-1] != 'ه' and not pron: continue
+                e_ = re.search('ت(?:ها?|هما?|هن|كم?|نا)?$', bare(t)); e_ = e_ and e_.start()
+                if any(x[0] == 'ة' for x in t[:-1]) or root[-1] == 'ه' and root[-2:-1] != 'ت' and bare(t).endswith('ته') and len(t) > 3 and t[-3][2] == O: continue
+                if e_ and carries(t[:e_], root) and (e_ < len(t) - 1 or root[-1] != 'ت' and end != 'T' and (t[0][2] != I or t[0][0] in 'اإ') and t[e_ - 1][2] in (U, I, UN, IN) or pron and t[e_ - 1][2] == O) and t[e_ - 1][2] not in ('', A): continue       # a verb with what is joined to it: حَلْحَلْتُهُم
                 if n == 3 and not art and end not in ('T', 'Ty') and len(t) == 3 and t[1][1] and t[1][2] == I and root[1] not in 'وي': continue        # an order (قَتِّرْ)
                 if t[0][0] == 'ا' and any(x[2] for x in t) and not re.search('.ا.', bare(t)[1:]) and 'ه' not in root[-1:] and len(t) > 3: continue      # an order (اضْرِب), not a noun
                 b = seat_best(t, root, pr)
@@ -199,7 +221,7 @@ class Reader:
                 if not art and end not in ('T', 'Ty', 'i') and present_ok(t, root, n, end, c1 >= .5): c1 += .9 if t[0][0] != 'أ' or t[0][2] == U or root[1] in 'وي' or root[-1] in 'وي' else .2 + (c1 >= .5)
                 if t[0][0] == 'ي' and root[0] != 'ي' and not art and end not in ('T', 'Ty'): c1 += .5
                 if t[-1][0] == 'ا' and len(t) > 3 and root[-1] not in WEAK and re.search('[345]ا$', b[1]): c1 += .9 if art or t[-2][2] == A else .3
-                out.append({'ls': t, 'k': 'n', 'end': end, 'art': art, 'cost': b[0] + c0 + c1, 'sh': b[1], 'seat': b[3], 'pron': pron, 'st': b[2]})
+                out.append({'ls': t, 'k': 'n', 'end': end, 'art': art, 'cost': b[0] + c0 + c1, 'sh': b[1], 'seat': b[3], 'pron': pron, 'st': b[2], 'slip': slip or c1_ == 1.1})
             if art or c0 > .4: continue                       # no verb after ب ل ك
             out += self.verbs(s, root, n, c0)
         out.sort(key=lambda x: x['cost'])
@@ -350,7 +372,7 @@ def scan(rd, root, entries, books):
                     cue = None
                 if cue and not q:
                     tags.add(cue); h = max(h, 2); hits += 1; hits_art = rs[0]['art']
-                x = {'b': b, 'n': nth, 'j': j, 'i': i, 'w': cum[i], 'raw': m[0], 't': t, 'rs': rs, 'h': h, 'tags': tags, 'q': q, 'chk': r[5], 'colon': colon, 'spec': spec,
+                x = {'b': b, 'n': nth, 'j': j, 'i': i, 'w': cum[i], 'raw': m[0], 't': t, 'rs': rs, 'h': h, 'tags': tags, 'q': q, 'chk': r[5], 'colon': colon, 'spec': spec, 'tri': bool(re.match(r'\s*[)،,]?\s*[)،,(]?\s*مثلث[ةه]?(?![ء-ي])(?!\s*(?:ال(?!فاء|[اأ]ول)|ا?ت))', tail)),
                      'v': vol, 'p': page, 'start': cum[cue_at] if tags else cum[i], 'adj': bool(i and toks[i - 1].lstrip('وف') in PERSON), 'name': 0}
                 for a, v_, p_ in pages:
                     if a < m.start(): x['v'], x['p'] = v_, p_
@@ -440,7 +462,7 @@ class Words:
             w = {'k': k, 'm': m, 'ls': ls, 'occ': [], 'built': built, 'r': r}; self.by[self.key(ls, k)].append(w)
         else:
             w = ws[0]; a, b = known(m), known(w['m'])
-            if (w['built'] and not built) or (built == w['built'] and a > b): w['ls'], w['m'], w['built'], w['r'] = ls, m, built, r
+            if not r.get('slip') and ((w['built'] and not built) or (built == w['built'] and a > b)): w['ls'], w['m'], w['built'], w['r'] = ls, m, built, r
         w['occ'].append((x, r))
         if not r.get('infl'): w.setdefault('forms', []).append((built, -known(m), write(ls), ls, r))
         return w
@@ -455,7 +477,7 @@ def gather(rd, root, entries, books):
     occ = scan(rd, root, entries, books); W = Words(root)
     def rate(x):          # what is printed most fully comes first, so that it sets the word and the rest join it
         r = x['rs'][0]; ls = r['ls']; m = marks(ls)
-        return (-(full(m)), -known(m), r['cost'], -x['h'])
+        return (bool(r.get('slip')), -(full(m)), -known(m), r['cost'], -x['h'])
     clear, rest = [], []
     for x in occ:
         r = x['rs'][0]; second = next((y for y in x['rs'][1:] if y['k'] != r['k'] or skeleton(y['ls']) != skeleton(r['ls'])), None)
@@ -556,6 +578,17 @@ def other_root(root, ls, r, books):
     return False
 
 
+def clean(ls, other):
+    """Is this spelling printed without a slip: every letter has its mark, none doubles a letter after a sukun or gives a vowel to a long و or ي, and the shadda of the other spelling is not moved."""
+    for i, x in enumerate(ls[:-1]):
+        nx = ls[i + 1]
+        if x[2] in TAN or not x[2] and x[0] not in LONG and nx[0] not in 'اى' or x[2] == O and nx[1] or nx[0] in 'وي' and not nx[1] and nx[2] and nx[2] == x[2] and i + 2 < len(ls) and x[2] == {'و': U, 'ي': I}[nx[0]]: return False
+    return not (any(a[1] and not b[1] for a, b in zip(ls, other)) and any(b[1] and not a[1] for a, b in zip(ls, other)))
+
+
+SLIPS, TRI = [], []
+
+
 def finish(W):
     """Words -> records. sure: 3 explained in its place, 2 in two books or more, 1 used once, 0 doubtful."""
     out = []; self_root = W.root
@@ -571,12 +604,30 @@ def finish(W):
                 if any(x['h'] >= 2 and not x['adj'] for x, r in w['occ']) or len({x['b'] for x, _ in w['occ']}) > 3: continue
                 t = cp(w['ls'][:-1]); t[-1][2] = ''; base, _ = W.match(t, 'n')
                 if len(base) == 1 and base[0]['r']['sh'][0] in '1م' and w['r']['sh'] not in ('123ة',): base[0]['occ'] += [(x, dict(r, infl=1)) for x, r in w['occ']]; ws.remove(w)
-    for ws in W.by.values():
+    # A word that only a misplaced mark made, and that no other place has so, is the word of this root with the same letters that it stands nearest to: الذُّرِيِّةُ is الذُّرِّيَّةُ
+    for (k, s), ws in W.by.items():
+        for w in [w for w in ws if k == 'n' and all(r.get('slip') for _, r in w['occ'])]:
+            near = sorted((apart(w['ls'], y['ls']), i) for i, y in enumerate(ws) if y is not w and not all(r.get('slip') for _, r in y['occ']) and len(y['ls']) == len(w['ls']))
+            if near and near[0][0] <= (3 if len(near) == 1 and len(w['ls']) > 4 else 2) and (len(near) < 2 or near[1][0] > near[0][0]): y = ws[near[0][1]]; SLIPS.append((self_root, write(w['ls']), write(y['ls']), near[0][0], ' '.join(x['raw'] + '/%d' % x['b'] for x, _ in w['occ'][:3]))); y['occ'] += w['occ']; ws.remove(w)
+            else:
+                if all(r.get('pron') for _, r in w['occ']): ws.remove(w)          # only ever with something joined to it, so as likely a verb: حَتَّدُته
+                SLIPS.append((self_root, write(w['ls']), '', len(near), ' '.join(x['raw'] + '/%d' % x['b'] for x, _ in w['occ'][:3])))
+    # مُثَلَّثةً: the book gives the first letter all three vowels, so it has the other two words too, where the root has them
+    for (k, s), ws in W.by.items():
+        for w in ws if k == 'n' else ():
+            for x, r in [o for o in w['occ'] if o[0].get('tri')]:
+                for y in ws:
+                    a, b = w['ls'], y['ls']
+                    if y is not w and len(a) == len(b) and a[0][2] in (A, U, I) and b[0][2] in (A, U, I) and a[0][2] != b[0][2] and not apart(a[1:] + [a[-1]], b[1:] + [b[-1]]) and not any(z['b'] == x['b'] for z, _ in y['occ']): y['occ'].append((x, r)); TRI.append((self_root, write(a), write(b), x['b']))
+    for (k, _), ws in W.by.items():
         for w in ws:
             w['twin'] = 0
             if len({x['b'] for x, _ in w['occ']}) == 1 and len(w['occ']) < 2 and not any(x['spec'] for x, _ in w['occ']):
                 for y in ws:
-                    if y is not w and (len({x['b'] for x, _ in y['occ']}) >= 2 or len(y['occ']) > 3) and sum(a[0] is not None and b[0] is not None and a != b for a, b in zip(w['m'], y['m'])) == 1: w['twin'] = 1
+                    if y is w or not (len({x['b'] for x, _ in y['occ']}) >= 2 or len(y['occ']) > 3) or sum(a[0] is not None and b[0] is not None and a != b for a, b in zip(w['m'], y['m'])) != 1: continue
+                    gap = min([abs(x['i'] - z['i']) for x, _ in w['occ'] for z, _ in y['occ'] if x['b'] == z['b'] and x['n'] == z['n'] and x['j'] == z['j'] and x['i'] != z['i']], default=9) if clean(w['ls'], y['ls']) else 9
+                    if gap > 2: w['twin'] = 1
+                    elif gap < 2 and k == 'n': w['beside'] = 1       # printed beside the other, the book gives both: وصَغْوَةُ وصِغْوَةُ
     for ws in W.by.values():
         for w in ws:
             best = {}; tags = Counter(); names = Counter(); adj = 0; hmax = 0; heads = 0
@@ -591,6 +642,7 @@ def finish(W):
             sure = 3 if hmax >= 2 and heads else 2 if len(plain) > 1 else 1
             f = w.get('forms')
             if not f: continue
+            f = [y for y in f if not y[4].get('slip')] or f
             lo = min((b, k) for b, k, *_ in f); same = [y for y in f if (y[0], y[1]) == lo]; n1 = Counter(y[2] for y in same)
             top = max(same, key=lambda y: (n1[y[2]], -y[4]['cost'])); w['ls'], w['r'], w['built'] = top[3], top[4], top[0]
             r = w['r']; c = min(y[4]['cost'] for y in same)
@@ -600,6 +652,7 @@ def finish(W):
             if not w['built'] and other_root(self_root, w['ls'], r, len(plain)): sure = min(sure, 1)
             if w['k'] == 'n' and r['sh'].endswith(('3ين', '3ون', '4ين', '4ون')) and not r['art'] : sure = min(sure, 1) if hmax < 3 else sure
             if sure == 0 and any(first(x, y) for x, y in w['occ']) and not w['twin']: sure = 3
+            if w.get('beside') and not w['twin']: sure = max(sure, 3)
             t = [k for k in ('pl', 'msd', 'dim', 'fem', 'one') if tags[k] and tags[k] * 2 >= max(1, heads)]
             nm = names.most_common(1)[0][0] if names else 0
             if nm and names[nm] * 2 <= heads: nm = 0

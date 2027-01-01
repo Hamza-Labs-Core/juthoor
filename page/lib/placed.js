@@ -7,7 +7,7 @@ import { spelled, which } from './which.js';
 import { waznOf } from './wazn.js';
 import { dress, HARAKA, modern, same } from './exact.js';
 import { isTool } from './small.js';
-import { slip } from './slips.js';
+import { slip } from './slips.js'; import { mend, odd } from './ta.js';
 export const TWIN = { v: 90, n: 91 };          // in place of the number of a reading: the verb, or the noun, of two that are spelled the same
 export const SHARDS = 256, MARKS = /[\u064b-\u065f\u0670]/g;
 export const letters = w => w.replace(MARKS, '').replace(/[أإآٱ]/g, 'ا').replace(/ى$/, 'ا').replace(/ى/g, 'ي').replace(/^ا[ءئويت]ت(?=..)/, 'ات');
@@ -130,6 +130,8 @@ const isOwn = (y, one) => !!y.in?.length && !!y.listed && (letters(y.listed) ===
 // What a search means, from the letters to the roots: the one way in for the page, the Worker's pages, the API and the word check. M: the analysis; R: the roots; load: a file by its address; at: 99 and up for a fruit that would open as another word: its number among the words of the list that are spelled so. A smaller one is a place in the answer, and the page takes it from there
 // sure: false where the word came with its harakat and no source here has it so. The readings are then only near ones
 export async function look(M, R, q, load, at = 0, inside = false) {
+  // a mark on the wrong letter before ة: ذُرِيِّة is ذُرِّيَّة
+  if (!inside && odd(q)) q = await mend(modern(q), async w => (await load(fileOf(w)))[letters(w)] || [], async w => { const { list, sure } = await look(M, R, w, load, 0, true), y = list[0]; return sure && y?.listed !== undefined && kindOf(y) === 'v' ? y.lex : ''; });
   const twin = { [TWIN.v]: 'v', [TWIN.n]: 'n' }[at]; if (twin) at = 0; const { one, list: raw } = await readings(M, R, modern(q)); if (raw[0]?.asRoot && raw.length < 2 && / |\.|-/.test(q.trim())) return { one, list: raw, sure: true }; if (raw[0]?.name) return { one, list: raw, sure: true };
   const marked = HARAKA.test(one), old = R.old || {}; let l = await candidates(one, raw, load, async w => (await readings(M, R, w)).list);
   for (const a of raw) if (a.asRoot && !l.some(c => c.how === 'word' && c.row && (c.y.roots || []).includes(a.key))) l.push({ y: a, how: 'root', q: 0, fit: 1, i: l.length });
