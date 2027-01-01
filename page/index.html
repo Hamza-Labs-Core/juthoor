@@ -16,7 +16,7 @@
 <header id="top">
  <div class="bar"><a id="home" href="#">جذور</a>
   <form id="f" role="search"><input id="q" type="search" lang="ar" maxlength="60" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-label="كلمة أو جذر" placeholder="اكتب كلمة أو جذرا"><button>ابحث</button></form>
-  <button id="theme" type="button" aria-label="ليل أو نهار"><i></i></button></div>
+  <button id="set" type="button" aria-label="النهار والليل وحجم النص والإنجليزية" aria-haspopup="true" aria-expanded="false" aria-controls="sets"><i></i></button></div>
  <nav id="trail" aria-label="الكلمات التي زرتها" hidden><button id="prev" type="button" aria-label="رجوع"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button><ol></ol><button id="next" type="button" aria-label="تقدم"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button></nav>
 </header>
 <main>
@@ -29,19 +29,20 @@
  </section>
  <section id="scene">
   <div id="sky" aria-hidden="true"></div><div id="tree" aria-hidden="true"></div>
-  <div id="say"><h1 id="word" lang="ar"></h1><p id="heard"></p><div id="tell" aria-live="polite"></div><div id="alts" role="group" aria-label="قراءات الكلمة أو أقرب الكلمات"></div></div>
+  <div id="say"><h1 id="word" lang="ar"></h1><p id="heard"></p><div id="tell" aria-live="polite"></div><div id="gist" class="leaf" hidden></div><div id="alts" role="group" aria-label="قراءات الكلمة أو أقرب الكلمات"></div></div>
   <div id="leaves"></div>
  </section>
  <script>
 // The word of the address stands under a sky from the first moment, before any file of the page has come
 { let m; try { m = decodeURIComponent(location.pathname).match(/^\/(جذر|كلمة)\/([^/]+)/); } catch {} if (m) { document.getElementById('word').textContent = m[1] === 'جذر' ? [...m[2]].join(' ') : m[2].replace(/_/g, ' '); document.getElementById('tell').innerHTML = '<p>أفتحها لك</p>'; } }
 </script>
- <div id="tabbar"><div id="tabs" role="tablist" aria-label="ما في الكتب عن الكلمة" hidden></div><button class="slide first" type="button" tabindex="-1" aria-hidden="true" hidden><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button><button class="slide last" type="button" tabindex="-1" aria-hidden="true" hidden><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button></div>
+ <div id="tabbar"><button id="up" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21v-8M12 16l-3-2.5M12 14.5l3-2.5M12 3a5 5 0 0 0-4.6 3A4 4 0 0 0 7 13.5h10A4 4 0 0 0 16.6 6 5 5 0 0 0 12 3z"/></svg><span>الشجرة</span></button><div id="tabs" role="tablist" aria-label="ما في الكتب عن الكلمة" hidden></div><button class="slide first" type="button" tabindex="-1" aria-hidden="true" hidden><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button><button class="slide last" type="button" tabindex="-1" aria-hidden="true" hidden><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button></div>
  <section id="more" role="tabpanel" hidden></section>
  <section id="strata" role="tabpanel" aria-label="المعاجم من الأحدث إلى الأقدم"></section>
  <section id="rock"></section>
 </main>
 <article id="read"><h1>جذور: معجم عربي على الجذور</h1><p>اكتب أي كلمة عربية لترى جذرها ووزنها وأجزاءها، ومعانيها كما وردت في أربعة عشر معجما، من كتاب العين إلى تاج العروس، بالجزء والصفحة، ومعها المترادف والضد والأمثلة من القرآن والحديث والشعر والعامية. الموقع مجاني وبلا إعلانات.</p><p>ابدأ من جذر: <a href="/جذر/كتب">ك ت ب</a>، <a href="/جذر/علم">ع ل م</a>، <a href="/جذر/سلم">س ل م</a>، <a href="/جذر/رحم">ر ح م</a>، <a href="/جذر/نور">ن و ر</a>، <a href="/جذر/صبر">ص ب ر</a>، <a href="/جذر/حكم">ح ك م</a>، <a href="/جذر/قلب">ق ل ب</a>، <a href="/جذر/شكر">ش ك ر</a>، <a href="/جذر/سمع">س م ع</a>، <a href="/جذر/جمل">ج م ل</a>، <a href="/جذر/نفس">ن ف س</a></p></article>
+<div id="sets" role="group" aria-label="القراءة" hidden></div>
 <div id="sorry" role="alert" hidden><p>لم تكتمل الصفحة. أحاول مرة أخرى.</p><button type="button" onclick="again()">أعد التحميل</button></div>
 <dialog id="pair"></dialog><dialog id="all"></dialog><dialog id="report" aria-labelledby="report-t"></dialog>
 <i id="lit" aria-hidden="true" hidden></i>

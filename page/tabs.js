@@ -173,16 +173,26 @@ async function everywhere() {
 }
 
 /* synonyms, opposites, the old tribes' words and all the rest */
-const SECTION = { synonym: 'المترادفات', opposite: 'ضد الكلمة', contrary: 'كلمة لمعنيين متضادين', shade: 'الفرق بين المتقاربين', form: 'صيغ من الجذر بمعنى واحد', dialect: 'لغات القبائل والأقاليم', variant: 'لغات لم تنسب إلى قبيلة', plural: 'الجموع', verb: 'تصريف الفعل ومصادره', feminine: 'المؤنث', diminutive: 'التصغير', figure: 'المجاز', proverb: 'الأمثال', origin: 'المعرب والدخيل', itba: 'الإتباع', place: 'المواضع والبلدان', name: 'الأعلام والقبائل', plant: 'النبات', animal: 'الحيوان', error: 'ما نبهوا على الخطأ فيه', dispute: 'ما اختلف فيه العلماء' };
+export const SECTION = { synonym: 'المترادفات', opposite: 'ضد الكلمة', contrary: 'كلمة لمعنيين متضادين', shade: 'الفرق بين المتقاربين', form: 'صيغ من الجذر بمعنى واحد', dialect: 'لغات القبائل والأقاليم', variant: 'لغات لم تنسب إلى قبيلة', plural: 'الجموع', verb: 'تصريف الفعل ومصادره', feminine: 'المؤنث', diminutive: 'التصغير', figure: 'المجاز', proverb: 'الأمثال', origin: 'المعرب والدخيل', itba: 'الإتباع', place: 'المواضع والبلدان', name: 'الأعلام والقبائل', plant: 'النبات', animal: 'الحيوان', error: 'ما نبهوا على الخطأ فيه', dispute: 'ما اختلف فيه العلماء' };
 export const IN = { pair: ['synonym', 'opposite', 'contrary', 'shade', 'form'], dia: ['dialect', 'variant'], more: Object.keys(SECTION).slice(7) };
 const TIE = { synonym: x => x.k === 'said' ? 'مرادف' : 'يفسر به', opposite: x => ({ ضد: 'ضد', نقيض: 'نقيض', خلاف: 'خلاف' })[x.k] || 'ضد', shade: () => 'يفرق عن', form: () => 'بمعنى', variant: () => 'لغة في', itba: () => 'إتباع لـ' };
-export async function sections(tab) {
+export async function sections(tab, kinds = IN[tab]) {
   const load = { pair: Said.relations, dia: Said.dialects, more: Said.more }[tab], mine = asked();
   const item = k => x => { const li = el('li', 'rel'), top = el('p', 'pairs');
     if (TIE[k] && x.to) { top.append(X.link(x.to, 'to')); if (x.w) top.append(el('small', '', `${TIE[k](x)} «${x.w}»`)); } else if (k === 'error' && x.to) top.append(el('b', '', x.w || ''), el('small', '', `لا «${x.to}»`)); else if (k === 'proverb') top.append(el('b', '', x.to)); else if (x.w) { top.append(el('b', '', x.w)); if (x.l) top.append(el('small', '', x.l.join('، '))); } else if (x.l) top.append(el('b', '', x.l.join('، ')));
     if (k === 'contrary') top.append(el('small', '', x.two ? x.two.join('، وضده: ') : x.k ? 'بشك من الكتاب' : '')); if (x.by) top.append(...x.by.map(([n]) => el('small', 'tribe', n))); if (x.to && k === 'dialect') top.append(el('small', '', `يقولون: ${x.to}`)); if (top.firstChild) li.append(top);
     li.append(el('p', 'quote', x.t)); if (x.u) li.append(note('الكلمة المقصودة مستنتجة من السطر.')); li.append(x.f && x.tr ? (() => { const s = el('p', 'srcs'); const by = [...new Set(x.r.map(p => X.books[p[0]].title))]; s.append(by.slice(0, 3).join('، ') + (by.length > 3 ? ` و${ar(by.length - 3)} غيرها` : ''), ' ', X.link(wsp(x.tr), '')); s.lastChild.textContent = `تحت ${wsp(x.tr)}`; return s; })() : from(x.r)); return li; };
-  const all = () => load(X.model.said), box = parts(tab, IN[tab].map(k => ({ id: k, title: SECTION[k], n: X.model.has[k], make: async () => { let l = (await all())[k] || []; if (mine) { const at = x => { const s = x.w && mine(x.w) ? said_(x.w) : 0; return s ? 2 - s : 2; }; l = [0, 1, 2].flatMap(n => l.filter(x => at(x) === n)); } const b = some(l, item(k), 8, k); if (tab !== 'dia') return b; const d = el('div'); d.append(note('هذا ما دونه علماء اللغة عن لغات العرب القديمة، وليس تسجيلا مباشرا لها.'), b); return d; } }))); return box;
+  const all = () => load(X.model.said), box = parts(tab + kinds[0], kinds.map(k => ({ id: k, title: SECTION[k], n: X.model.has[k], make: async () => { let l = (await all())[k] || []; if (mine) { const at = x => { const s = x.w && mine(x.w) ? said_(x.w) : 0; return s ? 2 - s : 2; }; l = [0, 1, 2].flatMap(n => l.filter(x => at(x) === n)); } const b = some(l, item(k), 8, k); if (tab !== 'dia') return b; const d = el('div'); d.append(note('هذا ما دونه علماء اللغة عن لغات العرب القديمة، وليس تسجيلا مباشرا لها.'), b); return d; } }))); return box;
+}
+
+/* the words that mean the same, and the opposite: the words alone, each to open, and what the books say of them one tap away */
+export async function kin() {
+  const rel = await Said.relations(X.model.said) || {}, mine = asked(), d = el('div', 'kin'), key = w => plainOf(w).replace(/^ال/, '');
+  for (const [k, t] of [['synonym', 'مثلها'], ['opposite', 'ضدها']]) {
+    const by = new Map(); for (const x of rel[k] || []) { if (!x.to || (mine && !(x.w && mine(x.w)))) continue; const n = key(x.to), had = by.get(n), b = new Set((x.r || []).map(p => p[0])); if (had) { b.forEach(v => had.b.add(v)); had.n++; if (/[\u064b-\u0652]/.test(x.to) && !/[\u064b-\u0652]/.test(had.to)) had.to = x.to; } else by.set(n, { to: x.to, b, n: 1 }); }
+    const l = [...by.values()].filter(x => !/ /.test(x.to.trim())).sort((a, b) => b.b.size - a.b.size || b.n - a.n); if (!l.length) continue; const p = el('p', k), put = l => l.forEach(x => p.append(X.link(x.to.replace(/^ال/, '').replace(/^(.[\u064b-\u0650]?)\u0651/, '$1').replace(/[\u064b-\u0650]$/, ''), 'chip'))); p.append(el('b', '', t)); put(l.slice(0, 7)); if (l.length > 7) { const m = X.btn(`و${ar(l.length - 7)} غيرها`, 'jump', () => { m.remove(); put(l.slice(7)); }); p.append(m); } d.append(p);
+  }
+  const n = ['synonym', 'opposite'].reduce((s, k) => s + (rel[k]?.length || 0), 0); if (!n) return d; const box = el('div', 'all'), b = X.btn(d.firstChild ? 'من قال ذلك؟' : `مترادفات كلمات أخرى من الجذر، ${ar(n)}`, 'jump', async () => { box.hidden = !box.hidden; b.ariaExpanded = String(!box.hidden); if (!box.firstChild) { const s = await sections('pair', ['synonym', 'opposite']); await s.done; box.append(s); } }); b.ariaExpanded = 'false'; box.hidden = true; d.append(b, box); return d;
 }
 
 /* today's spoken words, apart from the old tribes' */

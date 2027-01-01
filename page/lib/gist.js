@@ -1,0 +1,35 @@
+// The short answer: of all that the books say of a word, the one line that says it in the fewest words, as the book has it. Nothing is written here and nothing is cut inside: the line ends where the book ends its clause, and the whole passage is one tap away.
+const bare = s => s.replace(/[\u064b-\u065f\u0670]/g, ''), flat = s => bare(s).replace(/[إأآٱ]/g, 'ا').replace(/ى/g, 'ي');
+const words = s => flat(s).match(/[\u0621-\u064a]+/g) || [];
+// what a line says when it says nothing: "well known", "see above", how it is vowelled, its plural alone
+const EMPTY = /^(?:و?(?:معروف|معروفه|معروفة|معروفان|م|ج|مثله|مثلها|منه|ايضا|كذلك|واحد|واحدته|واحدتها|بالضم|بالفتح|بالكسر|بالتحريك|محركه|محركة|والجمع|جمعه|جمعها|جمع|اي|هو|هي|قد|مضي|ذكره|ذكرها|تقدم|لغه|لغة|فيه|فيها|مصدر|الاسم|اسم|وهو|وهي|ما|في|من|علي|عن|به|بها|له|لها)$)/;
+const VOICE = /^(?:قال|وقال|قالت|يقال|ويقال|فيقال|تقول|وتقول|يقول|يقولون|ويقولون|انشد|وانشد|قوله|وقوله|كقوله|كقولك|كقولهم|ومنه|وفي|وفلان|وقيل|قيل|وقد|فقال|والجمع|وجمعه|وجمعها|ج|واحدته|والواحده|والواحدة|وتصغيره|والنسبه|والنسبة|كما|ولا|ولم|وليس|لانه|لان|سمي|سميت|وسمي|واصله|وبه|بالضم|بالفتح|بالكسر|والضم|والفتح|والكسر|مثل|وزان|كصبور|محركه|محركة)$/;
+// A line may end at a full stop or a semicolon. At a comma only when what follows begins something else: a plural, a form of the verb, who said it
+function clauses(t) {
+  const out = []; let at = 0; for (const m of t.matchAll(/[.؛:;،,](?=[\s()\]»"]|$)|\s\.\.\.\s|\s\(/g)) { const end = m.index, c = m[0].trim(); if (end - at < 2) continue; out.push([end, c]); } out.push([t.length, '']); return out;
+}
+// one line out of a passage: [the text, how good it is], or null. head: where the word itself stands in it, [from, to]
+export function lineOf(text, from, to) {
+  const t = text.replace(/[⟦⟧]/g, ' '), rest = t.slice(to); let lead = rest.match(/^["»)\]]*\s*(?:[:،,]|\s)\s*/)?.[0] ?? ''; const colon = /[:]/.test(lead), set = colon || (/^\s*["»)\]]/.test(rest) && /[(«\["]\s*$/.test(t.slice(0, from + 1).slice(-3) + t.slice(from, from + 1)));
+  const said = t.slice(to + lead.length), ends = clauses(said); let best = null;
+  for (const [e, c] of ends) {
+    const body = said.slice(0, e).trim(), w = words(body); if (c === ':' || c === '(' || c === '...') { if (c === ':' || e > 110) break; }
+    if (e > 130) break; const real = w.filter(x => !EMPTY.test(x)).length; if (!real || (w.length < 2 && !set && e < said.length)) continue; const next = words(said.slice(e, e + 60))[0] || '', ok = c === '.' || c === '؛' || c === '' || (/[،,]/.test(c) && (VOICE.test(next) || real > 1)); if (!ok) continue;
+    if (VOICE.test(w[0]) || EMPTY.test(w[0]) && real < 2) break; if ((body.match(/[(«[]/g) || []).length !== (body.match(/[)»\]]/g) || []).length) continue;
+    // the best line is one clause of four to ten words that opens with its word and a colon
+    const n = w.length, s = (set ? 20 : 0) + (c === '.' || c === '؛' || !c ? 12 : VOICE.test(next) ? 9 : 0) - Math.abs(n - 5) * 2.2 - (n > 14 ? 12 : 0) - (/[؟!\d٠-٩]/.test(body) ? 12 : 0) + Math.min(real, 4) * 2; if (!best || s > best[1]) best = [e, s];
+  }
+  if (!best) return null; const end = to + lead.length + best[0]; return { t: t.slice(from, end).replace(/\s+/g, ' ').trim().replace(/[،,:\s]+$/, ''), s: best[1], whole: end >= t.replace(/[.\s]+$/, '').length, end };
+}
+// rows: [{ i, t, from, to, books: how many, first: it opens the passage }]
+export function gist(rows) {
+  let best = null; for (const r of rows) { const l = lineOf(r.t, r.from, r.to); if (!l) continue; const s = l.s + Math.min(r.books, 6) * 3 + (r.first ? 10 : 0) + (l.whole ? 5 : 0); if (!best || s > best.s) best = { ...l, s, i: r.i }; } return best;
+}
+// A quality is told with the verb it comes from: "الجَمَال: الحُسْن، وقد جَمُلَ فهو جَمِيل". The line runs from the start of the passage to the word
+export function madeOf(text, at, len) {
+  const t = text.replace(/[⟦⟧]/g, ' '), before = t.slice(0, at), m = before.match(/(?:^|[.؛]\s*)([^.؛]{6,110}?)(?:فهو|فهي|وهو|فأنا|فَهُوَ|فَهُوَ|وَهُوَ|فَهِيَ)\s*\(?$/); if (!m) return null; const from = before.length - m[0].length + (m[0].length - m[0].trimStart().length) + (/^[.؛]/.test(m[0].trim()) ? 1 : 0), line = t.slice(from, at + len).replace(/\s+/g, ' ').trim(), w = words(line); if (w.length < 4 || w.length > 18 || VOICE.test(w[0]) || /\.\.\./.test(line)) return null;
+  return { t: line, s: 30 - Math.abs(w.length - 7) * 1.5, from, end: at + len, whole: false };
+}
+// Do two lines say the same? They share most of the words that carry the meaning
+const core = (t, n) => new Set(words(t).slice(n).filter(x => !EMPTY.test(x) && !VOICE.test(x)).map(x => x.replace(/^(?:وال|فال|بال|كال|لل|ال)/, '').replace(/(?:ه|ها|هم)$/, '').replace(/[اويه]/g, '')));
+export const alike = (a, b) => { const x = core(a, 1), y = core(b, 1); let n = 0; for (const w of x) if (y.has(w)) n++; return n >= Math.min(x.size, y.size) * .5; };

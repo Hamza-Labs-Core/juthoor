@@ -1,1 +1,8 @@
-{"shots":[{"name":"now-ilm-phone","q":"علم","size":"phone"},{"name":"now-ilm-wide","q":"علم","size":"wide"}]}
+{"shots":[
+{"name":"ilm-phone","q":"علم","size":"phone"},
+{"name":"ilm-wide","q":"علم","size":"wide"},
+{"name":"sabr-phone-night","q":"صبر","size":"phone","theme":"dark"},
+{"name":"ilm-phone-full","q":"علم","size":"phone","full":3600},
+{"name":"ilm-wide-deep","q":"علم","size":"wide","do":["scrollTo(0,700)"]},
+{"name":"ilm-phone-m","q":"علم","size":"phone","do":["document.querySelector('#tab-m').click()"],"pause":2200}
+]}
