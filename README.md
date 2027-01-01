@@ -1,6 +1,6 @@
 # Juthoor (جذور)
 
-A free Arabic dictionary by root. Arabic is a forest here, and every root is a tree: type any word, joined or plain (فأسقيناكموه), and the page finds its root, draws the tree with the word's family on it, and shows what 14 classical dictionaries say, word for word, with volume and page.
+A free Arabic dictionary by root. Arabic is a forest here, and every root is a tree: type any word, joined or plain (فأسقيناكموه), and the page finds its root, draws the tree with the word's family on it, and shows what the classical dictionaries say, word for word, with volume and page.
 
 - **Every meaning once**, with all the books that say it. Verses, poetry and hadith, synonyms and opposites, the old tribes' dialects and today's spoken words each have their own tab.
 - **Any word opens**, on the tree and in the books' texts, and back always returns to the same place.

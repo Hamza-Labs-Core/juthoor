@@ -9,7 +9,7 @@ import glob, json, os, sys
 from collections import Counter, defaultdict
 src, dst = sys.argv[1:3]
 here = os.path.dirname(os.path.abspath(__file__))
-books = json.load(open(here + '/books.json', encoding='utf-8'))
+books = [b for b in json.load(open(here + '/books.json', encoding='utf-8')) if b['rule'] != 'word']      # those that go by words come later: build/by_word.py
 os.makedirs(dst, exist_ok=True)
 for f in glob.glob(dst + '/[en]-*.json'): os.remove(f)
 by, feet = defaultdict(list), {}

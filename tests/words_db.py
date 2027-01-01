@@ -2,8 +2,9 @@
 import glob, json, re, sqlite3, sys, collections
 PAGE, DB, SITE = sys.argv[1:4]; c = sqlite3.connect(DB); s = sqlite3.connect(SITE); bad = collections.Counter(); n = collections.Counter(); LET = re.compile('[\u0621-\u063a\u0641-\u064a]'); show = lambda *x: bad[x[0]] < 4 and print('NOT', *x)
 def no(*x): show(*x); bad[x[0]] += 1
+books = [b['id'] for b in json.load(open(PAGE + '/s/index.json', encoding='utf-8'))['books']]; num = {k: i for i, k in c.execute('select id,key from source')}; ours = [num[b] for b in books]; place = {i: n for n, i in enumerate(ours)}      # the site counts its books by their age, and the database gives each a number that stays
 root = dict(c.execute('select id,root from root')); text = {}; by_piece = collections.defaultdict(list)
-for i, r, b, nth, head, v, p, inf, piece in c.execute('select * from entry'): by_piece[piece].append((i, root[r], b, nth, head, v, p, inf))
+for i, r, b, nth, head, v, p, inf, piece in c.execute('select * from entry'): by_piece[piece].append((i, root[r], place[b], nth, head, v, p, inf))
 for piece, l in by_piece.items():
     seen = collections.Counter(); at = {}
     for r, b, head, v, p, inf, paras in json.load(open(f'{PAGE}/{piece}.json', encoding='utf-8')): at[r, b, seen[r, b]] = (head, v, p, inf, paras); seen[r, b] += 1
@@ -19,7 +20,7 @@ def sig(rows):
     d = collections.defaultdict(set)
     for w, r, b, v, p, how in rows: d[w].add((r, b, v, p, how))
     return collections.Counter((w, frozenset(x)) for w, x in d.items())
-a = sig(s.execute('select w.word||"/"||w.nth,r.root,book,volume,page,how from word_roots l join words w on w.id=l.word join roots r on r.id=l.root')); b = sig(c.execute('select w.word||"/"||w.nth,r.root,source,volume,page,how from word_root l join word w on w.id=l.word join root r on r.id=l.root where w.on_site=1 and (source is null or source<14)'))
+a = sig((w, r, None if b is None else ours[b], *x) for w, r, b, *x in s.execute('select w.word||"/"||w.nth,r.root,book,volume,page,how from word_roots l join words w on w.id=l.word join roots r on r.id=l.root')); b = sig(c.execute('select w.word||"/"||w.nth,r.root,source,volume,page,how from word_root l join word w on w.id=l.word join root r on r.id=l.root where w.on_site=1 and (source is null or source in (' + ','.join(map(str, ours)) + '))'))
 n['words with their roots, books and pages'] = sum(a.values())
 for k in (a - b): no('word of the site that the database has otherwise', k[0])
 listed = collections.defaultdict(set)

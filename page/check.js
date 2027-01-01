@@ -37,7 +37,7 @@ export class Checker {
     if (!p) { p = this.text(`${d}/${String(i).padStart(3, '0')}.txt`).then(t => { const m = new Map(); for (const l of t.split('\n')) { const x = l.split('\t'); m.set(x[0], x); } return m; }); this.f.set(id, p); p.catch(() => this.f.delete(id)); }
     return p;
   }
-  // {n: times, books, diac} when the 14 books use this exact spelling
+  // {n: times, books, diac} when the books use this exact spelling
   async inBooks(w) {
     const r = (await this.file(shelf(this.ix.from, w))).get(w); return r ? { n: +r[1], books: +r[2], diac: r[3] } : null;
   }
