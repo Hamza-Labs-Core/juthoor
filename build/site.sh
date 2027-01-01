@@ -35,7 +35,7 @@ node build/came.mjs page                                     # how a word that n
 node build/peoples.mjs page                                  # the words that the books call a tribe or a people, in their own words
 node build/small.mjs page                                    # loan words and names that have an article but no root
 for i in 0 1 2 3; do PART=$i/4 node --max-old-space-size=3000 build/gists.mjs page/data page/data/g > "$tmp/gists-$i" 2>&1 & eval g$i=$!; done; for i in 0 1 2 3; do eval wait \$g$i || { cat "$tmp/gists-$i"; exit 1; }; tail -1 "$tmp/gists-$i"; done      # the short meaning of each word, as places in what the books say
-[ ! -d "$from/library" ] || python3 build/library.py "$from/library" page/data page/data/lib "$(node -p "JSON.parse(require('fs').readFileSync('site.json','utf8')).library.sets.join()")" "$(node -p "(JSON.parse(require('fs').readFileSync('site.json','utf8')).library?.hidden_books || []).join()")"      # the other language books: poetry, proverbs, grammar, measures (docs/LIBRARY.md)
+[ ! -d "$from/library" ] || python3 build/library.py "$from/library" page/data page/data/lib "$(node -p "JSON.parse(require('fs').readFileSync('site.json','utf8')).library.sets.join()")" "$(node -p "(JSON.parse(require('fs').readFileSync('site.json','utf8')).library?.hidden_books || []).join()")" "$from/relations/quran/text"      # the other language books: poetry, proverbs, grammar, measures (docs/LIBRARY.md)
 node --max-old-space-size=5000 build/uses.mjs page      # a word that no book explains: the sentences in which the books use it
 node build/forest.mjs page/data
 node --max-old-space-size=5000 build/found.mjs page

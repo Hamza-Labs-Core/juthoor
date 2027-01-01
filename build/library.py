@@ -1,5 +1,5 @@
-"""The other language books, for the places of a word: poetry, proverbs, what other books say of the root, grammar by particle and صرف by measure. usage: python3 build/library.py SETS DATA OUT WHICH [HIDDEN]
-SETS: a folder with set-1, set-2 ... and editions-1.tsv, out of the private store (docs/LIBRARY.md says what is in them). DATA: page/data, to leave out the lines of poetry that the site has under the same root. OUT: page/data/lib. WHICH: the sets that the page shows, with commas. HIDDEN: Shamela's numbers of the books that site.json hides, with commas.
+"""The other language books, for the places of a word: poetry, proverbs, what other books say of the root, grammar by particle and صرف by measure. usage: python3 build/library.py SETS DATA OUT WHICH HIDDEN QURAN
+SETS: a folder with set-1, set-2 ... and editions-1.tsv, out of the private store (docs/LIBRARY.md says what is in them). DATA: page/data, to leave out the lines of poetry that the site has under the same root. OUT: page/data/lib. WHICH: the sets that the page shows, with commas. HIDDEN: Shamela's numbers of the books that site.json hides, with commas. QURAN: its text, a file for each sura, so that no verse stands among the poems (build/scripture.py).
 None of the text is in the repository, and on the site the pieces (c-, e-, l-, p-, v-, w-) are read from the private store (build/store/pack.py).
 man.json    { books: [[title, author, 0 if its page numbers are not the printed ones]], v, p, e, w: [what each file begins with], m: { measure: how many }, g: { particle: [chapters, those about it alone] }, n: "root lines proverbs passages" }
 books.json  [[title, author, editor, publisher, edition, year], ...]: the credits
@@ -8,6 +8,7 @@ v-NNN  { root: [[line, word, [[book, volume, page], ...], poet or 0], ...] }. A 
 p-NNN  { root: [[proverb, word, book, volume, page, [what is said of it]], ...] }    e-NNN  { root: [[book, head, volume, page, [paragraphs], 1 if the head is to be shown over them], ...] }
 w-NNN  { measure: [[book, heading, volume, page, [[root, example], ...], paragraph], ...] }    g.json  { particle: [[book, heading, volume, page, file, place, letters, particles in its heading], ...] }, the text in c-NNN"""
 import json, os, re, sys, glob, collections
+from scripture import Quran
 SETS, DATA, OUT, WHICH = sys.argv[1:5]; HIDE = {int(x) for x in (sys.argv[5] if len(sys.argv) > 5 else '').split(',') if x}; os.makedirs(OUT, exist_ok=True); [os.remove(f) for f in glob.glob(OUT + '/*')]
 def rows(n):
     for s in WHICH.split(','):
@@ -36,11 +37,13 @@ def put(fam, d, cap=60_000):
 def named(n):
     n = re.sub(r'\s+(?:ترثي|ترثيه|يرثي|يرثيه|يهجو|يمدح|يصف|وهي|وهو)(?:\s.*)?$', '', re.sub(r'^ت\s+', '', n.strip())); n = re.sub('^أبي(?= )', 'أبو', re.sub('^امر[ئأ](?= )', 'امرؤ', n))
     return '' if re.match(r'(?:ال)?(?:شعر|شاعر|آخر|راجز|أول|ثانية|ثالثة|رابعة)ك?(?:\s|$)', n) or re.match(r'(?:بعض|أخت|أم|أب|بنت|ابنت|زوج|حاضنت|غير)(?:ه|ها|هم)(?:\s|$)', n) or re.match('(?:ترثي|يرثي)', n) else n
-V = {}
+V, holy, no = {}, Quran(sys.argv[6]), 0
 for t, ws, at, poets in rows('verses'):
+    if holy.prose(t, any(named(n) for n, _ in poets)): no += 1; continue
     k = vk(t); g = V.setdefault(k, [clean(t), ws, [], collections.Counter()]); g[2] += [x for x in ([b(a), v, p] for a, v, p in at if a not in HIDE) if x not in g[2]]
     for n, l in poets:
         if named(n): g[3][named(n)] += len(l)
+print(no, 'verses of the Quran and comments, which the books print like lines of poetry, left out of the poetry')
 has = collections.defaultdict(set)
 for f in glob.glob(DATA + '/said/x-*.json'):
     for r, l in json.load(open(f, encoding='utf8')).items():
