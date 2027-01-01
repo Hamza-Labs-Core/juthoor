@@ -7,7 +7,7 @@ Git holds the code. The books' text and the words are data, and live in the site
 | R2, bucket `juthoor`, `packs/` | the text that readers see: entries, editors' notes, meanings, examples. Every piece is gzipped by itself and stands in a pack with its like |
 | R2, `words/` | the table of the word check (`worker/check_words.js`), one file of 14 MB, read once and kept for as long as a Worker lives |
 | R2, `source/` | the files that the site and the databases are made from (`site.json`, `data`) |
-| R2, `source/words-….db.xz` | what `juthoor-words` holds, as a file, so that the next version can tell what changed. `source/words.json` names it |
+| R2, `source/words-….db.xz` | what `juthoor-words` holds, as a file, so that the next version can tell what changed. `source/words.json` names it, and the one before, which stays until the words change again |
 | D1, `juthoor-words` | sources, roots, entries, words, and a row for each book that puts a word under a root: volume, page, and which entry. `entry.piece` names the piece in R2 that holds its text. No text of a book |
 | D1, `juthoor-spellings` | every spelling of the owner's library, with its counts and readings |
 

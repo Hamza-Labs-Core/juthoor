@@ -145,6 +145,7 @@ jobs:
           node tests/live.mjs
           node tests/voice.mjs
           node tests/voice_silma.mjs
+          node tests/voice_silma.mjs spoken
           TIMED
 
       # Nothing goes public until "open" in site.json is true and every piece is there. Until then main stays green and says what is missing.

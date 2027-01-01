@@ -1,23 +1,23 @@
 # The site's own voice
 
-A word is asked for. If its sound is kept, it plays. If not, Hamsa makes it once and it is kept for everyone after. When there is no sound, the reader's own device speaks, as before.
+A word is asked for. If its sound is kept, it plays. If not, the company makes it once and it is kept for everyone after. The formal words are read by one voice, and the words of each country by a voice of that country, or by another of the site's voices where it has none. **Nobody is asked to have a voice on their device** (the owner, 1 January 2027: "whats the point of APIs if we need local"). Only when the site can give no sound does an Arabic voice that the device already has say the word, without a word about it. Where there is none either, the page says «لا صوت لهذه الكلمة الآن».
 
-**It is on, on Hamsa's free credit alone.** No payment was agreed. `total_sounds` stops it well before the credit ends, and from then on the device speaks the words that are not kept.
+**The formal words are Silma's** on the owner's $10 plan, and the countries' words Hamsa's on the free credit it gives once. Nothing beyond these was agreed, and the sums below keep to them.
 
-**The voice is Idrees**, picked on 29 December 2026 by Juthoor's owner, who heard the voices on Hamsa's page for formal Arabic. Adnan was ruled out: he doesn't read the harakat. Don't go back to him, and listen for this first in any other voice.
+**Before Silma the voice was Idrees**, picked on 29 December 2026 by Juthoor's owner, who heard the voices on Hamsa's page for formal Arabic. Adnan was ruled out: he doesn't read the harakat. Don't go back to him, and listen for this first in any other voice.
 
 ## Switches, in `site.json` under `voice`
 
 | Setting | |
 |---|---|
-| `on` | `false` takes every made sound off the site at the next publish, and the device speaks. A browser that already has a sound may play it for one more day |
+| `on` | `false` takes every made sound off the site at the next publish. A browser that already has a sound may play it for one more day |
 | `maker`, `model`, `voice`, `version` | who speaks. `hamsa` + `realtime` + `Salem` or `Tamim`, or `hamsa` + `jobs` + a voice's ID or name for the others. A name (`Idrees`) is looked up once in Hamsa's list of voices, only among those of formal Arabic. If it fits none or more than one, nothing is made: put the ID there instead. A new voice makes its own sounds; the old ones stay kept, so going back costs nothing |
 | `total_sounds` | how many new sounds may ever be made, all months together, what failed included. The free credit is given once, so this never starts again. Raise it only when there is new credit |
 | `month_sounds` | how many new sounds may be made in a month. Other forms of a word (فَأَسْقَيْنَاكُمُوهُ) get at most half |
 | `ahead_sounds` | how many of the words made ahead of time, in a month. 0 is none |
 | `megabytes` | when the store is this full, nothing new is made |
 | `say` | a word it says wrong, and what to give it instead: `{"ضَيْثَم": "ضَيْثَمْ"}`. With `#1` to `#9` after it, the same word again in another take: `{"كَرِيم": "كَرِيم#1"}`. Only that word is made again |
-| `leave` | words left to the device |
+| `leave` | words that this voice does not read |
 
 The key is the secret `HAMSA_API_KEY` in GitHub. The workflow hands it to Cloudflare at each publish. It needs two scopes at Hamsa, both on TTS: Create, and View to look the voice up. Create on Realtime is needed only for Salem and Tamim.
 
@@ -31,14 +31,14 @@ On 30 December 2026 Juthoor's owner asked for Silma in place of Hamsa, picked Ab
   "lands": { … as it is … }}
 ```
 
-- **How the sounds change over:** word by word. The first time a word is asked for after the switch, Silma makes it and it is kept. Idrees's sounds are not deleted. Where Silma can't make a word (its limit is reached, it is down, or it said the word wrong three times), the one kept of Idrees plays, and only then the device. Putting the old block back brings him back at no cost.
+- **How the sounds change over:** word by word. The first time a word is asked for after the switch, Silma makes it and it is kept. Idrees's sounds are not deleted. Where Silma can't make a word (its limit is reached, it is down, or it said the word wrong three times), the one kept of Idrees plays, and only then is there none. Putting the old block back brings him back at no cost.
 - **Its price is by the character**, harakat included as far as its page tells: 5,000 once for free, then $10 a month for 100,000 or $50 a month for 1,000,000 (read 30 December 2026). Plans renew by themselves and are not paid back, and what goes over a plan is charged (terms 8.3).
 - **`month_characters`** therefore stops it by itself before the plan is used up. Every asking counts, also one that failed. `renews` is the day of the month on which the plan began, so that its month and ours are the same. `total_characters` is the same for a credit that is given once. Each company is counted apart (`silma/word` in `?state`).
 - **`at_once`**: the free plan lets one sound be made at a time, the $10 and $50 plans two. The others wait in line.
 - **The store is the nearer limit:** a word is about 40 KB as it comes and as much again at one loudness, so 900 MB hold about 11,000 words, a month of the $10 plan. When it is full, no new word is made, and the words kept go on playing. For more, the sounds have to be kept as MP3 or in R2.
 - **All the words once:** the 120,684 words and 10,024 syllables of the first list are 928,000 characters, one month at $50. The 332,571 real words of the newer list would be about 2.4 million. Count about a tenth more for words said wrong and asked for again.
 - **What it cuts:** Silma sometimes ends a file before the word is over. In the first trial the م of الضَّيْثَم was swallowed in nine voices of ten, and كُتِب stopped in Abdulaziz's last vowel. The files came so from Silma: only quiet was taken off here. `cut` in `heard.js` finds such a sound, and the word is asked for again like one with a wrong haraka.
-- **Countries:** Silma has only a Saudi model, `silma-tts-v2-ksa`. For it, write `"ksa": {"maker": "silma", "model": "silma-tts-v2-ksa", "voice": "NAME"}` in `lands.voices`. The others stay with Hamsa (`lands.maker`).
+- **Countries:** Silma has only a Saudi model, `silma-tts-v2-ksa`, which reads some of the countries' words (below).
 - The same seed gives the same sound, so each take has another seed. **What stands after the word** (`ends` in `voice-makers.js`): a comma, then for a word that came back wrong Silma's own pause, `<break time="500ms"/>`, then a comma again. On 26 hard words the comma let one be cut (مُؤْمِن) and the pause two (كُتِب, كَرِيم), never the same ones. The pause isn't read aloud and isn't charged for (`x-billed-characters`), and its quiet is taken off like any other (30 December 2026, trial 6). Comma and pause together give the comma's sound, for one letter more.
 - **Its pace on the $10 plan:** two sounds a second and 2,000 a day, as its answers say. `gap` in `voice-makers.js` keeps to the first. What Silma says it charged (`x-billed-characters`) is what is counted against `month_characters`.
 
@@ -52,28 +52,40 @@ A speaker's own recording is brought to the same loudness in the reader's browse
 
 Idrees slips now and then. On 30 December 2026 a reader heard مِرْبَع wrong. The text sent was right, with every mark; the first vowel of the kept sound measured as u (مُرْبَع). The same text asked again came back right. Of 39 words tried as they are written, 3 or 4 had another first vowel or something said after the word. Other ways to write the word (a last sukun, a tanwin, a full stop, a kashida) slip too, so no spelling cures it. 11,587 words that three books or more have share their letters with a commoner word.
 
-So each sound is measured before it is kept (`worker/heard.js`, about 3 ms): the first haraka, by the two lowest tones of the mouth, and the length. One that is clearly wrong is asked for again, three takes in all, each counted in `total_sounds`. If all three are wrong the word is left to the reader's device, for good. Sounds kept earlier are measured when they are next played. A doubtful sound passes, and the other harakat are not checked: those need an ear. `/api/voice?w=WORD&level` says what was found. A sound brought in with PUT is not judged.
+So each sound is measured before it is kept (`worker/heard.js`, about 3 ms): the first haraka, by the two lowest tones of the mouth, and the length. One that is clearly wrong is asked for again, three takes in all, each counted in `total_sounds`. If all three are wrong the word is left without a sound, for good. Sounds kept earlier are measured when they are next played. A doubtful sound passes, and the other harakat are not checked: those need an ear. `/api/voice?w=WORD&level` says what was found. A sound brought in with PUT is not judged.
 
-## A country's own words, in that country's voice
+## A country's own words
 
-**Off.** `voice.lands.on` in `site.json` is `false`. When it is on, the spoken words under عامية and النطق are read by a voice of their country, and Idrees keeps the formal words. The order is: a speaker's own recording where there is one, named beside it; the country's voice; the reader's device, as before.
+On since 1 January 2027, when the owner heard two Egyptian words and said they sound Egyptian. **Of the other countries nobody has judged a voice by ear.**
+
+Under عامية and النطق a word is read by the first of these that can:
+
+1. **a speaker's own recording**, where there is one, with the speaker's name beside it (2,392 words, most of Palestine and Morocco);
+2. **the country's own voice** at Hamsa: Egypt, Palestine, Jordan, Syria, Lebanon, Iraq, the Emirates, Bahrain, Qatar, Kuwait, Oman;
+3. **one of the site's other voices** (`spare`), at Silma. It reads for a country with no voice, for a word its own voice can't be given, when Hamsa sends nothing, and when Hamsa's credit is used up.
+
+**Who reads what, and why.** Silma has formal Arabic and the Saudi of Najd, and no other dialect (its model page, read 1 January 2027), so Egypt and the rest stay with Hamsa. Saudi words go to Silma, whose plan renews each month, so that Hamsa's one-time credit is left for the countries that have nobody else. Most of our Saudi words are of the Hijaz and the voice is of Najd.
+
+**The spare voice** is one of two. Abdulaziz, who reads the formal words, reads Tunisia, Morocco, Algeria, Libya, Sudan, Yemen, Chad and Mauritania, with every letter and haraka as the word is written: it is the word they say, not their accent, and the note under both tabs says so. A neighbour's voice would have passed for the real one. He has no g, and the Saudi voice says ق so: a word with گ, or with Egypt's ج, goes to that voice, written with ق. The Gulf's words go to it too. That its ق is a g, nobody has heard here yet.
 
 | Setting, under `voice.lands` | |
 |---|---|
-| `on` | `false`, or `voice.on` false, takes the countries' sounds off at the next publish |
-| `voices` | the country and the name of its voice, or its ID. Take a line out and that country goes back to the device. Hamsa names two for each: egy Mariam, Samir; pls Amjad, Layan; jor Lana, Jasem; syr Dalal, Mais; leb Carla, Majd; irq Lyali, Fatma; ksa Hiba, Fahd; uae Salma, Dima; bah Mazen, Ruba; qat Deema, Faisal; kuw Mai, Hatem; oma Aisha, Jaber. A name is looked up among the voices of that country alone |
-| `total_sounds` | how many may ever be made. They also count in `voice.total_sounds` and `month_sounds`, so the whole stays inside the same credit |
+| `on` | `false`, or `voice.on` false, takes all these sounds off at the next publish |
+| `voices` | the country and the name of its voice, or its ID. Take a line out and the spare voice reads that country. Hamsa names two for each: egy Mariam, Samir; pls Amjad, Layan; jor Lana, Jasem; syr Dalal, Mais; leb Carla, Majd; irq Lyali, Fatma; ksa Hiba, Fahd; uae Salma, Dima; bah Mazen, Ruba; qat Deema, Faisal; kuw Mai, Hatem; oma Aisha, Jaber. A name is looked up among the voices of that country alone |
+| `total_sounds` | how many of the countries' sounds Hamsa may ever make |
+| `credit_sounds` | how many sounds of any kind Hamsa may ever have been asked for, Idrees's included. This is what keeps to the free credit: 1,500 at 0.027 credits are 41 of the 50, and the trials, which the site does not count, took about 3 |
 | `model` | `jobs`, 2 credits a minute, with the same two scopes that the key needs for Idrees. `realtime` is 3 and needs Create on Realtime |
-| `say`, `leave` | as above, for one country: `{"egy": {"أَوِي": "أَوِيّ"}}`, `{"egy": ["أَوِي"]}` |
+| `say`, `leave` | as above, for one country and its own voice: `{"egy": {"أَوِي": "أَوِيّ"}}`, `{"egy": ["أَوِي"]}`. What is left out goes to the spare voice |
+| `spare` | `on`; the Saudi voice (`maker`, `model`, `voice`); `for`, the countries it reads; and `month_characters`, how much of the month's characters all the spare reading may take, so that the formal words keep the rest. 30,000 are about 3,000 words |
 
-- **No voice at Hamsa:** Morocco, Algeria, Tunisia, Libya, Sudan, Yemen, Chad, Mauritania. There a recording is played if there is one (Morocco has the most), else what was played before. Qatar and Kuwait have a voice but hardly a word in the data.
-- **Several countries on one word:** the first one named that has a voice. Where the source names only a region, a voice of that region reads it (`REGION` in `page/voice-text.js`), and the page still shows the region.
-- **Kept apart:** the country is part of the name a sound is kept under, so شال in Egypt and in Palestine are two sounds and neither is ever taken for Idrees.
-- **What may be asked for:** only the 42,274 words and short phrases of the spoken data (`build/voice_lands.mjs`). Words marked rude are left out, and so are 27 phrases that stand in the Quran. `/api/voice?c=egy&w=WORD`; the keeper's calls take `c` too.
-- **If a country is refused** (403, or its voice not found), that country alone rests for a day and the device speaks. Idrees is not touched.
-- **Spelling:** the voice is given what the page shows, with its vowels. The g of Cairo (گ) is given as ج to Egypt and as ق to Iraq and the Gulf; in the Levant such a word is left to the device.
+- **Several countries on one word:** the first one named that has a voice of its own, else the first. Where the source names only a region, a voice of that region reads it (`REGION` in `page/voice-text.js`), and the page still shows the region.
+- **Kept apart:** the country is part of the name a sound is kept under, so شال in Egypt and in Palestine are two sounds. A spare sound has no country: two that are written alike are one sound.
+- **The page's own estimate** of how a country without a source says a word is read by a spare voice, never by the country's own: `&of=` names the formal word, and the Worker works the estimate out again before anything is made.
+- **What may be asked for:** only the words and short phrases of the spoken data, 86,012 with their countries (`build/voice_lands.mjs`). Words marked rude have no play button, and 60 phrases that stand in the Quran are never read. `/api/voice?c=egy&w=WORD`. The keeper's calls take `c` too, and `&spare` for the sound of the other voice.
+- **If a country is refused** (403, or its voice not found), that country alone rests for a day. If a company's key or credit is refused, that company alone rests, and the other goes on.
+- **Spelling:** the voice is given what the page shows, with its vowels. The g of Cairo (گ) is given as ج to Egypt's own voice and as ق to Iraq's and the Gulf's; in the Levant such a word goes to the spare voice.
 
-**May the free key use them?** Yes. Tried on 29 December 2026 with nine words of Egypt, Palestine and the Emirates (`build/voice_trial_lands.mjs`): all twelve voices were found and eight words were made, for 0.017 credits each. For جَمَل in Egypt's voice Hamsa answered with an empty sound and charged next to nothing. Hamsa's pricing page still gives "Dialectal voices" to Pro and Business only, so this may change. No test can tell whether a voice really speaks the dialect: that has to be heard. The words of these tests don't pass through the site's count, so `total_sounds` was lowered from 1000 to 970 for them and the first ten, and to 884 for 83 more on 30 December (`build/voice_trial.mjs`, trials 2 and 3).
+**May the free key use them?** Yes. Tried on 29 December 2026 with nine words of Egypt, Palestine and the Emirates (`build/voice_trial_lands.mjs`): all twelve voices were found and eight words were made, for 0.017 credits each. For جَمَل in Egypt's voice Hamsa answered with an empty sound and charged next to nothing. Hamsa's pricing page still gives "Dialectal voices" to Pro and Business only, so this may change. No test can tell whether a voice really speaks the dialect: that has to be heard. The words of these tests don't pass through the site's count, and neither do the 93 of Idrees's trials (`build/voice_trial.mjs`): `credit_sounds` leaves room for them.
 
 **What all of them cost once,** worked out from what Idrees's ten words cost for each letter: about 1,160 credits. The eight words of the test were cheaper, and give about 900. By country: Palestine and the southern Levant 670, Emirates 200, Egypt 135, Syria 65, Saudi Arabia 45, Iraq 30, Lebanon and Oman 4 each. One month of Pro has 5,000. Its price is $85 a month billed yearly; the page says that yearly saves 15%, so one month alone should be about $100. A real voice may be slower or quicker. They take about 1 GB, more than `megabytes` allows with the formal words.
 

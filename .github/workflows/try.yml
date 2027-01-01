@@ -100,6 +100,7 @@ jobs:
           node tests/live.mjs
           node tests/voice.mjs
           node tests/voice_silma.mjs
+          node tests/voice_silma.mjs spoken
           TIMED
 
       - name: Pack the books as for the store, and compare each piece
