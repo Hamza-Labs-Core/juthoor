@@ -8,7 +8,7 @@ const VOICE = /^(?:جمعه|جمعها|قال|وقال|قالت|يقال|ويق�
 const GRAMMAR = /^(?:و|او|غيره|وقوم|قوم|فهو|فهي|وهم|عليه|اليه|عنه|المقيس|القياس|لازم|متعد|كسمع|كضرب|كنصر|كمنع|كفرح|ككرم|ويثلث|كمتربه|كمتربة|باب|وبابه|نصر|ضرب|طرب|فهم|دخل|قطع|جلس|ظرف|سهل|بوزن|وزن|يتعدي|ويلزم|المصدر|الاخيره|الاخيرة|للواحد|والجمع|والجميع|وجمع|يكون|تكون|يقال|بضم|بفتح|بكسر|وكسر|وضم|وفتح|الزجاج|سيبويه|اللحياني|كراع|كذلك|وكذلك)$/;
 // A line may end at a full stop or a semicolon. At a comma only when what follows begins something else: a plural, a form of the verb, who said it
 // and where the book goes on, with no mark, to the plural, the باب, or that the thing is well known: "الرَّجُلُ ضِدُّ الْمَرْأَةِ وَالْجَمْعُ رِجَالٌ"
-const H = '[\\u064b-\\u0652\\u0670]*', soft = l => l.split('|').map(w => [...w].join(H) + H).join('|'), ON = RegExp(`\\s(?=(?:${soft('والجمع|وجمعه|وجمعها|وبابه|ويقال|ومعروف|معروف|معروفة|معروفان|ومعروفة|والانثى|والأنثى|وواحدته|وواحده|وتصغيره|وتصغيرها|بالكسر|بالفتح|بالضم|بضم|بفتح|بكسر')})(?![\\u0621-\\u064a]))`, 'g');
+const H = '[\\u064b-\\u0652\\u0670]*', soft = l => l.split('|').map(w => [...w].join(H) + H).join('|'), ON = RegExp(`\\s(?=(?:${soft('والجمع|وجمعه|وجمعها|وبابه|ويقال|ومعروف|معروف|معروفة|معروفان|ومعروفة|والانثى|والأنثى|وواحدته|وواحده|وتصغيره|وتصغيرها|بالكسر|بالفتح|بالضم|بضم|بفتح|بكسر|الواحدة|الواحد|واحدته|واحدتها|واحده|واحدها')})(?![\\u0621-\\u064a]))`, 'g');
 function clauses(t) {
   const out = []; let at = 0; const all = [...t.matchAll(/[.؛:;،,](?=[\s()\]»"]|$)|\s\.\.\.\s|\s\(/g), ...[...t.matchAll(ON)].map(m => ({ 0: '~', index: m.index }))].sort((a, b) => a.index - b.index); for (const m of all) { const end = m.index, c = m[0].trim(); if (end - at < 2) continue; out.push([end, c]); } out.push([t.length, '']); return out;
 }
@@ -19,13 +19,15 @@ export function lineOf(text, from, to, key = '') {
   const t = text.replace(/[⟦⟧]/g, ' '), rest = t.slice(to); let lead = rest.match(/^["»)\]]*\s*(?:[:،,]|\s)\s*/)?.[0] ?? ''; const colon = /[:]/.test(lead); let set = colon || (/^\s*["»)\]]/.test(rest) && /[(«\["]\s*$/.test(t.slice(0, from + 1).slice(-3) + t.slice(from, from + 1)));
     // "كَتَبَه كَتْباً وكِتاباً: خَطَّه": what stands before the colon is only how the word is built, and the meaning comes after it
   if (!set && own.length > 1) { const m = rest.match(/^[^:.؛]{2,60}:\s/); if (m && words(m[0]).length && words(m[0]).every(x => form(x) || EMPTY.test(x) || GRAMMAR.test(x) || /^ك[\u0621-\u064a]{3,5}$/.test(x))) { lead = m[0]; set = true; } }
+  // and how it is read, or of what it is said: «الورد بالفتح: مشموم», «الورد من كل شجرة: نورها»
+  { const m = t.slice(to + lead.length).match(/^[\s(]*ب\u0650?ال(?:\u0652)?(?:فَ?تْ?ح|ضَّ?مّ?َ?|كَ?سْ?ر|تَّ?حْ?رِ?يك)[\u064b-\u0652]*[\s):،]+/) || (!set && t.slice(to + lead.length).match(/^(?:مِ?نْ?|فِ?ي)[\u064b-\u0652]*\s(?:ك[\u064b-\u0652]*ل[\u064b-\u0652]*|ج[\u064b-\u0652]*م[\u064b-\u0652]*ي[\u064b-\u0652]*ع[\u064b-\u0652]*)\s[^:.؛،,]{2,24}:\s/)); if (m) { lead += m[0]; if (/:\s*$/.test(m[0])) set = true; } }
   const said = t.slice(to + lead.length), ends = clauses(said); let best = null;
   for (const [e, c] of ends) {
-    const body = said.slice(0, e).trim(), w = words(body); if (c === ':' || c === '(' || c === '...') { if (c === ':' || e > 110) break; }
-    if (e > 130) break; let real = w.filter(x => !EMPTY.test(x) && !GRAMMAR.test(x) && !(own.length > 1 && form(x))).length; if (!real && /^(?:ما|الذي|التي|من)$/.test(w[0]) && w.length > 1) real = 1; if (!real || (w.length < 2 && !set && e < said.length)) continue; const next = words(said.slice(e, e + 60))[0] || '', ends_ = c === '~' || VOICE.test(next) || form(next), ok = c === '.' || c === '؛' || c === '' || c === '~' || (/[،,]/.test(c) && (ends_ || real > 1)); if (!ok) continue;
-    if (VOICE.test(w[0]) || EMPTY.test(w[0]) && real < 2 && !(w[0] === 'من' && c === '~') && !(/^(?:ما|الذي|التي)$/.test(w[0]) && w.length > 1)) break; if ((body.match(/[(«[]/g) || []).length !== (body.match(/[)»\]]/g) || []).length) continue;
+    let body = said.slice(0, e).trim(), cut = 0; if (/\($/.test(t.slice(0, from + 1).replace(/[^(]$/, '')) && /\)$/.test(body) && !body.includes('(')) { body = body.slice(0, -1); cut = e - said.slice(0, e).lastIndexOf(')'); } const w = words(body); if (c === ':' || c === '(' || c === '...') { if (c === ':' || e > 110) break; }
+    if (e > 130) break; let real = w.filter(x => !EMPTY.test(x) && !GRAMMAR.test(x) && !(own.length > 1 && form(x))).length; if (!real && /^(?:ما|الذي|التي|من)$/.test(w[0]) && w.length > 1) real = 1; if (!real || (w.length < 2 && !set && e < said.length)) continue; const next = words(said.slice(e, e + 60))[0] || '', ends_ = c === '~' || VOICE.test(next) || form(next), ok = c === '.' || c === '؛' || c === '' || c === '~' || (/[،,]/.test(c) && (ends_ || real > 1 || (set && /^و/.test(next)))); if (!ok) continue;
+    if (VOICE.test(w[0]) || EMPTY.test(w[0]) && real < 2 && !(w[0] === 'من' && c === '~') && !(w[0] === 'اسم' && w.length > 1 && !EMPTY.test(w[1])) && !(/^(?:ما|الذي|التي)$/.test(w[0]) && w.length > 1)) break; if ((body.match(/[(«[]/g) || []).length !== (body.match(/[)»\]]/g) || []).length) continue;
     // the best line is one clause of four to ten words that opens with its word and a colon
-    const n = w.length, s = (set ? 20 : 0) + (c === '.' || c === '؛' || !c ? 12 : ends_ ? 11 : 0) - (w.some((x, i) => i > 1 && form(x)) ? 5 : 0) - Math.abs(n - 5) * 2.2 - (n > 14 ? 12 : 0) - (/[؟!\d٠-٩]/.test(body) ? 12 : 0) + Math.min(real, 4) * 2; if (!best || s > best[1]) best = [e, s]; if (c === '~' || (/[،,]/.test(c) && form(next)) || (c === '.' && /^(?:ضد|نقيض|خلاف)$/.test(w[0]))) break;
+    const n = w.length, s = (set ? 20 : 0) + (c === '.' || c === '؛' || !c ? 12 : ends_ ? 11 : 0) - (w.some((x, i) => i > 1 && form(x)) ? 5 : 0) - Math.abs(n - 5) * 2.2 - (n > 14 ? 12 : 0) - (/[؟!\d٠-٩]/.test(body) ? 12 : 0) + Math.min(real, 4) * 2; if (!best || s > best[1]) best = [e - cut, s]; if (c === '~' || (/[،,]/.test(c) && form(next)) || (c === '.' && /^(?:ضد|نقيض|خلاف)$/.test(w[0]))) break;
   }
   if (!best) return null; const end = to + lead.length + best[0]; return { set, t: t.slice(from, end).replace(/\s+/g, ' ').trim().replace(/[،,:\s]+$/, ''), s: best[1], whole: end >= t.replace(/[.\s]+$/, '').length, end };
 }
@@ -41,6 +43,8 @@ export function madeOf(text, at, len) {
 // Do two lines say the same? They share most of the words that carry the meaning
 const stem = x => x.replace(/^(?:وال|فال|بال|كال|لل|ال)/, '').replace(/(?:ه|ها|هم)$/, '').replace(/[اويه]/g, '');
 const core = t => { const w = words(t), h = stem(w[0] || ''); return new Set(w.slice(1).filter(x => !EMPTY.test(x) && !VOICE.test(x) && !GRAMMAR.test(x)).map(stem).filter(x => x && x !== h)); };
+// the words that two lines share
+export const common = (a, b) => { const y = core(b); return [...core(a)].filter(x => y.has(x)); };
 export const alike = (a, b) => { const x = core(a), y = core(b); let n = 0; for (const w of x) if (y.has(w)) n++; return n > 0 && n >= Math.min(x.size, y.size) * .5; };
 // Does a line share a word of weight with what Ibn Faris says that the whole root comes back to?
 export const shares = (line, root) => { const x = core(line), y = core(root); for (const w of x) if (w.length > 2 && y.has(w)) return true; return false; };
