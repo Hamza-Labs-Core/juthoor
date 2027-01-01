@@ -1,15 +1,15 @@
 name: Backup
-# Looks at what is there. Only on its own branch for now. It prints numbers alone: the log is public
+# Is all of the site's data backed up? It only reads, and prints numbers alone: the log is public. On its own branch for now
 on:
   push:
     branches: [backup]
 permissions:
   contents: read
 jobs:
-  facts:
+  check:
     if: github.ref == 'refs/heads/backup'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -20,4 +20,4 @@ jobs:
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version: 22
-      - run: node backup/facts.mjs; node build/store/used.mjs
+      - run: node --no-warnings backup/check.mjs --all
