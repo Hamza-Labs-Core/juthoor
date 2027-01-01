@@ -1,4 +1,4 @@
-"""Words that must come out of the 14 books, and some that must not. usage: cases.py WORDS.db"""
+"""Words that must come out of the books, and some that must not. usage: cases.py WORDS.db"""
 import sqlite3, sys
 c = sqlite3.connect(sys.argv[1]); bad = 0
 MUST = {'ضثم': 'ضَيْثَم', 'تنج': 'تُنْجِيّ', 'توج': 'تاج تِيجَان تَوَّج تَتَوَّج مُتَوَّج أَتْوَاج تائِج', 'نجي': 'نَجَا نَجْوَة نَجْوى أَنْجَى نَاجَى انْتَجَى اسْتَنْجَى نَجِيّ نَجاة مَنْجاة',

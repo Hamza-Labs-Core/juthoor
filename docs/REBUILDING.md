@@ -19,6 +19,8 @@ python3 tests/check_verbatim.py entries dump 0
 node tests/run_cases.mjs
 ```
 
+A book that goes by words (`"rule": "word"` in `build/books.json`) needs no more than the first line: its `blocks/ID.jsonl`, from the first chapter on, is `by-word/ID.jsonl` in the private data, and `build/by_word.py` does the rest at every build ([DATA.md](DATA.md)).
+
 `split.py` also writes `entries/roots.txt`. Copy it to `data/roots.txt` when the text changes.
 
 The word lexicon is separate and rarely changes:

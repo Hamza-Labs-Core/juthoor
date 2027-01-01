@@ -1,4 +1,4 @@
-"""Word files from the 14 books' text: which words they use, how often, in how many books, with their vowels.
+"""Word files from the books' text: which words they use, how often, in how many books, with their vowels.
 
 usage: words.py TEXT_DIR OUT_DIR        TEXT_DIR holds e-NNN.json (see docs/DATA.md)
 Writes OUT_DIR/w/NNN.txt, sorted, one word a line:  letters TAB times TAB books TAB vowelled spelling

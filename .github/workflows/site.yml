@@ -129,6 +129,7 @@ jobs:
           node tests/data.mjs
           python3 tests/mended.py page/data
           python3 tests/delta.py
+          python3 tests/by_word.py page/data .data
           node tests/reports.mjs
           node tests/voice_page.mjs
           node tests/sound.mjs
