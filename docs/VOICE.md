@@ -1,6 +1,6 @@
 # The site's own voice
 
-A word is asked for. If its sound is kept, it plays. If not, the company makes it once and it is kept for everyone after. The formal words are read by one voice, and the words of each country by a voice of that country, or by another of the site's voices where it has none. **Nobody is asked to have a voice on their device** (the owner, 1 January 2027: "whats the point of APIs if we need local"). Only when the site can give no sound does an Arabic voice that the device already has say the word, without a word about it. Where there is none either, the page says «لا صوت لهذه الكلمة الآن».
+A word is asked for. If its sound is kept, it plays. If not, the company makes it once and it is kept for everyone after. The formal words are read by one voice, and the words of each country by a voice of that country. **Nobody is asked to have a voice on their device** (the owner, 1 January 2027: "whats the point of APIs if we need local"). Only when the site can give no sound does an Arabic voice that the device already has say the word, without a word about it. Where there is none either, the page says «لا صوت لهذه الكلمة الآن».
 
 **The formal words are Silma's** on the owner's $10 plan, and the countries' words Hamsa's on the free credit it gives once. Nothing beyond these was agreed, and the sums below keep to them.
 
@@ -56,9 +56,13 @@ So each sound is measured before it is kept (`worker/heard.js`, about 3 ms): the
 
 ## A country's own words
 
-On since 1 January 2027, when the owner heard two Egyptian words and said they sound Egyptian. The same evening they heard Syria, Palestine, Iraq and Morocco: "most seem like fusha".
+On since 1 January 2027, when the owner heard two Egyptian words and said they sound Egyptian. The same evening they heard Syria, Palestine, Iraq and Morocco: "most seem like fusha". Four things were behind it, and all four are changed. The fourth: when a country's voice sent an empty sound, the formal voice read the word at once (below).
 
-**How a word is spelled for its country's voice.** A card holds one word for all its countries, and the first vowels on it used to be given to whichever voice read it: قهوة went to Damascus as قَهْوَة, though its source says ʔahwe. 4,069 of Palestine's words, 175 of Syria's and 214 of Egypt's went out with a ق, ث or ذ. Hamsa's own guide says to spell a word as it should be said, with harakat. So the sound that the source gives for that country is written out, أَهْوِة (`textOf` in `page/lib/lands.js`), and where it gives none the word goes without harakat, as people write it. There is no setting for the dialect on Hamsa's jobs route: the voice decides.
+- **We gave the voices formal spelling.** A card holds one word for all its countries, and the first vowels on it were given to whichever voice read it. قهوة went to Damascus as قَهْوَة, though its source says ʔahwe. 4,069 of Palestine's words, 175 of Syria's and 214 of Egypt's were given with a ق, ث or ذ. Hamsa's own guide says to spell a word as it should be said, with harakat. Now the sound that the source gives for that country is written out: أَهْوِة (`textOf` in `page/lib/lands.js`). Where it gives none, the word goes without harakat, as people write it.
+- **Another voice read for countries that have none.** Morocco's two samples were Silma's formal and Saudi voices, and Palestine's one sample (گرسون) the Saudi. Now nobody reads for Morocco, Tunisia, Algeria, Libya, Sudan, Yemen, Chad and Mauritania but their own recorded speakers, and a word without a recording has no play button. The page says so.
+- **گ was written ق for Iraq,** so گاع went out as قَاع, and in the Levant such a word went to the Saudi voice. Now the country's own voice is given گ. For Iraq it changed little: its voice says قَاع with a g as well, by what was measured.
+
+The dialect itself does reach Hamsa: on its jobs route there is no setting for it, the voice decides, and each is looked up in that country's list.
 
 **What trial 4 measured** (1 January 2027, 25 sounds of 31 asked, 0.43 credits; lengths, voicing and formants, by no ear):
 - گ, as the letter, gave a g in all five sounds that had it: گاع twice and گَلُب by Iraq's voice, گَهْوَة by the Emirates', گَرْسون by Palestine's. So these words need no Saudi voice. Syria, Lebanon and Jordan were not tried.
@@ -72,26 +76,24 @@ Under عامية and النطق a word is read by the first of these that can:
 
 1. **a speaker's own recording**, where there is one, with the speaker's name beside it (2,392 words, most of Palestine and Morocco);
 2. **the country's own voice** at Hamsa: Egypt, Palestine, Jordan, Syria, Lebanon, Iraq, the Emirates, Bahrain, Qatar, Kuwait, Oman;
-3. **one of the site's other voices** (`spare`), at Silma. It reads for a country with no voice, for a word its own voice can't be given, when Hamsa sends nothing, and when Hamsa's credit is used up.
+3. **Silma's Saudi voice** (`spare`): first for Saudi Arabia, and after Hamsa for the Emirates, Bahrain, Qatar, Kuwait and Oman.
 
 **Who reads what, and why.** Silma has formal Arabic and the Saudi of Najd, and no other dialect (its model page, read 1 January 2027), so Egypt and the rest stay with Hamsa. Saudi words go to Silma, whose plan renews each month, so that Hamsa's one-time credit is left for the countries that have nobody else. Most of our Saudi words are of the Hijaz and the voice is of Najd.
-
-**The spare voice** is one of two. Abdulaziz, who reads the formal words, reads Tunisia, Morocco, Algeria, Libya, Sudan, Yemen, Chad and Mauritania, with every letter and haraka as the word is written: it is the word they say, not their accent, and the note under both tabs says so. A neighbour's voice would have passed for the real one. He has no g, and the Saudi voice says ق so: a word with گ, or with Egypt's ج, goes to that voice, written with ق. The Gulf's words go to it too. That its ق is a g, nobody has heard here yet.
 
 | Setting, under `voice.lands` | |
 |---|---|
 | `on` | `false`, or `voice.on` false, takes all these sounds off at the next publish |
-| `voices` | the country and the name of its voice, or its ID. Take a line out and the spare voice reads that country. Hamsa names two for each: egy Mariam, Samir; pls Amjad, Layan; jor Lana, Jasem; syr Dalal, Mais; leb Carla, Majd; irq Lyali, Fatma; ksa Hiba, Fahd; uae Salma, Dima; bah Mazen, Ruba; qat Deema, Faisal; kuw Mai, Hatem; oma Aisha, Jaber. A name is looked up among the voices of that country alone |
+| `voices` | the country and the name of its voice, or its ID. Take a line out and that country is silent, or Silma's Saudi voice reads it if it is in `spare.for`. Hamsa names two for each: egy Mariam, Samir; pls Amjad, Layan; jor Lana, Jasem; syr Dalal, Mais; leb Carla, Majd; irq Lyali, Fatma; ksa Hiba, Fahd; uae Salma, Dima; bah Mazen, Ruba; qat Deema, Faisal; kuw Mai, Hatem; oma Aisha, Jaber. A name is looked up among the voices of that country alone |
 | `total_sounds` | how many of the countries' sounds Hamsa may ever make |
 | `credit_sounds` | how many sounds of any kind Hamsa may ever have been asked for, Idrees's included. This is what keeps to the free credit: 1,500 at 0.027 credits are 41 of the 50, and the trials, which the site does not count, took about 3 |
 | `model` | `jobs`, 2 credits a minute, with the same two scopes that the key needs for Idrees. `realtime` is 3 and needs Create on Realtime |
-| `say`, `leave` | as above, for one country and its own voice: `{"egy": {"أَوِي": "أَوِيّ"}}`, `{"egy": ["أَوِي"]}`. What is left out goes to the spare voice |
+| `say`, `leave` | as above, for one country and its own voice: `{"egy": {"أَوِي": "أَوِيّ"}}`, `{"egy": ["أَوِي"]}`. What is left out is silent, or Saudi in the Gulf |
 | `spare` | `on`; the Saudi voice (`maker`, `model`, `voice`); `for`, the countries it reads; and `month_characters`, how much of the month's characters all the spare reading may take, so that the formal words keep the rest. 30,000 are about 3,000 words |
 
-- **Several countries on one word:** the first one named that has a voice of its own, else the first. Where the source names only a region, a voice of that region reads it (`REGION` in `page/voice-text.js`), and the page still shows the region.
-- **Kept apart:** the country is part of the name a sound is kept under, so شال in Egypt and in Palestine are two sounds. A spare sound has no country: two that are written alike are one sound.
-- **The page's own estimate** of how a country without a source says a word is read by a spare voice, never by the country's own: `&of=` names the formal word, and the Worker works the estimate out again before anything is made.
-- **What may be asked for:** only the words and short phrases of the spoken data, 86,012 with their countries (`build/voice_lands.mjs`). Words marked rude have no play button, and 60 phrases that stand in the Quran are never read. `/api/voice?c=egy&w=WORD`. The keeper's calls take `c` too, and `&spare` for the sound of the other voice.
+- **Several countries on one word:** the first one named that has a voice of its own, else none. Where the source names only a region, a voice of that region reads it (`REGION` in `page/voice-text.js`), and the page still shows the region.
+- **Kept apart:** the country is part of the name a sound is kept under, so شال in Egypt and in Palestine are two sounds.
+- **The page's own estimate** of how a country without a source says a word has no sound: it is worked out by rule and nobody's speech.
+- **What may be asked for:** only the words and short phrases of the spoken data, about 46,000 with their countries (`build/voice_lands.mjs`). Words marked rude have no play button, and the phrases that stand in the Quran are never read. `/api/voice?c=egy&w=WORD`. The keeper's calls take `c` too, and `&spare` for the sound of the other voice.
 - **If a country is refused** (403, or its voice not found), that country alone rests for a day. If a company's key or credit is refused, that company alone rests, and the other goes on.
 - **Spelling:** a country's own voice is given the word as its people say it (above), not always what the page shows. The g of Cairo (گ) is given as ج to Egypt's own voice and as گ to every other.
 
