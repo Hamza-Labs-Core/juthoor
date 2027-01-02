@@ -8,79 +8,27 @@
 "theme": "light",
 "pause": 2600,
 "do": [
-"location.hash",
-"document.documentElement.className",
 "localStorage.clear()"
 ]
 },
 {
-"name": "a2-big-full",
+"name": "e1-wide-tree",
 "q": "كريم",
-"size": "big",
+"size": "wide",
 "theme": "light",
 "pause": 2600,
 "do": [
-"location.hash",
-"document.querySelector('#grip [data-g=full]').click()",
-"[...document.querySelectorAll('#more button')].find(b=>b.textContent.startsWith('كل الجذر'))?.click()",
-"JSON.stringify({g:document.documentElement.className,y:scrollY,cols:[...document.querySelectorAll('.cols')].map(l=>l.children.length+':'+l.style.height),h:document.documentElement.scrollHeight})",
 "localStorage.clear()"
 ]
 },
 {
-"name": "a3-big-full-down",
-"q": "كريم",
-"size": "big",
-"theme": "dark",
-"pause": 2600,
-"do": [
-"location.hash",
-"document.querySelector('#grip [data-g=full]').click()",
-"[...document.querySelectorAll('#more button')].find(b=>b.textContent.startsWith('كل الجذر'))?.click()",
-"scrollTo(0,420)",
-"JSON.stringify({g:document.documentElement.className,y:scrollY,cols:[...document.querySelectorAll('.cols')].map(l=>l.children.length+':'+l.style.height),h:document.documentElement.scrollHeight})",
-"localStorage.clear()"
-]
-},
-{
-"name": "a4-big-half",
-"q": "كريم",
-"size": "big",
-"theme": "light",
-"pause": 2600,
-"do": [
-"location.hash",
-"document.querySelector('#grip [data-g=half]').click()",
-"[...document.querySelectorAll('#more button')].find(b=>b.textContent.startsWith('كل الجذر'))?.click()",
-"JSON.stringify({g:document.documentElement.className,y:scrollY,cols:[...document.querySelectorAll('.cols')].map(l=>l.children.length+':'+l.style.height),h:document.documentElement.scrollHeight})",
-"localStorage.clear()"
-]
-},
-{
-"name": "a5-big-half-down",
-"q": "كريم",
-"size": "big",
-"theme": "dark",
-"pause": 2600,
-"do": [
-"location.hash",
-"document.querySelector('#grip [data-g=half]').click()",
-"[...document.querySelectorAll('#more button')].find(b=>b.textContent.startsWith('كل الجذر'))?.click()",
-"scrollTo(0,500)",
-"JSON.stringify({g:document.documentElement.className,y:scrollY,cols:[...document.querySelectorAll('.cols')].map(l=>l.children.length+':'+l.style.height),h:document.documentElement.scrollHeight})",
-"localStorage.clear()"
-]
-},
-{
-"name": "b1-wide-full",
+"name": "e2-wide-tree-down",
 "q": "كريم",
 "size": "wide",
 "theme": "dark",
 "pause": 2600,
 "do": [
-"location.hash",
-"document.querySelector('#grip [data-g=full]').click()",
-"JSON.stringify({g:document.documentElement.className,y:scrollY,cols:[...document.querySelectorAll('.cols')].map(l=>l.children.length+':'+l.style.height),h:document.documentElement.scrollHeight})",
+"scrollTo(0,700)",
 "localStorage.clear()"
 ]
 },
@@ -91,153 +39,25 @@
 "theme": "light",
 "pause": 2600,
 "do": [
-"location.hash",
 "document.querySelector('#grip [data-g=half]').click()",
-"JSON.stringify({g:document.documentElement.className,y:scrollY,cols:[...document.querySelectorAll('.cols')].map(l=>l.children.length+':'+l.style.height),h:document.documentElement.scrollHeight})",
 "localStorage.clear()"
 ]
 },
 {
-"name": "b3-wide-ex",
-"q": "كريم",
-"size": "wide",
-"theme": "light",
-"pause": 2600,
-"do": [
-"location.hash",
-"document.getElementById('tab-ex').click()",
-"document.querySelector('#grip [data-g=full]').click()",
-"JSON.stringify({g:document.documentElement.className,y:scrollY,cols:[...document.querySelectorAll('.cols')].map(l=>l.children.length+':'+l.style.height),h:document.documentElement.scrollHeight})",
-"localStorage.clear()"
-]
-},
-{
-"name": "b4-wide-books",
+"name": "b6-big-books",
 "q": "كريم",
 "size": "big",
 "theme": "light",
 "pause": 2600,
 "do": [
-"location.hash",
 "document.getElementById('tab-books').click()",
 "document.querySelector('#grip [data-g=full]').click()",
-"document.querySelector('#b-lisan .head').click()",
-"JSON.stringify({g:document.documentElement.className,y:scrollY,cols:[...document.querySelectorAll('.cols')].map(l=>l.children.length+':'+l.style.height),h:document.documentElement.scrollHeight})",
-"CSS.supports('column-wrap','wrap')",
 "localStorage.clear()"
 ]
 },
 {
-"name": "b5-wide-tr",
-"q": "كريم",
-"size": "big",
-"theme": "dark",
-"pause": 2600,
-"do": [
-"location.hash",
-"document.getElementById('tab-tr').click()",
-"document.querySelector('#grip [data-g=full]').click()",
-"JSON.stringify({g:document.documentElement.className,y:scrollY,cols:[...document.querySelectorAll('.cols')].map(l=>l.children.length+':'+l.style.height),h:document.documentElement.scrollHeight})",
-"localStorage.clear()"
-]
-},
-{
-"name": "c1-mid-tree",
-"q": "كريم",
-"size": "mid",
-"theme": "light",
-"pause": 2600,
-"do": [
-"location.hash",
-"JSON.stringify({g:document.documentElement.className,y:scrollY,cols:[...document.querySelectorAll('.cols')].map(l=>l.children.length+':'+l.style.height),h:document.documentElement.scrollHeight})",
-"localStorage.clear()"
-]
-},
-{
-"name": "c2-mid-full",
-"q": "كريم",
-"size": "mid",
-"theme": "light",
-"pause": 2600,
-"do": [
-"location.hash",
-"document.querySelector('#grip [data-g=full]').click()",
-"scrollTo(0,300)",
-"JSON.stringify({g:document.documentElement.className,y:scrollY,cols:[...document.querySelectorAll('.cols')].map(l=>l.children.length+':'+l.style.height),h:document.documentElement.scrollHeight})",
-"localStorage.clear()"
-]
-},
-{
-"name": "d1-phone-tree",
-"q": "كريم",
-"size": "phone",
-"theme": "light",
-"pause": 2600,
-"do": [
-"location.hash",
-"JSON.stringify({g:document.documentElement.className,y:scrollY,cols:[...document.querySelectorAll('.cols')].map(l=>l.children.length+':'+l.style.height),h:document.documentElement.scrollHeight})",
-"localStorage.clear()"
-]
-},
-{
-"name": "d2-phone-full",
-"q": "كريم",
-"size": "phone",
-"theme": "light",
-"pause": 2600,
-"do": [
-"location.hash",
-"document.querySelector('#grip [data-g=full]').click()",
-"JSON.stringify({g:document.documentElement.className,y:scrollY,cols:[...document.querySelectorAll('.cols')].map(l=>l.children.length+':'+l.style.height),h:document.documentElement.scrollHeight})",
-"localStorage.clear()"
-]
-},
-{
-"name": "d3-phone-full-down",
-"q": "كريم",
-"size": "phone",
-"theme": "dark",
-"pause": 2600,
-"do": [
-"location.hash",
-"document.querySelector('#grip [data-g=full]').click()",
-"scrollTo(0,900)",
-"JSON.stringify({g:document.documentElement.className,y:scrollY,cols:[...document.querySelectorAll('.cols')].map(l=>l.children.length+':'+l.style.height),h:document.documentElement.scrollHeight})",
-"localStorage.clear()"
-]
-},
-{
-"name": "d4-phone-books",
-"q": "كريم",
-"size": "phone",
-"theme": "light",
-"pause": 2600,
-"do": [
-"location.hash",
-"document.querySelector('#grip [data-g=full]').click()",
-"document.getElementById('tab-books').click()",
-"JSON.stringify({g:document.documentElement.className,y:scrollY,cols:[...document.querySelectorAll('.cols')].map(l=>l.children.length+':'+l.style.height),h:document.documentElement.scrollHeight})",
-"localStorage.clear()"
-]
-},
-{
-"name": "e1-back",
-"q": "كريم",
-"size": "wide",
-"theme": "light",
-"pause": 2600,
-"do": [
-"location.hash",
-"document.querySelector('#grip [data-g=full]').click()",
-"scrollTo(0,800)",
-"document.querySelector('#grip [data-g=full]').click()",
-"JSON.stringify({g:document.documentElement.className,y:scrollY,cols:[...document.querySelectorAll('.cols')].map(l=>l.children.length+':'+l.style.height),h:document.documentElement.scrollHeight})",
-"localStorage.clear()"
-]
-},
-{
-"name": "f1-big-ms",
-"q": "كريم",
+"name": "g-ms-علم",
+"q": "علم",
 "size": "big",
 "theme": "light",
 "pause": 2600,
@@ -247,55 +67,81 @@
 "(document.getElementById('scripts')||document.querySelector('#strata .ms'))?.scrollIntoView({block:'start'})",
 "(document.getElementById('scripts')||document.querySelector('#strata .ms'))?.scrollIntoView({block:'start'})",
 "document.querySelector('#strata .ms .head')?.click()",
+"(document.getElementById('scripts')||document.querySelector('#strata .ms'))?.scrollIntoView({block:'start'})",
 "document.querySelectorAll('#strata .ms').length+' manuscripts'",
 "localStorage.clear()"
 ]
 },
 {
-"name": "f2-big-sarf",
-"q": "كريم",
+"name": "g-ms-كتب",
+"q": "كتب",
 "size": "big",
 "theme": "light",
-"pause": 2600,
-"do": [
-"document.getElementById('tab-sarf').click()",
-"document.querySelector('#grip [data-g=full]').click()",
-"localStorage.clear()"
-]
-},
-{
-"name": "f3-big-dia",
-"q": "كريم",
-"size": "big",
-"theme": "dark",
-"pause": 2600,
-"do": [
-"document.getElementById('tab-dia').click()",
-"document.querySelector('#grip [data-g=full]').click()",
-"localStorage.clear()"
-]
-},
-{
-"name": "f4-mid-books",
-"q": "كريم",
-"size": "mid",
-"theme": "dark",
 "pause": 2600,
 "do": [
 "document.getElementById('tab-books').click()",
 "document.querySelector('#grip [data-g=full]').click()",
-"document.querySelector('#b-lisan .head').click()",
+"(document.getElementById('scripts')||document.querySelector('#strata .ms'))?.scrollIntoView({block:'start'})",
+"(document.getElementById('scripts')||document.querySelector('#strata .ms'))?.scrollIntoView({block:'start'})",
+"document.querySelector('#strata .ms .head')?.click()",
+"(document.getElementById('scripts')||document.querySelector('#strata .ms'))?.scrollIntoView({block:'start'})",
+"document.querySelectorAll('#strata .ms').length+' manuscripts'",
 "localStorage.clear()"
 ]
 },
 {
-"name": "f5-tablet",
+"name": "g-ms-قمر",
+"q": "قمر",
+"size": "big",
+"theme": "light",
+"pause": 2600,
+"do": [
+"document.getElementById('tab-books').click()",
+"document.querySelector('#grip [data-g=full]').click()",
+"(document.getElementById('scripts')||document.querySelector('#strata .ms'))?.scrollIntoView({block:'start'})",
+"(document.getElementById('scripts')||document.querySelector('#strata .ms'))?.scrollIntoView({block:'start'})",
+"document.querySelector('#strata .ms .head')?.click()",
+"(document.getElementById('scripts')||document.querySelector('#strata .ms'))?.scrollIntoView({block:'start'})",
+"document.querySelectorAll('#strata .ms').length+' manuscripts'",
+"localStorage.clear()"
+]
+},
+{
+"name": "g5-half-ms",
+"q": "علم",
+"size": "big",
+"theme": "dark",
+"pause": 2600,
+"do": [
+"document.getElementById('tab-books').click()",
+"document.querySelector('#grip [data-g=half]').click()",
+"(document.getElementById('scripts')||document.querySelector('#strata .ms'))?.scrollIntoView({block:'start'})",
+"(document.getElementById('scripts')||document.querySelector('#strata .ms'))?.scrollIntoView({block:'start'})",
+"document.querySelector('#strata .ms .head')?.click()",
+"(document.getElementById('scripts')||document.querySelector('#strata .ms'))?.scrollIntoView({block:'start'})",
+"localStorage.clear()"
+]
+},
+{
+"name": "h1-phone-pull",
 "q": "كريم",
-"size": "tablet",
+"size": "phone",
+"theme": "light",
+"pause": 2600,
+"do": [
+"document.documentElement.style.setProperty('--pull','160px')",
+"localStorage.clear()"
+]
+},
+{
+"name": "h2-phone-down",
+"q": "كريم",
+"size": "phone",
 "theme": "light",
 "pause": 2600,
 "do": [
 "document.querySelector('#grip [data-g=full]').click()",
+"document.documentElement.style.setProperty('--pull','120px')",
 "localStorage.clear()"
 ]
 }
