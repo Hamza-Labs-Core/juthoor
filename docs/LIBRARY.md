@@ -16,7 +16,7 @@ Beside the 15 dictionaries the site reads hundreds of older books of the languag
 | `set-N/short.jsonl` | `[number]`: books whose digital text has lost pages. The credits say so |
 | `editions-1.tsv` | author, editor, publisher, edition and year of each book, from Shamela's own cards. The last column is 0 where the page numbers are Shamela's and not the printed ones: the page then says بترقيم الشاملة |
 
-`build/library.py` cuts them for the page at every build, into `page/data/lib/`. No verse of the Quran goes into the poetry or the proverbs (`build/scripture.py`, docs/DATA.md). `build/store/pack.py` takes the pieces with text from there to the store. `page/library.js` shows them: poetry and proverbs under الشواهد, grammar and measures under الصرف (النحو for a particle), and the rest at the end of الكتب. Where the files are missing, nothing of this shows. A line of poetry that the dictionaries have under the same root is not shown twice.
+`build/library.py` cuts them for the page at every build, into `page/data/lib/`. No verse of the Quran goes into the poetry or the proverbs (`build/scripture.py`, docs/DATA.md). Where the words of the book around a line came along with it (about 2,300 of 827,000), the line alone is kept if its two halves can be told apart, and otherwise it is left out and listed for a look. `build/store/pack.py` takes the pieces with text from there to the store. `page/library.js` shows them: poetry and proverbs under الشواهد, grammar and measures under الصرف (النحو for a particle), and the rest at the end of الكتب. Where the files are missing, nothing of this shows. A line of poetry that the dictionaries have under the same root is not shown twice.
 
 A root with more than 60 KB of poetry (لقي has 2,854 lines) is cut in parts: the page reads a short list first, with the word, the worth and the poet of each line, and then only the lines that it shows. Three to seven small files open in place of one of half a megabyte.
 
@@ -29,6 +29,19 @@ A chapter of grammar, rhetoric or metre that is about one matter (باب الح�
 Of two files `editions-N.tsv` that name one book, the one with the higher number counts. `editions-9.tsv` holds all the books, corrected.
 
 To hide a book, put its number in `library.hidden_books` in `site.json`. To add books, send the next file with the command of [SEND.md](SEND.md) and name it in `site.json` and in `build/store/source.sha256`.
+
+# Egypt's spoken words of a century ago
+
+«معجم تيمور الكبير في الألفاظ العامية» (150964) is one of these books, and a dictionary of speech, not of the formal language. So `build/egypt.py`, which `build/library.py` calls, takes its words out of الكتب and puts them under اللهجات, in a part of their own, «عامية مصر قبل نحو قرن». Each entry stands there once. Its author died in 1348 AH: they are not counted with today's speech, not given to the word check, and the page says whose time they are of. Its first volume, on sounds and forms, stays among the books.
+
+Nothing of it is a typed list. At every build the rules read each entry as it is printed:
+
+- **Its meaning** is what it says before its first reference to another book or place. The rest opens with a tap.
+- **The word of the books** is taken where the entry names it in set words, and shown with them: صوابها, محرفة عن, أصلها, في اللغة, يرادفها, and معناها where the meaning is one word that the books have (هو الإبط). «لعل» and its like are kept. The page of that word leads back to the spoken one.
+- **Another tongue** is taken the same way (تركية، أصله فارسي نيم تن).
+- **The root** is that of the word which the entry calls right or the origin. Without one it is worked out from the letters, and the page says so. A word of another tongue has none, nor one whose letters do not hold the root («باشا» is not of بشش): it is found by itself.
+
+`y-NNN.json`: `{ root: [card, ...], "~letters": [card] }`. `i-NNN.json`, small, since every page asks it: `{ letters: [[key, place in its list, 0, or 1 where the card only names the word], ...] }`. The notes of its editor, حسين نصار, are not in the file, as with the other books here, and his edition is in the credits. `library.hidden_books` takes it all away. `tests/egypt.mjs` checks it.
 
 # The short meanings
 

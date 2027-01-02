@@ -12,10 +12,12 @@
     // The page and its data are plain files: free, unlimited, and served without running any code.
     "run_worker_first": ["/api/*", "/mcp"]
   },
-  // How often one caller may ask, per 60 seconds, for /api and /mcp together. Change "limit" here and in
+  // How often one caller may ask, per 60 seconds, for /api and /mcp together: programs, and not the page itself. Change "limit" here and in
   // page/llms.txt; the tests check that they agree. period can only be 10 or 60.
   // namespace_id must stay unique in the Cloudflare account, or two sites would share one count.
   "ratelimits": [{ "name": "CALLER", "namespace_id": "20261229", "simple": { "limit": 20, "period": 60 } },
+                 // the page's own word checks (/api/check), apart from the programs': a school or a company is one address, so this is for many readers together
+                 { "name": "READER", "namespace_id": "20261235", "simple": { "limit": 300, "period": 60 } },
                  // how often one reader may send a report of a mistake
                  { "name": "REPORTER", "namespace_id": "20261230", "simple": { "limit": 4, "period": 60 } },
                  // the site's own voice: how many sounds one reader may play, and how many new ones may be made for one reader

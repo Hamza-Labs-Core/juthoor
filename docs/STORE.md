@@ -23,7 +23,7 @@ No page waits for D1. It is where the words are kept, looked up and corrected.
 ## Versions, and going back
 A pack, and a table, is named by what is in it and never changes. Each published version carries its own list of packs, so old and new never mix. Going back to an earlier version of the Worker brings its text back too: `build/store/keep.mjs` keeps the packs of the last two sets of text, and deletes older ones after each publish.
 
-Before a version's packs are sent, `build/store/room.mjs` adds up all files of the site and the new packs. When that would pass two GB, which is what was agreed to, the publishing stops and nothing is sent. A change in every book adds about 270 MB until the older packs are let go of.
+Before a version's packs are sent, `build/store/room.mjs` adds up all files of the site and the new packs. When that would pass two GB, which is what was agreed to, the publishing stops and nothing is sent. A change in every book adds the whole text again, about 730 MB in both buckets, and two such versions one after the other don't fit. So the kinds named in `FINE` in `build/store/pack.py` stand in packs of a few MB that are cut by their content: a change sends the packs it touches and no more. A kind is sent whole once when it joins that list, so it joins in a version that changes it anyway, and not all of them at once.
 
 ## Taking a book down
 Add it to `hidden_books` in `site.json` and publish. Then run `node build/store/keep.mjs --only-this`, which deletes every older pack at once. The book's rows leave `juthoor-words` with the publish.

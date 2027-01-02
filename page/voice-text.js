@@ -33,25 +33,19 @@ export const digest = async t => hex(await crypto.subtle.digest('SHA-256', new T
 // A new voice, a new version or a corrected spelling gives a new name, so an old sound is never taken for a new one
 export const nameOf = (v, text) => digest([v.maker, v.model, v.voice, v.version, text, ...(v.land ? [v.land] : [])].join('\n'));
 
-// A country's own words, read in that country's voice. A code for each country, and ours in the spoken data (EG-cairo stands under EG). Hamsa has voices for these, under the same codes
+// A country's own words, read in that country's voice. A code for each country, and ours in the spoken data (EG-cairo stands under EG). Hamsa has voices for these, under the same codes. For Morocco, Tunisia, Algeria, Libya, Sudan, Yemen, Chad and Mauritania nobody here has one, and no other voice is put in its place
 export const LANDS = { egy: 'EG', pls: 'PS', jor: 'JO', syr: 'SY', leb: 'LB', irq: 'IQ', ksa: 'SA', uae: 'AE', bah: 'BH', qat: 'QA', kuw: 'KW', oma: 'OM' };
-// and none for these. Another voice of the site reads their words (spare in site.json)
-const OTHERS = { mor: 'MA', alg: 'DZ', tun: 'TN', lib: 'LY', sud: 'SD', yem: 'YE', cha: 'TD', mau: 'MR' }; export const PLACES = { ...LANDS, ...OTHERS };
-// the accents of the page's own estimate (sound.js), each as one country
-export const GUESS = { egypt: 'egy', levant: 'pls', gulf: 'uae', iraq: 'irq', hijaz: 'ksa', yemen: 'yem', sudan: 'sud', libya: 'lib', morocco: 'mor' };
 // Where a source names only a region, a voice from that region reads it. The page still shows the region, never a country
-const CODE = Object.fromEntries(Object.entries(PLACES).map(([c, p]) => [p, c])), REGION = { LEV: 'pls', 'LEV-S': 'pls', 'LEV-N': 'syr', GULF: 'uae', BEDAWI: 'ksa' };
-// every country of these places, the first named first, and those that have a voice of their own before the others
-export const landsOf = at => { const l = at.map(p => CODE[p.split('-')[0]]).filter(Boolean), own = l.filter(c => Object.hasOwn(LANDS, c)); return [...new Set([...(own.length ? own : at.map(p => REGION[p]).filter(Boolean)), ...l])]; };
-// A spoken word or a short phrase as it is asked for. گ stays: how it is written depends on the voice (ownText, spareText). '' when it is no such thing
+const CODE = Object.fromEntries(Object.entries(LANDS).map(([c, p]) => [p, c])), REGION = { LEV: 'pls', 'LEV-S': 'pls', 'LEV-N': 'syr', GULF: 'uae', BEDAWI: 'ksa' };
+// every country of these places that can have a voice, the first named first
+export const landsOf = at => { const l = at.map(p => CODE[p.split('-')[0]]).filter(Boolean); return [...new Set(l.length ? l : at.map(p => REGION[p]).filter(Boolean))]; };
+// A spoken word or a short phrase as it is asked for. گ stays: how it is written depends on the voice (ownText). '' when it is no such thing
 export function landText(c, t) {
-  if (!Object.hasOwn(PLACES, c)) return ''; let s = String(t ?? '').normalize('NFC').replace(/[\u0640\u200b-\u200f]/g, '').replace(/ٱ/g, 'ا').replace(/\s+/g, ' ').trim();
+  if (!Object.hasOwn(LANDS, c)) return ''; let s = String(t ?? '').normalize('NFC').replace(/[\u0640\u200b-\u200f]/g, '').replace(/ٱ/g, 'ا').replace(/\s+/g, ' ').trim();
   s = s.replace(/ڨ/g, 'گ').replace(/چ/g, 'تش').replace(/پ/g, 'ب').replace(/ڤ/g, 'ف').replace(/\u0652(?= |$)/g, '');
   // a hamza written alone, as the page writes a sound it was given in Latin letters, sits on the letter that the usual spelling gives it: بَءَى as بَأَى
-  s = s.replace(/([\u0621-\u064a])(\u0651?)([\u064e-\u0650]?)(\u0652?)ء(\u0651?)([\u064e-\u0650]?)(?=([\u0621-\u064a])?)/g, (all, p, d, v, o, d2, w, n) => { if (!n && !v) return all; const b = v + (n ? w : ''), seat = b.includes('\u0650') ? 'ئ' : b.includes('\u064f') ? 'ؤ' : b.includes('\u064e') && !(/[اوي]/.test(p) && !v) && !(n === 'ا' && w) ? 'أ' : ''; return seat ? p + d + v + o + seat + d2 + w : all; });
+  s = s.replace(/([\u064e-\u0650])\u0651/g, '\u0651$1').replace(/([\u0621-\u064a])(\u0651?)([\u064e-\u0650]?)(\u0652?)ء(\u0651?)([\u064e-\u0650]?)(?=([\u0621-\u064a])?)/g, (all, p, d, v, o, d2, w, n) => { if (!n && !v) return all; const b = v + (n ? w : ''), seat = b.includes('\u0650') ? 'ئ' : b.includes('\u064f') ? 'ؤ' : b.includes('\u064e') && !(/[اوي]/.test(p) && !v) && !(n === 'ا' && w) ? 'أ' : ''; return seat ? p + d + v + o + seat + d2 + w : all; }).normalize('NFC');
   return /^[\u0621-\u063a\u0641-\u064aگ][\u0621-\u063a\u0641-\u0652\u0670گ ]*$/.test(s) && s.length <= 48 && s.replace(/[\u064b-\u0652\u0670 ]/g, '').length > 1 ? s : '';
 }
-// What a country's own voice is given. The g of Cairo is written ج there, and in Iraq and the Gulf ق. In the Levant nothing writes it surely: '' and the spare voice reads that word
-export const ownText = (c, t) => !/گ/.test(t) ? t : c === 'egy' ? t.replace(/گ/g, 'ج') : /^(pls|jor|syr|leb)$/.test(c) ? '' : t.replace(/گ/g, 'ق');
-// The spare voices. The formal one says every letter as it is written. It has no g, and a Saudi voice says ق so: g = true asks for that one. Egypt's ج is that g too. Where the word has a real ق beside it, the formal voice reads it after all
-export const spareText = (c, t) => { const s = c === 'egy' ? t.replace(/ج/g, 'گ') : t; return !/گ/.test(s) ? { t } : /ق/.test(s) ? { t: t.replace(/گ/g, c === 'egy' ? 'ج' : 'ق') } : { t: s.replace(/گ/g, 'ق'), g: true }; };
+// What a country's own voice is given. The g of Cairo is written ج there. Everywhere else گ stays: Hamsa's voices of Iraq, the Emirates and Palestine say it as a g, by what was measured of five sounds (trial 4, docs/VOICE.md)
+export const ownText = (c, t) => !/گ/.test(t) || c !== 'egy' ? t : t.replace(/گ/g, 'ج');

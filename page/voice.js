@@ -1,4 +1,4 @@
-// Reads a word aloud with the site's own voices (made.js). Only when those have no sound does an Arabic voice that is already on the device say it. Nobody is ever asked to have one.
+// Reads a word aloud with the site's own voices (made.js). Only when those have no sound does an Arabic voice that is already on the device say it, and a country's word only in a voice of that country. Nobody is ever asked to have one.
 import { atRest, alone } from './voice-text.js'; import * as made from './made.js'; import { evened, HUSH } from './even.js'; export { atRest };
 const S = globalThis.speechSynthesis; let voices = [], now = null; const load = () => { voices = S?.getVoices?.() || []; }; load(); S?.addEventListener?.('voiceschanged', load);
 // ar-SA on a computer, ar_SA in Chrome on Android, ara-SAU-f00 in Firefox on Android
@@ -13,9 +13,9 @@ const APPLE = () => /iPhone|iPad|iPod/.test(navigator.userAgent || '') || (/Mac/
 const loud = () => { try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {} }, prime = () => { if (ready || !S || !APPLE()) return; ready = true; const u = new SpeechSynthesisUtterance(' '); u.volume = 0; S.speak(u); };
 const NONE = 'لا صوت لهذه الكلمة الآن.';
 // says a list of pieces with a rest between them; each(i) tells which one is being said. Answers '' or why there is no sound.
-// tell: for a country's own word { land, text, of, rec }: whose word it is, what is asked for, the formal word it was worked out from if no source has it, and a speaker's recording, which comes first
+// tell: for a country's own word { land, text, rec }: whose word it is, what is asked for, and a speaker's recording, which comes first
 function speak(list, o = {}) {
-  const T = o.tell || {}, c = T.land && made.can([T.text], 'w', T.land, T.of) ? T.land : '', from = T.rec && made.landed() ? wiki(T.rec) : ''; if (c || from) return ours(c ? [T.text] : list, list, o, { land: c, of: T.of, from, only: !c && !!o.where });
+  const T = o.tell || {}, c = T.land && made.can([T.text], 'w', T.land) ? T.land : '', from = T.rec && made.landed() ? wiki(T.rec) : ''; if (c || from) return ours(c ? [T.text] : list, list, o, { land: c, from, only: !c });
   const { k = 'w', b } = o; if (o.where || !made.can(list, k)) return device(list, o); return ours(list, list, o, {});
 }
 function ours(list, shown, o, how) {
@@ -24,8 +24,8 @@ function ours(list, shown, o, how) {
     fail: i => { if (me !== turn) return; const why = device(shown.slice(i), { ...o, each: n => o.each?.(n + i) }); if (why) { quiet(); mute(b, why); } } });
   return '';
 }
-function device(list, { where = '', rate = .9, rest = 170, each, over, mark, b }) {
-  load(); const v = pick(where); if (!S || (where && !v) || (v && list.some(t => t.includes('گ')) && tongue(v) !== 'ar-eg')) return NONE;
+function device(list, { where = '', tell, rate = .9, rest = 170, each, over, mark, b }) {
+  load(); const v = pick(where); if (!S || ((where || tell?.land || tell?.rec) && (!v || tongue(v) !== where)) || (v && list.some(t => t.includes('گ')) && tongue(v) !== 'ar-eg')) return NONE;
   quiet(); loud(); ready = true; const me = turn; now = b; b.over = over; b.classList.add('on'); if (APPLE() && !told) { told = true; setTimeout(() => { if (!b.closest('.sounds')?.nextElementSibling?.matches('.mute') && !b.nextElementSibling?.matches('.mute')) { mute(b, TIP); setTimeout(() => { const n = (b.closest('.sounds') || b).nextElementSibling; if (n?.textContent === TIP) n.remove(); }, 9000); } }, 600); } let began = 0; const blind = !v && voices.length > 0, end = why => { if (me !== turn) return; quiet(); if (why) mute(b, why); };
   const next = i => { if (me !== turn) return; if (i >= list.length) return end(blind ? NONE : ''); const u = new SpeechSynthesisUtterance(alone(list[i]).replace(/گ/g, 'ج').replace(/چ/g, 'تش')); u.lang = v?.lang || 'ar-SA'; if (v) u.voice = v; u.rate = Array.isArray(rate) ? rate[i] : rate; let done = false; u.onstart = () => { began ||= Date.now(); if (me === turn) each?.(i); }; u.onboundary = x => { if (me === turn && x.name !== 'sentence') mark?.(x.charIndex); }; u.onend = () => { if (done) return; done = true; if (blind && Date.now() - (began || Date.now()) < 160) return end(NONE); if (i + 1 >= list.length) next(i + 1); else setTimeout(() => next(i + 1), rest); }; u.onerror = x => { if (!/interrupted|canceled/.test(x.error)) end(!v || /language|voice/.test(x.error) ? NONE : 'تعذر تشغيل الصوت'); }; S.resume?.(); S.speak(u); speak.last = u; };   // the last one is kept, or some browsers drop it before it ends
   next(0); setTimeout(() => { if (!began && me === turn) end(NONE); }, 5000); return '';

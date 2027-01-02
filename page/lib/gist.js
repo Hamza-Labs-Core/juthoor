@@ -45,6 +45,10 @@ export function madeOf(text, at, len) {
 export const POINTS = /(?:^|[\s(])(?:في|من|الي|إلى|انظر|راجع)\s+(?:مادة\s+|باب\s+|تركيب\s+|فصل\s+|ترجمة\s+)?(?:[\u0621-\u064a]\s+){1,4}[\u0621-\u064a](?![\u0621-\u064a])|(?:^|\s)(?:في بابه|في بابها|في موضعه|في موضعها|مذكور في|مذكورة في|ذكر في|ذكرت في|تقدم ذكره|مضي ذكره|ياتي ذكره|سياتي|سيذكر|يذكر في)(?:\s|$)/;
 // a line that speaks of the word itself, its build and its gender, and not of what it means
 export const ABOUT = /(?:^|\s)(?:ولا يراد|لا يراد|ذكره|ذكرها|وذكره|يذكر ويؤنث|يذكر ويونث|تذكر وتؤنث|لغتان|لغات|علي افعال|على افعال|من العوام|مضبوط|كذا قاله|بخط|رواية|روايه|اغفله|اهمله|أهمله|غير مضاف|غير مصروف|في وزنها|من حروف|حرف من|يكتب|مشتق|مشتقه|مشتقة|(?:مت|مست|ان|است|ت|م|ا)?ف[اوي]?ع[اوي]?[لع]?[اوي]?ل(?:ة|ان|اء|ي|ية|يه)? من)(?:\s|$)/;
+// a line that the book itself calls a slip of its copies, or sets right at once, is no meaning: «العين: نقرة الركية، كذا في النسخ، والصواب نقرة الركبة». after: what stands behind the line
+const COPY = '(?:ها?كذا|كذا|كما)(?: هو| ضبط| وجد)? في [^.:؛]{0,24}(?:النسخ|نسختنا|نسخنا|الاصول|اصول)', WRONG = 'الصواب|صوابه|صوابها|هو غلط|هو خطا|هو تصحيف|هو تحريف|هذا غلط|هذا خطا|هذا تصحيف';
+const END = '(?![\\u0621-\\u064a])', SLIP = RegExp(`[^\\u0621-\\u064a]${COPY}${END}|(?:[،؛.,][^\\u0621-\\u064a]*و?|\\sو)(?:${WRONG})${END}`), AFTER = RegExp(`^[^\\u0621-\\u064a]*(?:${COPY}[^\\n]{0,70}?[^\\u0621-\\u064a]|)(?:و?(?:${WRONG})|والذي في)${END}`);
+export const slipped = (line, after) => SLIP.test(flat(line)) || AFTER.test(flat(after.slice(0, 120)));
 // Do two lines say the same? They share most of the words that carry the meaning
 const stem = x => x.replace(/^(?:وال|فال|بال|كال|لل|ال)/, '').replace(/(?:ه|ها|هم)$/, '').replace(/[اويه]/g, '');
 export const core = t => { const w = words(t), h = stem(w[0] || ''); return new Set(w.slice(1).filter(x => !EMPTY.test(x) && !VOICE.test(x) && !GRAMMAR.test(x)).map(stem).filter(x => x && x !== h)); };

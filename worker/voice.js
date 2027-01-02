@@ -1,12 +1,12 @@
 // The site's own voice. A word is asked for: if its sound is kept, it is played; if not, the company makes it once and it is kept for everyone after.
 // The sounds and the count of what was spent are in one database (a Durable Object). See docs/VOICE.md.
-import { wordText, partText, atRest, nameOf, digest, landText, ownText, spareText, LANDS, PLACES, GUESS } from '../page/voice-text.js'; import { said, accents } from '../page/lib/say.js';
+import { wordText, partText, atRest, nameOf, digest, landText, ownText, LANDS } from '../page/voice-text.js';
 import { MAKERS, sound as check } from './voice-makers.js';
 import { louder, TARGET } from '../page/lib/loud.js'; import { wrong, cut, trace, VERSION } from './heard.js';
 const MIN = 60e3, no = (why, status, extra) => Response.json({ why }, { status, headers: { 'cache-control': 'no-store', ...extra } }), month = (renews = 1) => { const d = new Date(), y = d.getUTCFullYear(), m = d.getUTCMonth(), first = Math.min(renews, new Date(Date.UTC(y, m + 1, 0)).getUTCDate()); return new Date(Date.UTC(y, m - (d.getUTCDate() < first ? 1 : 0), 1)).toISOString().slice(0, 7); }, length = t => [...t].length;
 
 const LEVEL = `1 ${TARGET}`;                       // how the sounds are made louder. Another number, and each is worked out again from the sound as it came
-const TAKES = 3;                                   // how often one word is asked for when what came back has another haraka
+const TAKES = 3, EMPTY = 2;                                   // how often one word is asked for when what came back has another haraka
 
 export class Voices {
   constructor(state, env) {
@@ -50,7 +50,9 @@ export class Voices {
   // answers '' when the sound is made and kept, or why not. what: 'word' for a word of the lists, 'form' for another form of a known word, 'land' for a country's own word in its own voice, 'spare' for one in another voice, 'ahead' for the words made ahead
   // A take that says another haraka is asked for again at once, up to TAKES in all. Each take is counted like any other sound
   async make(job) {
-    for (;;) { const had = this.heard(job.name).wrong ? this.heard(job.name).takes : 0, why = await this.take(job, had); if (why) return why; this.sql.exec('INSERT OR REPLACE INTO heard VALUES (?, NULL, NULL, ?)', job.name, had + 1); const h = this.heard(job.name); if (!h.wrong || h.takes >= TAKES) return ''; console.log('voice: again,', h.wrong); }
+    for (let empty = 0; ;) { const had = this.heard(job.name).wrong ? this.heard(job.name).takes : 0, why = await this.take(job, had + empty);
+      // a country's voice sends a sound with nothing in it for about one word in five. Another voice would read that word as formal Arabic, so its own is asked again at once, twice at most, before anyone else
+      if (why === 'bad' && job.v.land && empty < EMPTY) { empty++; this.sql.exec('DELETE FROM trouble WHERE name = ?', job.name); continue; } if (why) return why; this.sql.exec('INSERT OR REPLACE INTO heard VALUES (?, NULL, NULL, ?)', job.name, had + 1); const h = this.heard(job.name); if (!h.wrong || h.takes >= TAKES) return ''; console.log('voice: again,', h.wrong); }
   }
   // Some companies let one account ask for one or two sounds at a time (at_once in site.json). The others wait in line
   line(v) { return this.lines.get(v.maker) ?? this.lines.set(v.maker, { busy: 0, next: [] }).get(v.maker); }
@@ -116,19 +118,18 @@ const former = async (env, v, text) => { const b = v.before && { ...v, say: {}, 
 // The settings for a country's own words: its voice, and its own corrections. null when that country has no voice here
 const landed = (v, c) => { const L = v.lands; return L?.on && Object.hasOwn(LANDS, c) && Object.hasOwn(L.voices || {}, c) ? { ...v, ...countryOf(v, L, L.voices[c]), version: L.version || 1, land: c, say: L.say?.[c] || {}, leave: L.leave?.[c] || [], lands: { total_sounds: L.total_sounds || 0 } } : null; };
 
-// Who can read a country's word, the best first: the voice of that country, and then one of the site's other voices. The second reads for a country that has no voice, for a word that its own can't be given, and when its own makes no more.
-// For the Gulf and for a word with a g it is a Saudi voice (spare in site.json), else the voice of the formal words, which says each letter as the word is written. guess: an estimate of the page's, which is not worth a country's own voice
-export function readers(v, c, t, guess) {
-  const L = v.lands, out = []; if (!L?.on || !Object.hasOwn(PLACES, c)) return out; const o = !guess && landed(v, c), say = o && given(o, t), own = say && ownText(c, say); if (own) out.push({ v: o, say: own, what: 'land' });
-  const S = L.spare; if (!S?.on) return out; const { t: text, g } = spareText(c, t), by = { ...v, spare_characters: S.month_characters || 0 }, saudi = S.maker === v.maker && (g || S.for?.includes(c)), x = saudi ? { ...by, model: S.model, voice: S.voice, version: S.version || 1, say: {}, leave: [] } : by, s = given(x, saudi ? text.replace(/گ/g, 'ق') : text); if (s) out.push({ v: x, say: s, what: 'spare' }); return out;
+// Who can read a country's word, the best first: the voice of that country, and for Saudi Arabia and the Gulf then Silma's Saudi one (spare in site.json), which says ق as they do. Nobody else: a formal voice would pass for the country's speech, and it isn't (the owner, 1 January 2027: "most seem like fusha")
+export function readers(v, c, t) {
+  const L = v.lands, out = []; if (!L?.on || !Object.hasOwn(LANDS, c)) return out; const o = landed(v, c), say = o && given(o, t), own = say && ownText(c, say); if (own) out.push({ v: o, say: own, what: 'land' });
+  const S = L.spare; if (S?.on && S.maker === v.maker && S.for?.includes(c)) out.push({ v: { ...v, model: S.model, voice: S.voice, version: S.version || 1, say: {}, leave: [], spare_characters: S.month_characters || 0 }, say: t.replace(/گ/g, 'ق'), what: 'spare' }); return out;
 }
 
-// GET /api/voice?w=word or ?s=syllable, or ?c=egy&w=word for a word of Egypt, with &of=formal word for an estimate of how Egypt says that one. forms(word) -> the vowelled spellings that the word analysis knows for these letters
+// GET /api/voice?w=word or ?s=syllable, or ?c=egy&w=word for a word of Egypt. forms(word) -> the vowelled spellings that the word analysis knows for these letters
 export async function voice(request, env, caller, { site, forms, wait }) {
   let v = ready(site); const url = new URL(request.url); if (!v) return no('off', 404); if (request.method !== 'GET') return no('method_not_allowed', 405, { allow: 'GET, POST' });
   if (!(await env.LISTENER.limit({ key: caller })).success) return no('wait', 429, { 'retry-after': '60' });
   const q = url.searchParams, land = q.get('c'), syllable = land === null && q.has('s'); if (land !== null && !readers(v, land, 'x').length) return no('left', 404);
-  const text = land !== null ? landText(land, q.get('w')) : syllable ? partText(q.get('s')) : wordText(q.get('w')); if (!text) return no('unknown', 404); const of = land !== null ? q.get('of') : null, say = land !== null ? '' : q.has('level') && q.has('plain') ? text : given(v, text), who = land !== null ? readers(v, land, text, of !== null) : say ? [{ v, say }] : []; if (!who.length) return no('left', 404);         // plain: the sound of the word as it was written before site.json gave it another spelling
+  const text = land !== null ? landText(land, q.get('w')) : syllable ? partText(q.get('s')) : wordText(q.get('w')); if (!text) return no('unknown', 404); const say = land !== null ? '' : q.has('level') && q.has('plain') ? text : given(v, text), who = land !== null ? readers(v, land, text) : say ? [{ v, say }] : []; if (!who.length) return no('left', 404);         // plain: the sound of the word as it was written before site.json gave it another spelling
   let r, allowed = '', what = '';
   // a voice that can't make a new sound now is passed over, and that costs the reader none of the new ones of a minute
   if (who.length > 1 && !q.has('level')) { const [{ v, say, what }] = who, name = await nameOf(v, say); if (!(await ask(env, '/get', { name })).ok && !(await store(env).fetch('https://voices/able', { method: 'POST', body: JSON.stringify({ name, text: say, what, v }) })).ok) who.shift(); }
@@ -145,7 +146,7 @@ export async function voice(request, env, caller, { site, forms, wait }) {
       if (request.headers.get('sec-fetch-site') !== 'same-origin') return no('new', 404);
       if (allowed !== 'yes') {
       const known = async (raw, text) => { const bare = syllable ? '' : bareOf(text); return await listed(env, text) || (bare && await listed(env, bare)) ? 'word' : !syllable && (await forms(raw)).some(w => wordText(w) === text) ? 'form' : ''; };
-      what = land === null ? await known(q.get('w'), text) : of !== null ? wordText(of) && await estimated(land, text, of) && await known(of, wordText(of)) : await listed(env, `${land}\n${text}`, 'c') ? 'land' : ''; if (!what) { allowed = 'no'; return no('unknown', 404); }
+      what = land === null ? await known(q.get('w'), text) : await listed(env, `${land}\n${text}`, 'c') ? 'land' : ''; if (!what) { allowed = 'no'; return no('unknown', 404); }
       if (!(await env.SPEAKER.limit({ key: caller })).success) return no('wait', 429, { 'retry-after': '60' }); allowed = 'yes'; }
       // the making goes on even if the reader leaves, so what was paid for is kept
       const p = store(env).fetch('https://voices/make', { method: 'POST', body: JSON.stringify({ name, text: say, what: kind || what, v }) }); wait?.(p.then(() => {}, () => {})); r = await p; if (!r.ok) return old(r);
@@ -154,14 +155,11 @@ export async function voice(request, env, caller, { site, forms, wait }) {
     return piece(body, type, range);
   }
 }
-// Is this what the page itself works out for that formal word in that country?
-const estimated = async (c, text, of) => { const w = of.replace(/ٱ/g, 'ا'), { p } = await said(w); return (await accents(p, w)).some(([, t, , id]) => GUESS[id] === c && landText(c, t) === text); };
-
 // With the key. POST /api/voice { make: [["w", word], ["s", syllable], ["egy", word of Egypt]] } makes up to ten ahead. PUT /api/voice?w=word brings in a sound made elsewhere. DELETE /api/voice?w=word drops one (with c=egy the one in Egypt's voice, with &spare the other one), DELETE /api/voice?all=yes every one. GET /api/voice?state tells what is kept and spent.
 export async function keeper(request, env, { site }) {
   const v = ready(site), q = new URL(request.url).searchParams; if (request.method === 'GET') return ask(env, '/state', {}); if (request.method === 'DELETE' && q.get('all') === 'yes') return ask(env, '/clear', {});      // also when the voice is off
   if (!v) return no('off', 404);
-  const find = async (k, t) => { const own = k === 'w' || k === 's', text = own ? k === 's' ? partText(t) : wordText(t) : landText(k, t), say = own && text && given(v, text), x = !text ? null : own ? say && { v, say, what: 'ahead' } : readers(v, k, text, q.has('spare'))[0]; return x ? { name: await nameOf(x.v, x.say), text: x.say, v: x.v, what: x.what } : null; };
+  const find = async (k, t) => { const own = k === 'w' || k === 's', text = own ? k === 's' ? partText(t) : wordText(t) : landText(k, t), say = own && text && given(v, text), x = !text ? null : own ? say && { v, say, what: 'ahead' } : readers(v, k, text).filter(x => !q.has('spare') || x.what === 'spare')[0]; return x ? { name: await nameOf(x.v, x.say), text: x.say, v: x.v, what: x.what } : null; };
   if (request.method === 'POST') { let o; try { o = await request.json(); } catch {} if (!Array.isArray(o?.make) || o.make.length > 10) return no('make: at most ten', 400);
     return Response.json({ made: await Promise.all(o.make.map(async ([k, t]) => { const x = await find(k, t); if (!x) return 'unknown'; const r = await store(env).fetch('https://voices/make', { method: 'POST', body: JSON.stringify(x) }); if (r.ok) { await r.body?.cancel(); return 'ok'; } return (await r.json()).why; })) }); }
   const x = await find(q.get('c') ?? (q.has('s') ? 's' : 'w'), q.get('s') ?? q.get('w')); if (!x) return no('unknown', 404);

@@ -5,7 +5,7 @@ const blank = o => ({ q: '', at: 0, verse: '', from: '', part: -1, tab: '', spot
 const store = () => { try { sessionStorage.setItem(KEY, JSON.stringify({ ...S, id, list: S.list.slice(-60), i: S.i - Math.max(0, S.list.length - 60) })); } catch {} };
 // On the site a word's address is the word itself: /كلمة/كتاب, and /جذر/كتب for a root. A private copy of the page has one address only, so there the word stands
 // behind a # as plain letters and digits. That older form, and a typed #word, open the right word on the site too.
-const PATHS = (() => { try { return new URL(document.querySelector('link[rel=canonical]').href).host === location.host || /^(localhost|127\.0\.0\.1)$/.test(location.hostname); } catch { return false; } })();
+export const PATHS = (() => { try { return new URL(document.querySelector('link[rel=canonical]').href).host === location.host || /^(localhost|127\.0\.0\.1)$/.test(location.hostname); } catch { return false; } })();
 const hashOf = w => '#w-' + [...w.normalize('NFC').replace(/[^\u0621-\u0652\u0670 ]/g, '')].map(c => c === ' ' ? 'x' : (c.codePointAt(0) - 0x600).toString(16)).join('');
 const wordIn = h => { h = h.slice(1); if (!/^w-[0-9a-fx]+$/.test(h)) try { return decodeURIComponent(h); } catch { return ''; } return h.slice(2).replace(/x|../g, s => s === 'x' ? ' ' : String.fromCodePoint(0x600 + parseInt(s, 16))); };
 export const address = q => PATHS ? encodeURI(pathOf(q)) : q ? hashOf(q) : '#';

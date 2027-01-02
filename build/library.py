@@ -6,9 +6,12 @@ books.json  [[title, author, editor, publisher, edition, year, 1 if its digital 
 v-NNN  { root: [[line, word, [[book, volume, page], ...], poet or 0], ...] }. A root with more than one piece can hold has a list in place of its lines, and they stand in l-NNN, one array a file, which the page reads as the reader goes on:
        { f: [word, how many lines, word, how many, ...] in the order of the lines, s: a letter for each line, its worth (base 36: the number of its books up to 9, and 10 more if its poet is named), a: the number of its first file, b: [the first line of each file], t: [[poet, line, steps to the next ones ...], ...] for each poet with two lines or more }
 p-NNN  { root: [[proverb, word, book, volume, page, [what is said of it]], ...] }    e-NNN  { root: [[book, head, volume, page, [paragraphs], 1 if the head is to be shown over them], ...] }, and for a root of more than one piece { o: [[book, how many, [head, how many, ...]], ...], a: the number of its first file n-NNN, b: [the first passage of each file] }
+y-NNN  the spoken words of Egypt a century ago, and i-NNN  the way to them by the letters of a word (build/egypt.py, docs/LIBRARY.md)
 t-NNN  { root: [[book, word as the book prints it or "" for the whole root, [[volume, first page, last page], ...]], ...] }: where the books of today's authors speak of it (the set `modern`). Names of books, words and page numbers, and none of their text
 w-NNN  { measure: [[book, heading, volume, page, [[root, example], ...], paragraph], ...] }    g.json  { particle: [[book, heading, volume, page, file, place, letters, particles in its heading], ...] }, the text in c-NNN"""
 import json, os, re, sys, glob, collections
+import egypt
+from letters import letters
 from scripture import Quran, note
 SETS, DATA, OUT, WHICH = sys.argv[1:5]; HIDE = {int(x) for x in (sys.argv[5] if len(sys.argv) > 5 else '').split(',') if x}; os.makedirs(OUT, exist_ok=True); [os.remove(f) for f in glob.glob(OUT + '/*')]
 def rows(n):
@@ -46,7 +49,24 @@ def named(n):
 V, holy = {}, Quran(sys.argv[6])
 def keep(kind, t, who, n, *at):          # no verse of the Quran stands among the lines or the proverbs, and what may be one is left for a look (build/scripture.py)
     d = holy.judge(t, who); d == 'line' or note(d, kind, t, cards[n][0], *at); return d == 'line'
+# Half a line of poetry is ten words at most, twelve where they are very short. Where more stand between the dots, the books' own words stand beside the line: those before it end at a colon, and those after it begin at a bracket, a stop or the name of the metre. What is left is the line, if it has two halves of a like length. Where the rule can't find it, it is left for a look and not shown
+count_ = lambda s: len(re.findall('[\u0621-\u064a]+', dia.sub('', s).replace('\u0640', ''))); PROSE = re.compile(r'[:؛؟]|(?:^|\s)[وف]?(?:قال|قوله|يقول|يقال|أي|يعني|يريد|إلخ|الخ|أنشد|أنشده|البيت|صدره|عجزه|صدر بيت|عجز بيت|إلى آخر|الى آخر)(?![\u0621-\u064a])')
+METRE = re.compile(r'من\s*(?://)?\s*(?:مجزوء |مخلع )?ال(?:طويل|كامل|بسيط|وافر|خفيف|متقارب|سريع|منسرح|رمل|رجز|هزج|مديد|مجتث|متدارك)[\s/:]*$')
+def line_of(t, signed):
+    p = [x for x in re.split(r'\s*(?:\.{3}|…)[\s.…]*', t) if count_(x)]; n = [*map(count_, p)]
+    if max(n, default=0) <= 10 or len(p) == 1 and signed and n[0] <= 18 and not PROSE.search(dia.sub('', t)): return t
+    if len(p) > 1 and max(n) <= 12 and not PROSE.search(dia.sub('', t)): return t
+    if len(p) > 2 and (p[0].rstrip(' ("«').endswith(':') or METRE.search(dia.sub('', p[0]))): p = p[1:3]
+    if len(p) == 2:
+        p[0] = re.split(r':', p[0])[-1].strip(' ("«'); p[1] = re.split(r'[()«»"]|//|[.؛:]', p[1].lstrip(' ("«'))[0].strip(); n = [*map(count_, p)]
+        if 2 <= min(n) and max(n) <= 10 and max(n) <= 2 * min(n) and not any(PROSE.search(dia.sub('', x)) or METRE.search(dia.sub('', x)) or '[' in x for x in p): return ' ... '.join(p)
+mend = collections.Counter()
 for t, ws, at, poets in rows('verses'):
+    own = line_of(t, any(named(n) for n, _ in poets))
+    if own != t:
+        if own: vowel = dia.sub('', own); ws = [x for x in ws if dia.sub('', x[1]) in vowel]
+        if not own or not ws: mend['left for a look'] += 1; note('prose', 'poetry', t, cards[at[0][0]][0], *at[0]); continue
+        mend['the line alone'] += 1; t = own
     if not keep('poetry', t, any(named(n) for n, _ in poets), *at[0]): continue
     k = vk(t); g = V.setdefault(k, [clean(t), ws, [], collections.Counter()]); g[2] += [x for x in ([b(a), v, p] for a, v, p in at if not out_(a, v, p)) if x not in g[2]]
     for n, l in poets:
@@ -64,6 +84,7 @@ for k, (t, ws, at, poets) in V.items():
         if k[:22] in has[r]: had += 1; continue
         v[r].append([t, w, at, poets.most_common(1)[0][0] if poets else 0])
 for l in v.values(): l.sort(key=lambda x: (not x[3], -len(x[2])))
+print('lines of poetry with words of prose in them:', dict(mend))
 # A root with thousands of lines is half a megabyte. Its lines go into files of their own, the forms of one word side by side, and what stays is the list by which the page picks them
 LONG, PART = 60_000, 24_000; lfiles = 0; bare = lambda w: re.sub('[^\u0621-\u064a]', '', dia.sub('', w)).translate(str.maketrans('إأآى', 'اااي')); core = lambda w: re.sub('^لل', '', re.sub('^[وفبلك]?ال', '', bare(w)))
 def parted(l):
@@ -88,8 +109,35 @@ for t, ws, n, vol, pg, say in rows('proverbs'):
     if out_(n, vol, pg) or not keep('proverb', t, True, n, vol, pg): continue
     for r, w in ws: p[r].append([clean(t), w, b(n), vol, pg, [clean(s) for s in say]])
 e, let = collections.defaultdict(list), lambda t: re.sub('[^\u0621-\u064a]', '', dia.sub('', t or '')).translate(str.maketrans('إأآى', 'اااي'))
+# The dictionary of Egypt's spoken words is no book of the formal language: its words stand with the spoken ones (build/egypt.py), and so they are not among the passages of a root as well
+known, rooted = {}, {}
+for f in sorted(glob.glob(DATA + '/w/[0-9]*.json')):
+    for k, l in json.load(open(f, encoding='utf8')).items():
+        if k in ('!', '+'): continue
+        rooted[k] = any(x[1] for x in l)
+        for x in l:
+            if int(x[2][:-1] or '0', 16): known.setdefault(k, []).append(x)
+ALL = {r for l in known.values() for x in l for r in x[1].split()}
+def spelled(w): return [(c, '\u0651' in m, re.sub('[^\u064b-\u0650\u0652]', '', m)) for c, m in re.findall('([\u0621-\u064a])([\u064b-\u0652\u0670]*)', re.sub('^(.[\u064b-\u0650]?)\u0651', r'\1', w))]
+def same(a, b):                                         # no letter has another harakah in the one than in the other. The last one is the grammar's
+    a, b = spelled(a), spelled(b); return len(a) == len(b) and all(x[0] == y[0] or {x[0], y[0]} <= set('اأإآى') for x, y in zip(a, b)) and all(not (x[2] and y[2] and x[2] != y[2]) and (x[1] == y[1] or not (x[2] and y[2])) for x, y in zip(a[:-1], b[:-1]))
+def book_word(w):                                       # the word as the books have it, with its roots. «الكَعك» is asked for as «كعك», and its vowels choose where two words share the letters
+    for t in dict.fromkeys((egypt.plain(w), w)):
+        l = [x for x in known.get(letters(t), ()) if same(x[0], t)]
+        if l: return l[0][0] if len({x[0] for x in l}) == 1 and dia.sub('', l[0][0]) == dia.sub('', t) else re.sub('^(.[\u064b-\u0650]?)\u0651', r'\1', t), sorted({r for x in l for r in x[1].split()})
+y, ways = collections.defaultdict(list), collections.defaultdict(list)          # y, a root: its cards. ~ and letters: a word with no root. ways, letters: where the cards of that word are, and 1 if it is the word of the books that the card names
+def point(k, *at):
+    if [*at] not in ways[k]: ways[k].append([*at])
+for c in [] if egypt.BOOK in HIDE else egypt.cards((x for x in rows('entries') if x[1] == egypt.BOOK and not out_(x[1], x[3], x[4])), book_word, ALL, {k for k, r in rooted.items() if not r}):
+    own = egypt.names(c[0])
+    if not own: continue
+    for k in c[3].split() or ['~' + own[0]]:
+        for n in own: point(n, k, len(y[k]), 0)
+        for t in c[5]:
+            if ' ' not in t[1] and letters(egypt.plain(t[1])) not in own: point(letters(egypt.plain(t[1])), k, len(y[k]), 1)
+        y[k].append(c)
 for r, n, h, vol, pg, _, ps in rows('entries'):
-    if not r or out_(n, vol, pg): continue
+    if not r or out_(n, vol, pg) or n == egypt.BOOK and int(vol or 1) >= egypt.FIRST: continue
     # where the text goes on from its heading, as in «العانّ» and then «الجبل الطويل», it says nothing without it, so the page shows the heading too. Not the letters of a root, «(أ ب ك)», which are only the place in the book
     h, ps = clean(h), [clean(x) for x in ps]; alone = let(h) and ps and let(h) not in let(ps[0][:60]) and let(h) != let(r) and not re.match(r'^[(\s]*\S{1,2}(?:\s+\S{1,2})+[)\s]*$', h)
     if ps: ps[0] = re.sub(r'^[:،.\s]+', '', ps[0])
@@ -162,9 +210,10 @@ m = collections.defaultdict(list)
 for k, n, h, vol, pg, ex, t in rows('measures'):
     if n not in HIDE: m[k].append([b(n), clean(h), vol, pg, ex, clean(t)])
 open(OUT + '/g.json', 'w', encoding='utf8').write(D(g))
-man = {'v': put('v', v), 'p': put('p', p), 'e': put('e', e), 'w': put('w', m)}; man['m'] = {k: len(l) for k, l in m.items()}
+man = {'v': put('v', v), 'p': put('p', p), 'e': put('e', e), 'w': put('w', m), 'y': put('y', y), 'i': put('i', ways, 12_000)}; man['m'] = {k: len(l) for k, l in m.items()}
 alone = lambda h: ' '.join(w for w in re.sub('[^\u0621-\u064a ]', ' ', dia.sub('', h)).split() if w not in 'هذا باب فصل حرف ذكر معنى القول في'.split())
 man['g'] = {k: [len(l), sum(alone(x[1]) in (k, 'ال' + k) for x in l)] + [f for f, _ in vowels[k].most_common(1)] for k, l in g.items()}
+if y: man['old'] = b(egypt.BOOK)                         # the number here of the book of Egypt's words
 man['books'] = books
 if today: man['t'] = put('t', today); man['kind'] = {num[n]: k for n, k in kind.items() if n in num}
-open(OUT + '/books.json', 'w', encoding='utf8').write(D(credit)); front = lambda l: [r if not i or not (k := len(os.path.commonprefix([r, l[i - 1]]))) else f'{k}{r[k:]}' for i, r in enumerate(l)]; names = sorted({*v, *p, *e, *today}); man['n'] = '\n'.join(f'{s} {lines.get(r, 0)} {len(p.get(r, []))} {said.get(r, 0)}' + (f' {len(today[r])}' if r in today else '') for r, s in zip(names, front(names))); open(OUT + '/man.json', 'w', encoding='utf8').write(D(man)); print(files, 'files of grammar', len(books), 'books')
+open(OUT + '/books.json', 'w', encoding='utf8').write(D(credit)); front = lambda l: [r if not i or not (k := len(os.path.commonprefix([r, l[i - 1]]))) else f'{k}{r[k:]}' for i, r in enumerate(l)]; old = {k: len(l) for k, l in y.items() if k[0] != '~'}; names = sorted({*v, *p, *e, *today, *old}); man['n'] = '\n'.join(f'{s} {lines.get(r, 0)} {len(p.get(r, []))} {said.get(r, 0)}' + (f' {len(today.get(r, []))} {old[r]}' if r in old else f' {len(today[r])}' if r in today else '') for r, s in zip(names, front(names))); open(OUT + '/man.json', 'w', encoding='utf8').write(D(man)); print(files, 'files of grammar', len(books), 'books')

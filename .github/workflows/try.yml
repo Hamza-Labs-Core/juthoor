@@ -48,6 +48,8 @@ jobs:
           node tests/faults.mjs
           node tests/places.mjs
           node tests/places.mjs 390
+          node tests/egypt.mjs
+          node tests/egypt.mjs 390
           node tests/scripture.mjs
           node build/gaps.mjs page/data
           node --no-warnings tests/send.mjs
