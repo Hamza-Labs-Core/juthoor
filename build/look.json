@@ -2,68 +2,220 @@
 "alone": true,
 "shots": [
 {
-"name": "1-day-after",
-"q": "",
-"size": "droid",
+"name": "a1-big-tree",
+"q": "كريم",
+"size": "big",
 "theme": "light",
 "pause": 2600,
 "do": [
-"localStorage.clear()",
-"[...document.querySelectorAll('#letters button')].find(b=>b.textContent==='ذ').click()",
-"[...document.querySelectorAll('#second button')].find(b=>b.textContent==='ذح').click()",
-"document.querySelectorAll('#ground a').length+' names, '+document.getElementById('count').textContent"
+"localStorage.removeItem('ground')",
+"document.documentElement.className"
 ]
 },
 {
-"name": "2-day-after",
-"q": "",
-"size": "droid",
+"name": "a2-big-full",
+"q": "كريم",
+"size": "big",
 "theme": "light",
 "pause": 2600,
 "do": [
-"localStorage.clear()",
-"[...document.querySelectorAll('#letters button')].find(b=>b.textContent==='ج').click()",
-"[...document.querySelectorAll('#second button')].find(b=>b.textContent==='جذ').click()",
-"document.querySelectorAll('#ground a').length+' names, '+document.getElementById('count').textContent"
+"localStorage.removeItem('ground')",
+"document.querySelector('#grip [data-g=full]').click()",
+"[...document.querySelectorAll('#more button')].find(b=>b.textContent.startsWith('كل الجذر'))?.click()",
+"JSON.stringify({g:document.documentElement.className,y:scrollY,cols:[...document.querySelectorAll('.cols')].map(l=>l.children.length+':'+l.style.height),h:document.documentElement.scrollHeight})"
 ]
 },
 {
-"name": "4-big",
-"q": "",
-"size": "phone",
+"name": "a3-big-full-down",
+"q": "كريم",
+"size": "big",
+"theme": "dark",
+"pause": 2600,
+"do": [
+"localStorage.removeItem('ground')",
+"document.querySelector('#grip [data-g=full]').click()",
+"[...document.querySelectorAll('#more button')].find(b=>b.textContent.startsWith('كل الجذر'))?.click()",
+"scrollTo(0,420)",
+"JSON.stringify({g:document.documentElement.className,y:scrollY,cols:[...document.querySelectorAll('.cols')].map(l=>l.children.length+':'+l.style.height),h:document.documentElement.scrollHeight})"
+]
+},
+{
+"name": "a4-big-half",
+"q": "كريم",
+"size": "big",
 "theme": "light",
 "pause": 2600,
 "do": [
-"localStorage.clear()",
-"[...document.querySelectorAll('#letters button')].find(b=>b.textContent==='ك').click()",
-"[...document.querySelectorAll('#second button')].find(b=>b.textContent==='كت').click()",
-"document.querySelectorAll('#ground a').length+' names, '+document.getElementById('count').textContent"
+"localStorage.removeItem('ground')",
+"document.querySelector('#grip [data-g=half]').click()",
+"[...document.querySelectorAll('#more button')].find(b=>b.textContent.startsWith('كل الجذر'))?.click()",
+"JSON.stringify({g:document.documentElement.className,y:scrollY,cols:[...document.querySelectorAll('.cols')].map(l=>l.children.length+':'+l.style.height),h:document.documentElement.scrollHeight})"
 ]
 },
 {
-"name": "6-ayn",
-"q": "",
-"size": "droid",
-"theme": "light",
+"name": "a5-big-half-down",
+"q": "كريم",
+"size": "big",
+"theme": "dark",
 "pause": 2600,
 "do": [
-"localStorage.clear()",
-"[...document.querySelectorAll('#letters button')].find(b=>b.textContent==='ع').click()",
-"[...document.querySelectorAll('#second button')].find(b=>b.textContent==='عق').click()",
-"document.querySelectorAll('#ground a').length+' names, '+document.getElementById('count').textContent"
+"localStorage.removeItem('ground')",
+"document.querySelector('#grip [data-g=half]').click()",
+"[...document.querySelectorAll('#more button')].find(b=>b.textContent.startsWith('كل الجذر'))?.click()",
+"scrollTo(0,500)",
+"JSON.stringify({g:document.documentElement.className,y:scrollY,cols:[...document.querySelectorAll('.cols')].map(l=>l.children.length+':'+l.style.height),h:document.documentElement.scrollHeight})"
 ]
 },
 {
-"name": "5-wide",
-"q": "",
+"name": "b1-wide-full",
+"q": "كريم",
+"size": "wide",
+"theme": "dark",
+"pause": 2600,
+"do": [
+"localStorage.removeItem('ground')",
+"document.querySelector('#grip [data-g=full]').click()",
+"JSON.stringify({g:document.documentElement.className,y:scrollY,cols:[...document.querySelectorAll('.cols')].map(l=>l.children.length+':'+l.style.height),h:document.documentElement.scrollHeight})"
+]
+},
+{
+"name": "b2-wide-half",
+"q": "كريم",
 "size": "wide",
 "theme": "light",
 "pause": 2600,
 "do": [
-"localStorage.clear()",
-"[...document.querySelectorAll('#letters button')].find(b=>b.textContent==='ذ').click()",
-"[...document.querySelectorAll('#second button')].find(b=>b.textContent==='ذح').click()",
-"document.querySelectorAll('#ground a').length+' names, '+document.getElementById('count').textContent"
+"localStorage.removeItem('ground')",
+"document.querySelector('#grip [data-g=half]').click()",
+"JSON.stringify({g:document.documentElement.className,y:scrollY,cols:[...document.querySelectorAll('.cols')].map(l=>l.children.length+':'+l.style.height),h:document.documentElement.scrollHeight})"
+]
+},
+{
+"name": "b3-wide-ex",
+"q": "كريم",
+"size": "wide",
+"theme": "light",
+"pause": 2600,
+"do": [
+"localStorage.removeItem('ground')",
+"document.getElementById('tab-ex').click()",
+"document.querySelector('#grip [data-g=full]').click()",
+"JSON.stringify({g:document.documentElement.className,y:scrollY,cols:[...document.querySelectorAll('.cols')].map(l=>l.children.length+':'+l.style.height),h:document.documentElement.scrollHeight})"
+]
+},
+{
+"name": "b4-wide-books",
+"q": "كريم",
+"size": "big",
+"theme": "light",
+"pause": 2600,
+"do": [
+"localStorage.removeItem('ground')",
+"document.getElementById('tab-books').click()",
+"document.querySelector('#grip [data-g=full]').click()",
+"document.querySelector('#b-lisan .head').click()",
+"JSON.stringify({g:document.documentElement.className,y:scrollY,cols:[...document.querySelectorAll('.cols')].map(l=>l.children.length+':'+l.style.height),h:document.documentElement.scrollHeight})",
+"CSS.supports('column-wrap','wrap')"
+]
+},
+{
+"name": "b5-wide-tr",
+"q": "كريم",
+"size": "big",
+"theme": "dark",
+"pause": 2600,
+"do": [
+"localStorage.removeItem('ground')",
+"document.getElementById('tab-tr').click()",
+"document.querySelector('#grip [data-g=full]').click()",
+"JSON.stringify({g:document.documentElement.className,y:scrollY,cols:[...document.querySelectorAll('.cols')].map(l=>l.children.length+':'+l.style.height),h:document.documentElement.scrollHeight})"
+]
+},
+{
+"name": "c1-mid-tree",
+"q": "كريم",
+"size": "mid",
+"theme": "light",
+"pause": 2600,
+"do": [
+"localStorage.removeItem('ground')",
+"JSON.stringify({g:document.documentElement.className,y:scrollY,cols:[...document.querySelectorAll('.cols')].map(l=>l.children.length+':'+l.style.height),h:document.documentElement.scrollHeight})"
+]
+},
+{
+"name": "c2-mid-full",
+"q": "كريم",
+"size": "mid",
+"theme": "light",
+"pause": 2600,
+"do": [
+"localStorage.removeItem('ground')",
+"document.querySelector('#grip [data-g=full]').click()",
+"scrollTo(0,300)",
+"JSON.stringify({g:document.documentElement.className,y:scrollY,cols:[...document.querySelectorAll('.cols')].map(l=>l.children.length+':'+l.style.height),h:document.documentElement.scrollHeight})"
+]
+},
+{
+"name": "d1-phone-tree",
+"q": "كريم",
+"size": "phone",
+"theme": "light",
+"pause": 2600,
+"do": [
+"localStorage.removeItem('ground')",
+"JSON.stringify({g:document.documentElement.className,y:scrollY,cols:[...document.querySelectorAll('.cols')].map(l=>l.children.length+':'+l.style.height),h:document.documentElement.scrollHeight})"
+]
+},
+{
+"name": "d2-phone-full",
+"q": "كريم",
+"size": "phone",
+"theme": "light",
+"pause": 2600,
+"do": [
+"localStorage.removeItem('ground')",
+"document.querySelector('#grip [data-g=full]').click()",
+"JSON.stringify({g:document.documentElement.className,y:scrollY,cols:[...document.querySelectorAll('.cols')].map(l=>l.children.length+':'+l.style.height),h:document.documentElement.scrollHeight})"
+]
+},
+{
+"name": "d3-phone-full-down",
+"q": "كريم",
+"size": "phone",
+"theme": "dark",
+"pause": 2600,
+"do": [
+"localStorage.removeItem('ground')",
+"document.querySelector('#grip [data-g=full]').click()",
+"scrollTo(0,900)",
+"JSON.stringify({g:document.documentElement.className,y:scrollY,cols:[...document.querySelectorAll('.cols')].map(l=>l.children.length+':'+l.style.height),h:document.documentElement.scrollHeight})"
+]
+},
+{
+"name": "d4-phone-books",
+"q": "كريم",
+"size": "phone",
+"theme": "light",
+"pause": 2600,
+"do": [
+"localStorage.removeItem('ground')",
+"document.querySelector('#grip [data-g=full]').click()",
+"document.getElementById('tab-books').click()",
+"JSON.stringify({g:document.documentElement.className,y:scrollY,cols:[...document.querySelectorAll('.cols')].map(l=>l.children.length+':'+l.style.height),h:document.documentElement.scrollHeight})"
+]
+},
+{
+"name": "e1-back",
+"q": "كريم",
+"size": "wide",
+"theme": "light",
+"pause": 2600,
+"do": [
+"localStorage.removeItem('ground')",
+"document.querySelector('#grip [data-g=full]').click()",
+"scrollTo(0,800)",
+"document.querySelector('#grip [data-g=full]').click()",
+"JSON.stringify({g:document.documentElement.className,y:scrollY,cols:[...document.querySelectorAll('.cols')].map(l=>l.children.length+':'+l.style.height),h:document.documentElement.scrollHeight})"
 ]
 }
 ]
