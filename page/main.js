@@ -408,9 +408,10 @@ document.addEventListener('click', e => { if (e.target.closest?.('.fn>button')?.
 
 /* showing a step of the trail */
 function crumbs() {
-  const { list, i } = T.trail, nav = $('trail'), ol = nav.querySelector('ol'), runs = []; list.forEach((s, k) => { if (runs.length && runs.at(-1).q === s.q) runs.at(-1).to = k; else runs.push({ q: s.q, from: k, to: k }); }); nav.hidden = runs.length < 2; html.classList.toggle('trodden', !nav.hidden);      // from two different pages on: a tab of the same word is no step to show
+  // each page stands here once, the first page before the words, in the order in which they were first opened. A touch goes to the last time the reader was there, and back and forward go step by step as before
+  const { list, i } = T.trail, nav = $('trail'), ol = nav.querySelector('ol'), been = new Map(); list.forEach((s, k) => been.get(s.q)?.push(k) ?? been.set(s.q, [k])); nav.hidden = been.size < 2; html.classList.toggle('trodden', !nav.hidden);      // from two different pages on: a tab of the same word is no step to show
   ol.replaceChildren();
-  for (const r of runs) { const li = el('li'), on = i >= r.from && i <= r.to, b = btn(r.q || 'البداية', '', () => { if (!on) T.go((r.to < i ? r.to : r.from) - i); }); if (on) b.ariaCurrent = 'page'; li.append(b); ol.append(li); } $('prev').disabled = i < 1; $('next').disabled = i > list.length - 2; const c = ol.querySelector('[aria-current]'); if (c) ol.scrollLeft = c.offsetLeft - ol.clientWidth / 2;
+  for (const [q, at] of [...been].sort((a, b) => !b[0] - !a[0])) { const li = el('li'), on = list[i]?.q === q, b = btn(q || 'البداية', '', () => { if (!on) T.go((at.findLast(k => k < i) ?? at[0]) - i); }); if (on) b.ariaCurrent = 'page'; li.append(b); ol.append(li); } $('prev').disabled = i < 1; $('next').disabled = i > list.length - 2; const c = ol.querySelector('[aria-current]'); if (c) ol.scrollLeft = c.offsetLeft - ol.clientWidth / 2;
 }
 let run = 0;
 /* the meaning, in a line or a few, under the word itself. It is asked for with the word and stands there before the tree, so nothing moves when it comes */

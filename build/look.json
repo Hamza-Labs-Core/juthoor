@@ -5,8 +5,9 @@
 "q": "",
 "size": "droid",
 "theme": "light",
-"pause": 2600,
+"pause": 8000,
 "do": [
+"1",
 "[...document.querySelectorAll('#letters button')].find(b=>b.textContent==='ذ').click()",
 "[...document.querySelectorAll('#second button')].find(b=>b.textContent==='ذح').click()",
 "(()=>{const L=[...document.querySelectorAll('#ground a')].filter(a=>{const r=a.getBoundingClientRect();return r.right>0&&r.left<innerWidth});return L.length+' names, '+document.querySelector('#grove').offsetHeight+' high, '+document.getElementById('count').textContent})()"
@@ -18,8 +19,9 @@
 "q": "",
 "size": "droid",
 "theme": "light",
-"pause": 2600,
+"pause": 8000,
 "do": [
+"1",
 "[...document.querySelectorAll('#letters button')].find(b=>b.textContent==='ذ').click()",
 "[...document.querySelectorAll('#second button')].find(b=>b.textContent==='ذح').click()",
 "(()=>{const L=[...document.querySelectorAll('#ground a')].filter(a=>{const r=a.getBoundingClientRect();return r.right>0&&r.left<innerWidth});return L.length+' names, '+document.querySelector('#grove').offsetHeight+' high, '+document.getElementById('count').textContent})()"
@@ -30,8 +32,9 @@
 "q": "",
 "size": "droid",
 "theme": "dark",
-"pause": 2600,
+"pause": 8000,
 "do": [
+"1",
 "[...document.querySelectorAll('#letters button')].find(b=>b.textContent==='ذ').click()",
 "[...document.querySelectorAll('#second button')].find(b=>b.textContent==='ذح').click()",
 "(()=>{const L=[...document.querySelectorAll('#ground a')].filter(a=>{const r=a.getBoundingClientRect();return r.right>0&&r.left<innerWidth});return L.length+' names, '+document.querySelector('#grove').offsetHeight+' high, '+document.getElementById('count').textContent})()"
@@ -43,8 +46,9 @@
 "q": "",
 "size": "droid",
 "theme": "dark",
-"pause": 2600,
+"pause": 8000,
 "do": [
+"1",
 "[...document.querySelectorAll('#letters button')].find(b=>b.textContent==='ذ').click()",
 "[...document.querySelectorAll('#second button')].find(b=>b.textContent==='ذح').click()",
 "(()=>{const L=[...document.querySelectorAll('#ground a')].filter(a=>{const r=a.getBoundingClientRect();return r.right>0&&r.left<innerWidth});return L.length+' names, '+document.querySelector('#grove').offsetHeight+' high, '+document.getElementById('count').textContent})()"
@@ -55,8 +59,9 @@
 "q": "",
 "size": "droid",
 "theme": "light",
-"pause": 2600,
+"pause": 8000,
 "do": [
+"1",
 "(()=>{const L=[...document.querySelectorAll('#ground a')].filter(a=>{const r=a.getBoundingClientRect();return r.right>0&&r.left<innerWidth});return L.length+' names, '+document.querySelector('#grove').offsetHeight+' high, '+document.getElementById('count').textContent})()"
 ],
 "live": 1
@@ -66,8 +71,9 @@
 "q": "",
 "size": "droid",
 "theme": "light",
-"pause": 2600,
+"pause": 8000,
 "do": [
+"1",
 "(()=>{const L=[...document.querySelectorAll('#ground a')].filter(a=>{const r=a.getBoundingClientRect();return r.right>0&&r.left<innerWidth});return L.length+' names, '+document.querySelector('#grove').offsetHeight+' high, '+document.getElementById('count').textContent})()"
 ]
 },
@@ -76,33 +82,22 @@
 "q": "",
 "size": "small",
 "theme": "light",
-"pause": 2600,
+"pause": 8000,
 "do": [
+"1",
 "[...document.querySelectorAll('#letters button')].find(b=>b.textContent==='ذ').click()",
 "[...document.querySelectorAll('#second button')].find(b=>b.textContent==='ذح').click()",
 "(()=>{const L=[...document.querySelectorAll('#ground a')].filter(a=>{const r=a.getBoundingClientRect();return r.right>0&&r.left<innerWidth});return L.length+' names, '+document.querySelector('#grove').offsetHeight+' high, '+document.getElementById('count').textContent})()"
 ]
 },
 {
-"name": "d-wide-before",
-"q": "",
-"size": "wide",
-"theme": "light",
-"pause": 2600,
-"do": [
-"[...document.querySelectorAll('#letters button')].find(b=>b.textContent==='ذ').click()",
-"[...document.querySelectorAll('#second button')].find(b=>b.textContent==='ذح').click()",
-"(()=>{const L=[...document.querySelectorAll('#ground a')].filter(a=>{const r=a.getBoundingClientRect();return r.right>0&&r.left<innerWidth});return L.length+' names, '+document.querySelector('#grove').offsetHeight+' high, '+document.getElementById('count').textContent})()"
-],
-"live": 1
-},
-{
 "name": "d-wide-after",
 "q": "",
 "size": "wide",
 "theme": "light",
-"pause": 2600,
+"pause": 8000,
 "do": [
+"1",
 "[...document.querySelectorAll('#letters button')].find(b=>b.textContent==='ذ').click()",
 "[...document.querySelectorAll('#second button')].find(b=>b.textContent==='ذح').click()",
 "(()=>{const L=[...document.querySelectorAll('#ground a')].filter(a=>{const r=a.getBoundingClientRect();return r.right>0&&r.left<innerWidth});return L.length+' names, '+document.querySelector('#grove').offsetHeight+' high, '+document.getElementById('count').textContent})()"
