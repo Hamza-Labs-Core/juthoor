@@ -34,6 +34,7 @@ node build/quran.mjs page                                    # every word of the
 node build/usual.mjs page                                    # a spelling without harakat opens on the reading that people mean: texts/usual.tsv.xz. Before the trees are made, since a fruit keeps the number of its reading
 node build/came.mjs page                                     # how a word that never changes came about, in the books' words: texts/came.json
 node build/peoples.mjs page                                  # the words that the books call a tribe or a people, in their own words
+node build/tribes.mjs page                                  # what the books tell of the speech of each tribe and region, a page for each
 node build/small.mjs page                                    # loan words and names that have an article but no root
 for i in 0 1 2 3; do PART=$i/4 node --max-old-space-size=3000 build/gists.mjs page/data page/data/g > "$tmp/gists-$i" 2>&1 & eval g$i=$!; done; for i in 0 1 2 3; do eval wait \$g$i || { cat "$tmp/gists-$i"; exit 1; }; tail -1 "$tmp/gists-$i"; done      # the short meaning of each word, as places in what the books say
 [ ! -d "$from/library" ] || python3 build/library.py "$from/library" page/data page/data/lib "$(node -p "JSON.parse(require('fs').readFileSync('site.json','utf8')).library.sets.join()")" "$(node -p "(JSON.parse(require('fs').readFileSync('site.json','utf8')).library?.hidden_books || []).join()")" "$from/relations/quran/text"      # the other language books: poetry, proverbs, grammar, measures (docs/LIBRARY.md)

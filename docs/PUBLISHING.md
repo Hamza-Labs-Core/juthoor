@@ -17,7 +17,7 @@ If a new token is ever needed, use Cloudflare's "Edit Cloudflare Workers" templa
 |---|---|
 | The rights contact | `contact` in `site.json` |
 | Remove a book, or only its editors' notes | see [DATA.md](DATA.md). For a book, add its id to `hidden_books` in `site.json`, such as `["taj"]`. The ids are in `build/books.json` |
-| How often one caller may use the API | `limit` in `wrangler.jsonc`, and the number in `page/llms.txt` and `page/main.js`. The tests fail if they differ |
+| How often one caller may use the API | `limit` in `wrangler.jsonc`, and the number in `page/llms.txt` and `page/main.js`. The tests fail if they differ. This is for programs. The page's own word checks have a count of their own, `READER`, 300 a minute for one address, since a whole school can be one address |
 | The address | `pattern` in `wrangler.jsonc`, then the addresses in `page/main.js` and `page/llms.txt` |
 
 Push the change to `main`, and the site follows.
@@ -40,6 +40,6 @@ The limit is counted in each Cloudflare location separately and is approximate. 
 
 ## Addresses and search engines
 
-A word's address is `/كلمة/كتاب` and a root's is `/جذر/كتب`. A direct visit to one is answered by `worker/pages.js` with that word's title, preview and first meanings; every other move happens inside the page and costs no request. A form points search engines to its word. A word that no dictionary here has (made by rule, or found in other books alone) is kept out of them. `offered` in `worker/pages.js` decides it for every page, and `build/sitemap.mjs` asks it of each word, so the site maps name just the pages that say yes, 50,000 a file. An English meaning has no part in it. Old links with `#w-` still open.
+A word's address is `/كلمة/كتاب` and a root's is `/جذر/كتب`. A direct visit to one is answered by `worker/pages.js` with that word's title, preview and first meanings; every other move happens inside the page and costs no request. A form points search engines to its word. A word that no dictionary here has (made by rule, or found in other books alone) is kept out of them. `offered` in `worker/pages.js` decides it for every page, and `build/sitemap.mjs` asks it of each word, so the site maps name just the pages that say yes, 50,000 a file. An English meaning has no part in it. The speech of the old tribes and regions is at `/لغات` and `/لغات/تميم` (`worker/tribes.js`), made from the lines under the roots by `build/tribes.mjs`. Old links with `#w-` still open.
 
 On Cloudflare's free plan the Worker answers 100,000 requests a day, shared by these pages, the API and MCP. Search engines count too, and the site maps name over 100,000 pages.

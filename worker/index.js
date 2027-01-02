@@ -38,7 +38,8 @@ export default {
       }
       if (url.pathname === '/api/recite') return await recite(request, env, caller, { site, wait: p => ctx?.waitUntil(p) });
       if (request.method === 'OPTIONS') r = new Response(null, { status: 204, headers: { 'access-control-allow-methods': 'GET, POST', 'access-control-allow-headers': 'content-type, accept, mcp-protocol-version, mcp-method, mcp-name', 'access-control-max-age': '86400' } });
-      else if (!(await env.CALLER.limit({ key: caller })).success)
+      // the page asks for itself when a browser says so. A program that says the same gets the page's limit for this one question, and no other
+      else if (!(await (url.pathname === '/api/check' && request.headers.get('sec-fetch-site') === 'same-origin' ? env.READER : env.CALLER).limit({ key: caller })).success)
         r = say('too_many_requests', 'Too many requests from this address. Wait a minute, then go on more slowly. The limits are in /llms.txt.', 429, { 'retry-after': '60' });
       else if (url.pathname === '/mcp') r = await (await ready()).mcp(request, env);
       else if (request.method !== 'GET' && request.method !== 'HEAD') r = say('method_not_allowed', 'Use GET.', 405, { allow: 'GET' });
