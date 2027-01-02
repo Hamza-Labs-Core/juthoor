@@ -1,0 +1,219 @@
+Where Juthoor's translations come from, and the terms of each source
+
+These terms go with juthoor-english-2.tar.xz and with the site's files data/en, data/enl and data/tr, which are made from it. Changed by Juthoor: entries joined by word and by meaning, shortened, marks of the print left out, derived words linked to the word they come from, and only those words of the other languages kept that the rules in pipelines/english let through. Each meaning keeps the name of its source. No source has approved this use.
+
+ENGLISH
+- Wiktionary, its editors, through qamus-data (https://github.com/2plus1star/qamus-data). CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/
+- Camel Morph, CAMeL Lab, New York University Abu Dhabi (https://github.com/CAMeL-Lab/camel_morph). CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
+- H. A. Salmone, An Advanced Learner's Arabic-English Dictionary, 1889. Digital text: Perseus Digital Library, Tufts University. CC BY-SA 3.0 US, https://creativecommons.org/licenses/by-sa/3.0/us/
+- E. W. Lane, An Arabic-English Lexicon, 1863 to 1893. Digital text: Perseus Digital Library, corrected by the Alpheios Project (https://github.com/alpheios-project/lan). CC BY-SA 3.0 US
+- A Machine-readable Dictionary of Modern Standard Arabic, Stephan Prochazka, Lea Mueller-Funk, Karlheinz Moerth, VICAV, Austrian Academy of Sciences (https://github.com/acdh-oeaw/vicav-content). CC BY-NC-SA 3.0, https://creativecommons.org/licenses/by-nc-sa/3.0/ : NOT FOR COMMERCIAL USE. The rows with "s": "vicav" in sources.jsonl, and the meanings with source 2 in data/en
+
+OTHER LANGUAGES
+- The translation tables of Wiktionary, read by DBnary (http://kaiko.getalp.org/about-dbnary/), through acoli-dicts. CC BY-SA 3.0, https://creativecommons.org/licenses/by-sa/3.0/
+- The French Wiktionary's articles on Arabic words, through qamus-data. CC BY-SA 4.0
+- Arabic WordNet, Lahsen Abouenour, Karim Bouzoubaa, Paolo Rosso and others. CC BY-SA 3.0
+- WOLF, French, Benoit Sagot, Inria. CeCILL-C, https://cecill.info/licences/Licence_CeCILL-C_V1-en.html
+- Multilingual Central Repository, Spanish. CC BY 3.0, https://creativecommons.org/licenses/by/3.0/
+- MultiWordNet, Italian, Fondazione Bruno Kessler. CC BY 3.0
+- OdeNet, German. CC BY-SA 4.0
+- Open Dutch WordNet, Dutch. CC BY-SA 4.0
+- OpenWN-PT, Portuguese. CC BY-SA 3.0
+- Persian Wordnet. Free to use
+- Princeton WordNet, Japanese WordNet, Chinese Open Wordnet, plWordNet and Wordnet Bahasa: their notices follow, whole
+
+The data as joined here is offered under CC BY-SA 4.0 as far as each source allows it. What comes from VICAV stays under its own terms.
+
+JAPANESE WORDNET
+
+Copyright: 2009, 2010 NICT
+
+Japanese WordNet
+
+This software and database is being provided to you, the LICENSEE, by
+the National Institute of Information and Communications Technology
+under the following license.  By obtaining, using and/or copying this
+software and database, you agree that you have read, understood, and
+will comply with these terms and conditions:
+  
+  Permission to use, copy, modify and distribute this software and
+  database and its documentation for any purpose and without fee or
+  royalty is hereby granted, provided that you agree to comply with
+  the following copyright notice and statements, including the
+  disclaimer, and that the same appear on ALL copies of the software,
+  database and documentation, including modifications that you make
+  for internal use or for distribution.
+  
+Japanese WordNet Copyright 2009 by the National Institute of
+Information and Communications Technology (NICT).  All rights
+reserved.
+  
+THIS SOFTWARE AND DATABASE IS PROVIDED "AS IS" AND NICT MAKES NO
+REPRESENTATIONS OR WARRANTIES, EXPRESS OR IMPLIED.  BY WAY OF EXAMPLE,
+BUT NOT LIMITATION, NICT MAKES NO REPRESENTATIONS OR WARRANTIES OF
+MERCHANTABILITY OR FITNESS FOR ANY PARTICULAR PURPOSE OR THAT THE USE
+OF THE LICENSED SOFTWARE, DATABASE OR DOCUMENTATION WILL NOT INFRINGE
+ANY THIRD PARTY PATENTS, COPYRIGHTS, TRADEMARKS OR OTHER RIGHTS.
+  
+The name of the National Institute of Information and Communications
+Technology may not be used in advertising or publicity pertaining to
+distribution of the software and/or database.  Title to copyright in
+this software, database and any associated documentation shall at all
+times remain with National Institute of Information and Communications
+Technology and LICENSEE agrees to preserve same.
+
+======================================================================
+
+CHINESE OPEN WORDNET
+
+Copyright: 2013, 2014 Francis Bond, Shan Wang
+
+Chinese Open WordNet
+
+This software and database is being provided to you, the LICENSEE
+under the following license.  By obtaining, using and/or copying this
+software and database, you agree that you have read, understood, and
+will comply with these terms and conditions:
+  
+  Permission to use, copy, modify and distribute this software and
+  database and its documentation for any purpose and without fee or
+  royalty is hereby granted, provided that you agree to comply with
+  the following copyright notice and statements, including the
+  disclaimer, and that the same appear on ALL copies of the software,
+  database and documentation, including modifications that you make
+  for internal use or for distribution.
+  
+Chinese Open Wordnet Copyright 2013,2014 by Francis Bond and Shan
+Wang.  All rights reserved.
+  
+THIS SOFTWARE AND DATABASE IS PROVIDED "AS IS" AND WE MAKE NO
+REPRESENTATIONS OR WARRANTIES, EXPRESS OR IMPLIED.  BY WAY OF EXAMPLE,
+BUT NOT LIMITATION, WE MAKE NO REPRESENTATIONS OR WARRANTIES OF
+MERCHANTABILITY OR FITNESS FOR ANY PARTICULAR PURPOSE OR THAT THE USE
+OF THE LICENSED SOFTWARE, DATABASE OR DOCUMENTATION WILL NOT INFRINGE
+ANY THIRD PARTY PATENTS, COPYRIGHTS, TRADEMARKS OR OTHER RIGHTS.
+  
+Title to copyright in this software, database and any associated
+documentation shall at all times remain with the copyright holders and
+LICENSEE agrees to preserve same.
+
+======================================================================
+
+PLWORDNET AND PRINCETON WORDNET
+
+Commercial Use of plWordNet and plWordNet License (based on the document at
+http://wordnet.princeton.edu/wordnet/license/)
+
+Commercial Use
+
+plWordNet® is unencumbered, and may be used in commercial applications in
+accordance with the following license agreement. An attorney representing the
+commercial interest should review this plWordNet license with respect to the
+intended use.  plWordNet License
+
+This license is available as the file LICENSE in any downloaded version of
+plWordNet.
+
+This software and database are being provided to you, the LICENSEE, by Wrocław
+University of Technology under the following license. By obtaining, using
+and/or copying this software and database, you agree that you have read,
+understood, and will comply with these terms and conditions: permission to use,
+copy, modify, distribute, and public expose this software and database
+(including data getting) and its documentation for any purpose and without fee
+or royalty is hereby granted, provided that you agree to comply with the
+following copyright notice and statements, including the disclaimer, and that
+the same appear on ALL copies of the software, database and documentation,
+including modifications which you make for internal use or for wider
+distribution.
+
+plWordNet 2.3 © 2015 by Wrocław University of Technology. All rights reserved.
+
+THIS SOFTWARE AND DATABASE IS PROVIDED "AS IS" AND WROCŁAW UNIVERSITY OF
+TECHNOLOGY MAKES NO REPRESENTATIONS OR WARRANTIES, EXPRESS OR IMPLIED. BY WAY
+OF EXAMPLE, BUT NOT LIMITATION, WROCŁAW UNIVERSITY OF TECHNOLOGY MAKES NO
+REPRESENTATIONS OR WARRANTIES OF MERCHANT-ABILITY OR MERCHANT-FITNESS FOR ANY
+PARTICULAR PURPOSE; NOR DOES WROCŁAW UNIVERSITY OF TECHNOLOGY MAKE ANY
+REPRESENTATIONS OR WARRANTIES THAT THE USE OF THE LICENSED SOFTWARE, DATABASE
+OR DOCUMENTATION WILL NOT INFRINGE ANY THIRD PARTY PATENTS, COPYRIGHTS,
+TRADEMARKS OR OTHER RIGHTS.
+
+The name of Wrocław University of Technology may not be used in advertising or
+publicity pertaining to distribution of the software, the database or both.
+Title to copyright in this software, database and any associated documentation
+shall at all times remain with Wrocław University of Technology, and LICENSEE
+agrees to preserve this copyright.
+
+===============================================================================
+Our package also contains Princeton Wordnet 3.0 data (marked with "pwn" suffix
+in POS name). This data is licensed under following license:
+
+Commercial Use
+
+WordNet® is unencumbered, and may be used in commercial applications in
+accordance with the following license agreement. An attorney representing the
+commercial interest should review this WordNet license with respect to the
+intended use.
+
+WordNet 3.0 license:
+
+WordNet Release 3.0 This software and database is being provided to you, the
+LICENSEE, by Princeton University under the following license. By obtaining,
+using and/or copying this software and database, you agree that you have read,
+understood, and will comply with these terms and conditions.: Permission to
+use, copy, modify and distribute this software and database and its
+documentation for any purpose and without fee or royalty is hereby granted,
+provided that you agree to comply with the following copyright notice and
+statements, including the disclaimer, and that the same appear on ALL copies of
+the software, database and documentation, including modifications that you make
+for internal use or for distribution. WordNet 3.0 Copyright 2006 by Princeton
+University. All rights reserved. THIS SOFTWARE AND DATABASE IS PROVIDED "AS IS"
+AND PRINCETON UNIVERSITY MAKES NO REPRESENTATIONS OR WARRANTIES, EXPRESS OR
+IMPLIED. BY WAY OF EXAMPLE, BUT NOT LIMITATION, PRINCETON UNIVERSITY MAKES NO
+REPRESENTATIONS OR WARRANTIES OF MERCHANT- ABILITY OR FITNESS FOR ANY
+PARTICULAR PURPOSE OR THAT THE USE OF THE LICENSED SOFTWARE, DATABASE OR
+DOCUMENTATION WILL NOT INFRINGE ANY THIRD PARTY PATENTS, COPYRIGHTS, TRADEMARKS
+OR OTHER RIGHTS. The name of Princeton University or Princeton may not be used
+in advertising or publicity pertaining to distribution of the software and/or
+database. Title to copyright in this software, database and any associated
+documentation shall at all times remain with Princeton University and LICENSEE
+agrees to preserve same.
+
+======================================================================
+
+WORDNET BAHASA
+
+The Wordnet Bahasa is released under the  MIT License (MIT)
+
+Copyright (c) 2014-2015 Francis Bond, David Moeljadi
+Copyright (c) 2013 Francis Bond, Muhammad Zulhelmy Mohamed Rosman
+Copyright (c) 2012 Francis Bond, Nurril Hirfana Mohamed Noor, Suerya Sapuan, Muhammad Zulhelmy Mohamed Rosman, Hammam Riza, Tan Enya Kong
+Copyright (c) 2011 Francis Bond, Nurril Hirfana Mohamed Noor, Suerya Sapuan
+
+
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of this software and associated documentation files (the
+"Software"), to deal in the Software without restriction, including
+without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Software, and to
+permit persons to whom the Software is furnished to do so, subject to
+the following conditions:
+
+The above copyright notice and this permission notice shall be
+included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
+LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+------------------------------------------------------------
+Explanatory note:
+
+The Wordnet Bahasa consists mainly of data rather than code, for the
+purposes of the license we are referring to the data as software.
+
+For more details about the project see the project page:
+http://wn-msa.sourceforge.net/

@@ -9,6 +9,7 @@ for (let i = 0; i < fruits.length; i += every) { const [w, at, k] = fruits[i], a
   if (!(a?.roots || [a?.key]).includes(k)) off.push(`${w} ${k}`); }
 ok(`${n} fruits of ${fruits.length} open under their own tree`, off.length <= n * .001, off.slice(0, 6).join('، '));
 const said = J(fileOf('اتَّخَذ').replace('data/', ''))[letters('اتَّخَذ')]; ok('one word however it is written', said.filter(r => r[1] === 'ءخذ تخذ').length === 1 && letters('اتْتَخَذ') === letters('ائْتَخَذ'));
+{ const at = async w => { const { one, list: [a] } = await look(morph, R, w, load); return `${one} ${a?.key || ''}`; }, g = []; for (const w of ['گهوة', 'گال', 'گلب', 'گمر', 'گوم', 'گرسون', 'چلب', 'ڤيلا', 'پرتقال', 'کتاب', 'ڨمرة']) g.push(`${w}: ${await at(w)}`); ok('a letter that Arabic has none for is read as ours, and not dropped', /^قهوة/.test(g[0].split(': ')[1]) && /^قال/.test(g[1].split(': ')[1]) && /^جرسون/.test(g[5].split(': ')[1]) && /^كتاب/.test(g[9].split(': ')[1]), g.join('، ')); }
 guard(75, () => JSON.stringify([document.documentElement.dataset.ready, location.href, document.getElementById('word')?.textContent]));
 const first = async (w, at = 0) => (await look(morph, R, w, load, at)).list[at], rootsOf = async w => (await first(w)).roots?.join(' ');
 for (const [w, r] of [['مُؤْتَخِذ', 'ءخذ'], ['مُتَّخَذ', 'ءخذ تخذ'], ['بَادِئ', 'بدء'], ['ملك', 'ملك'], ['ناس', 'نوس ءنس']]) ok(`${w} is of ${r}`, await rootsOf(w) === r, await rootsOf(w));

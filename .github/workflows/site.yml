@@ -81,6 +81,7 @@ jobs:
           all 4 <<'TESTS'
           node tests/page_dom.mjs
           node tests/page_dom.mjs 390
+          node tests/sections.mjs
           node tests/address.mjs
           node tests/placed.mjs
           node tests/usual.mjs
@@ -132,6 +133,7 @@ jobs:
           node tests/api.mjs
           node tests/sarf.mjs
           node tests/data.mjs
+          node tests/translate.mjs
           python3 tests/mended.py page/data
           python3 tests/delta.py
           python3 tests/by_word.py page/data .data
@@ -141,6 +143,7 @@ jobs:
           node tests/trees.mjs
           node tests/lands_page.mjs
           node tests/recite.mjs
+          node tests/manuscripts.mjs
           node tests/policy.mjs
           node tests/versus.mjs
           node tests/versus.mjs 390

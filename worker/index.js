@@ -1,4 +1,4 @@
-// Runs for /api/* and /mcp (run_worker_first in wrangler.jsonc) and for an address that is not a file, such as /كلمة/كتاب (pages.js). The files never reach this code.
+// Runs for /api/* and /mcp (run_worker_first in wrangler.jsonc) and for an address that is not a file, such as /كلمة/كتاب (pages.js) or a page of a manuscript (manuscripts.js). The files never reach this code.
 import { BadRequest } from './refuse.js';
 import { report, sweep } from './reports.js';
 export { Reports } from './reports.js';
@@ -7,6 +7,7 @@ import { recite } from './recite.js';
 import { keyed } from './key.js';
 import { serve, from } from './store.js';
 import { slower } from './crawlers.js';
+import { picture } from './manuscripts.js';
 import site from '../site.json' with { type: 'json' };
 export { Voices } from './voice.js';
 
@@ -28,6 +29,7 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url), caller = callerOf(request.headers.get('cf-connecting-ip')); let r;
     try {
+      if (url.pathname.startsWith('/manuscripts/')) return await slower(request, env) || await picture(request, env, url.pathname, { wait: p => ctx?.waitUntil(p) });
       from(request); const piece = request.method === 'GET' || request.method === 'HEAD' ? await serve(request, env, url.pathname.slice(1)) : null; if (piece) return piece;
       // A file that is not here yet, asked for in the seconds while a new version of the site spreads: a plain no, that nobody keeps. A kept one would leave the page broken for as long as it is kept
       if (/\.(js|css|json|txt|xml|woff2|webp|png|jpg|svg|ico|webmanifest|map)$/i.test(url.pathname)) return new Response('Not found\n', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8', 'x-content-type-options': 'nosniff', 'cache-control': 'no-store' } });

@@ -7,6 +7,7 @@
 | `relations/` | `relations/`: each meaning, example, synonym, dialect form and the rest once, with every place it stands. Its shape is in `FORMAT.md` | the entries, the Quran text, the Quranic Arabic Corpus |
 | `spoken/` | `spoken/`: today's spoken words by country, with sources. What each source asks for is in `LICENCES.md` | the lists named there, and `sources/` of the data |
 | `words/` | `check/`: the word lists for checking a spelling | the entries and `spoken/` |
+| `manuscripts/` | `manuscripts/`: the page of each handwritten copy on which a root stands ([docs/MANUSCRIPTS.md](../docs/MANUSCRIPTS.md)) | the list of the manuscripts, and the lists of roots and pages |
 
 `relations/`: `run.sh TEXT QURAN OUT` runs it whole, in about six minutes on four cores, and holds the order of its steps. It works in a folder of its own and stops at the first step that fails. No book is known by its number, only by its id. `qpack` made the Quran's folder of the data (`relations/quran/`) from the Quranic Arabic Corpus and is not run again. `whole` comes after them all, and `build/site.sh` runs it: it puts the short passages back into whole ones, and `python3 tests/check_whole.py RELATIONS TEXT` checks its result letter for letter against the books.
 

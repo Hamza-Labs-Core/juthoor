@@ -42,7 +42,7 @@ juthoor log                                    who sent what, and when
 | everything else | bucket `juthoor-data`, under the name of your folder, `--into`, or the kind of the file |
 | the record: who, when, which file, its kind, size, checksum, and what was seen in it (a picture's page and size, a book's number, a table's rows) | D1, `juthoor-data`, table `sent`. Rows are only added. It is copied every night with the others ([BACKUP.md](BACKUP.md)) |
 
-**Sending puts nothing on the site.** The site's Worker can't read `juthoor-data` at all, and uses a file of `source/` only once `site.json` names it. Neither bucket has a public address, and the command stops if one is ever given. The first `send` makes the bucket and the record. The nightly copies are of databases, not of the bucket: keep your own copy of what you send.
+**Sending puts nothing on the site by itself.** The Worker uses a file of `source/` only once `site.json` names it. Of `juthoor-data` it gives one thing: the page pictures of a manuscript, under `manuscripts/`, and only of a manuscript that the site's list names ([MANUSCRIPTS.md](MANUSCRIPTS.md)). Once it is named there, a picture that is sent is on the site at once. Nothing else in that bucket can be reached from outside, and `tests/manuscripts.mjs` checks that. Neither bucket has a public address, and the command stops if one is ever given. The first `send` makes the bucket and the record. The nightly copies are of databases, not of the bucket: keep your own copy of what you send.
 
 It has no command that deletes. That is done in Cloudflare's own pages.
 

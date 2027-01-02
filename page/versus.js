@@ -21,17 +21,17 @@ const rowsOf = async m => { const d = m.key || m.small ? await Said.meanings(m.s
 const also = async m => (stands(m) ? ((await Said.more(m.said).catch(() => null))?.plural || []).filter(x => x.w && matches(lexOf(m), x.w)).flatMap(x => x.l || []).filter(w => /^[\u0621-\u0652\u0670]{3,}$/.test(w)) : []);
 const clean = r => { const marks = []; let t = ''; for (const s of r.t.split(/([⟦⟧])/)) if (s === '⟦') marks.push([t.length, 0]); else if (s === '⟧') { if (marks.length) marks.at(-1)[1] = t.length; } else t += s; return { ...r, t, cited: marks.filter(m => m[1]) }; };
 // Words typed without harakat open on the readings that the books set side by side
-async function readings(A, B) { [A, B] = await spoken(A, B); return alike(A, B); }
-// A noun is set beside a noun: خَلْف with the noun خَلَف, not with the verb خَلَفَ, which is written the same
-async function alike(A, B) {
-  if (!known(A) || !known(B) || isVerb(A.a) === isVerb(B.a)) return [A, B]; const turn = async (m, to) => { const i = m.list.findIndex(x => x && !x.asRoot && isVerb(x) === to && whole(m, x) && (bareQ(m) || plainEnd(x.diac) === plainEnd(m.a.diac))); return i >= 0 ? search(m.q, i) : null; };
+async function readings(A, B) { const [a, b, told] = await spoken(A, B); return alike(a, b, told); }
+// A noun is set beside a noun: خَلْف with the noun خَلَف, not with the verb خَلَفَ, which is written the same. Of several nouns: where the books said which harakat are meant, the one that has them, and else the first, which is no pronoun: هَمَّ gives هَمّ, and not هُم
+async function alike(A, B, told) {
+  if (!known(A) || !known(B) || isVerb(A.a) === isVerb(B.a)) return [A, B]; const turn = async (m, to) => { const like = x => x && !x.asRoot && isVerb(x) === to && whole(m, x), same = m.list.findIndex(x => like(x) && plainEnd(x.diac) === plainEnd(m.a.diac)), i = !bareQ(m) || (told && same >= 0) ? same : [m.list.findIndex(x => like(x) && (to || /^(?:noun|adj)/.test(x.pos || ''))), same, m.list.findIndex(like)].find(n => n >= 0) ?? -1; return i >= 0 ? search(m.q, i) : null; };
   const k = isVerb(A.a) ? 0 : 1, two = [A, B], noun = await turn(two[k], false), verb = noun ? null : await turn(two[1 - k], true); if (noun) two[k] = noun; else if (verb) two[1 - k] = verb; return two;
 }
 // The word as it was typed, and not a shorter one with something before or after it: ورد is وَرْد first, and then وَ and رَدّ
 const bareQ = m => !/[\u064b-\u0652\u0670]/.test(m.q), flat = t => bare(t).replace(/[أإآٱ]/g, 'ا'), whole = (m, x) => flat(x.listed || x.lex || x.diac) === flat(m.q);
 async function spoken(A, B) {
   const free = m => bareQ(m) && known(m) && !m.a.asRoot && m.list.length > 1, a = free(A), b = free(B); if (!a && !b || !A.a || !B.a) return [A, B]; const l = m => (free(m) ? m.list.slice(0, 7) : [m.a]), word = m => x => (x.asRoot || x.x === 'guess' || !whole(m, x) ? '' : x.listed || x.lex || x.diac);
-  const rows = (await Promise.all([rowsOf(A), A.key === B.key ? [] : rowsOf(B)])).flat(), [i, j] = P.meant(l(A).map(word(A)), l(B).map(word(B)), rows); return Promise.all([a && i !== A.at ? search(A.q, i) : A, b && j !== B.at ? search(B.q, j) : B]);
+  const rows = (await Promise.all([rowsOf(A), A.key === B.key ? [] : rowsOf(B)])).flat(), [i, j, told] = P.meant(l(A).map(word(A)), l(B).map(word(B)), rows); return Promise.all([a && i !== A.at ? search(A.q, i) : A, b && j !== B.at ? search(B.q, j) : B, told]);
 }
 async function read(A, B) {
   const [ra, rb, pa, pb] = await Promise.all([rowsOf(A), A.key === B.key && !A.small ? null : rowsOf(B), also(A), also(B)]), one = !rb, all = one ? ra : [...ra, ...rb];

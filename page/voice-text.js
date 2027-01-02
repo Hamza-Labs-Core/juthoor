@@ -42,7 +42,7 @@ export const landsOf = at => { const l = at.map(p => CODE[p.split('-')[0]]).filt
 // A spoken word or a short phrase as it is asked for. گ stays: how it is written depends on the voice (ownText). '' when it is no such thing
 export function landText(c, t) {
   if (!Object.hasOwn(LANDS, c)) return ''; let s = String(t ?? '').normalize('NFC').replace(/[\u0640\u200b-\u200f]/g, '').replace(/ٱ/g, 'ا').replace(/\s+/g, ' ').trim();
-  s = s.replace(/ڨ/g, 'گ').replace(/چ/g, 'تش').replace(/پ/g, 'ب').replace(/ڤ/g, 'ف').replace(/\u0652(?= |$)/g, '');
+  s = s.replace(/ڨ/g, 'گ').replace(/چ/g, 'تش').replace(/پ/g, 'ب').replace(/ڤ/g, 'ف').replace(/([\u0621-\u064aگ])\u0652\1/g, '$1\u0651').replace(/\u0652(?= |$)/g, '');
   // a hamza written alone, as the page writes a sound it was given in Latin letters, sits on the letter that the usual spelling gives it: بَءَى as بَأَى
   s = s.replace(/([\u064e-\u0650])\u0651/g, '\u0651$1').replace(/([\u0621-\u064a])(\u0651?)([\u064e-\u0650]?)(\u0652?)ء(\u0651?)([\u064e-\u0650]?)(?=([\u0621-\u064a])?)/g, (all, p, d, v, o, d2, w, n) => { if (!n && !v) return all; const b = v + (n ? w : ''), seat = b.includes('\u0650') ? 'ئ' : b.includes('\u064f') ? 'ؤ' : b.includes('\u064e') && !(/[اوي]/.test(p) && !v) && !(n === 'ا' && w) ? 'أ' : ''; return seat ? p + d + v + o + seat + d2 + w : all; }).normalize('NFC');
   return /^[\u0621-\u063a\u0641-\u064aگ][\u0621-\u063a\u0641-\u0652\u0670گ ]*$/.test(s) && s.length <= 48 && s.replace(/[\u064b-\u0652\u0670 ]/g, '').length > 1 ? s : '';

@@ -111,11 +111,13 @@ export function matcher(a) {
   const c = [...new Set([f(a.lex), f(a.segs.find(s => s.k === 'stem')?.t || '')])].map(s => s.length > 3 ? s.replace(/[ياوه]$/, '') : s).filter(s => s.length > 1); if (!c.length) return null;
   const re = new RegExp(`^[وف]?[بكل]?(ال|ل)?(${c.join('|')})[ياوه]?(ت|تا|ه|ها|هم|هن|ك|كم|نا|ني|ي|ون|ين|ان|ات|وا|ا|ته|تها|تهم)?$`); return w => re.test(f(w));
 }
+// The opening of an entry may have been cut within the sign of a page's turn: what is left of the sign goes, and a line that held nothing else is not one
+export const opening = l => l.reduce((out, p) => { const t = p.replace(/\s*⟦[\d:]*(?= …$|$)/, ''); if (/^ ?…$/.test(t) && out.length) out[out.length - 1] = out.at(-1).replace(/ …$/, '') + ' …'; else if (t) out.push(t); return out; }, []);
 const TOKEN = /(⟦\d+:\d+⟧)|([ء-ي\u064b-\u065f\u0670]+)/g;
 let noteId = 0;
 // An entry's text as elements: page turns, the word marked, lines of poetry in halves, and each editor's note behind its number.
 export function draw(entry, a, short = false) {
-  const paras = short ? entry.start : entry.paras, notes_ = short ? [] : entry.notes, limit = Infinity;
+  const paras = short ? opening(entry.start) : entry.paras, notes_ = short ? [] : entry.notes, limit = Infinity;
   const hit = matcher(a), box = el('div', 'text'); let left = limit;
   paras.forEach((p, pi) => {
     if (left <= 0) return; let end = p.length;

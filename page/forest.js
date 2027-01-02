@@ -1,12 +1,12 @@
 // The first page: Arabic as a forest. Every root is its own tree, and the reader walks among them from right to left, in the order of the alphabet.
 import { pen } from './pen.js';
 import { get, el, ar, wsp } from './lib/dictionary.js';
-import { LETTERS, CLEARING, TALL, GIANT, VIEW, layout } from './lib/forest.js';
+import { LETTERS, CLEARING, TALL, GIANT, VIEW, TILE as TW, layout, span, reaches, asks } from './lib/forest.js';
 import { seeded, clamp, lerp, mix } from './lib/roots.js';
 import { land, earth, sapling, seedling, turf, tuft, strip, shade, top, sheet, slip, LOOK } from './scene.js';
 import { kindOf } from './grow.js';
 import { address } from './trail.js';
-const $ = i => document.getElementById(i), html = document.documentElement, still = () => matchMedia('(prefers-reduced-motion: reduce)').matches, night = () => html.dataset.theme === 'dark', TW = 640, NAME = { ء: 'الهمزة' };
+const $ = i => document.getElementById(i), html = document.documentElement, still = () => matchMedia('(prefers-reduced-motion: reduce)').matches, night = () => html.dataset.theme === 'dark', NAME = { ء: 'الهمزة' };
 let info, groves = [], total = 0, k = 1, FH = 0, ground = 0, W = 0, phone = false, go, keep, made = '', tiles = new Map(), links = new Map(), busy = false, near = null, soil, field, last;
 const walk = () => $('walk'), pos = () => -walk().scrollLeft, dpr = () => Math.min(devicePixelRatio || 1, 1.5), wide = x => x * k;
 // the few trees that every root's tree is stamped from, one set for day and one for night
@@ -29,7 +29,7 @@ function stamp(c, t, x, y, h, row) {                 // the tree of one root, it
 }
 // where a tree stands: at the cut edge, or further up the open ground
 const foot = (t, wx) => t?.row ? ground - t.back * VIEW * k : top(wx, ground) + 2;
-const near_ = (g, a, b) => g.x - wide(TALL[0] * GIANT) < b && g.x + wide(g.w + TALL[0] * GIANT) > a;   // a tree at the edge of its grove reaches over the edge
+const near_ = (g, a, b) => reaches(g, a, b, k);   // a tree at the edge of its grove reaches over the edge
 function items(a, b) { const out = []; for (const g of groves) if (g.items && near_(g, a, b)) for (const t of g.items) { const x = g.x + wide(t.x), h = TALL[t.row] * t.size * k; if (x + h > a && x - h < b) out.push([t, x, h]); } return out; }
 function paint(i) {
   const a = i * TW, b = Math.min(total, a + TW), w = b - a, s = dpr(), [cv, c] = sheet(w, FH, s), P = LOOK[night() ? 'night' : 'day'], world = total - b, X = x => b - x, L = items(a, b).sort((p, q) => q[2] - p[2] || p[1] - q[1]), T = trees();
@@ -58,12 +58,13 @@ const placeOf = s => { const [l, u, on, r] = String(s ?? '').split(' '), g = gro
 const placed = async s => { const at = placeOf(s); if (at == null || +(s.split(' ')[2] || 0) === +phone) return at; const g = groves.find(g => g.l === s[0]); load(g.x); await g.wait; return placeOf(s); };
 const note = () => { last = spot(); try { localStorage.setItem(PLACE, last); } catch {} return last; }, save = () => keep({ x: note() }), saved = () => { try { return localStorage.getItem(PLACE); } catch {} };
 function step() {
-  raf = 0; const box = $('ground'); if (!box || $('forest').hidden) return; const p = pos(), i0 = Math.max(0, Math.floor((p - TW * .6) / TW)), i1 = Math.min(Math.ceil(total / TW) - 1, Math.floor((p + W + TW * .6) / TW)); load(p);
+  raf = 0; const box = $('ground'); if (!box || $('forest').hidden) return; const p = pos(), [i0, i1] = span(p, W, total); load(p);
   for (const [i, t] of tiles) if (i < i0 - 1 || i > i1 + 1) { t.remove(); t.width = 1; tiles.delete(i); }
   const mid = (p + W / 2) / TW, S = trees(), goal = S.giant.length === 5 ? 4 : S.full ? 3 : S.n >= 5 ? 2 : 1; let todo = []; if (S.n) for (let i = i0; i <= i1; i++) { const t = tiles.get(i); if (!t || t.done < goal || !t.full) todo.push(i); } todo.sort((a, b) => Math.abs(a + .5 - mid) - Math.abs(b + .5 - mid));
   const ready = todo.filter(i => groves.every(v => v.items || !near_(v, i * TW, (i + 1) * TW))); if (ready.length) { const i = ready[0], old = tiles.get(i), w0 = performance.now(), t = paint(i); (open.cost ??= []).push(performance.now() - w0); box.prepend(t); tiles.set(i, t); old?.remove(); if (ready.length > 1) paintSoon(); } label(p); where(p);
 }
-function load(p) { for (const g of groves) if (!g.items && !g.wait && g.x < p + W * 2.5 && g.x + wide(g.w) > p - W * 1.5) g.wait = get(`data/forest/f-${String(g.i).padStart(2, '0')}.txt`).then(t => { g.items = layout(t.split('\n').map(l => { const [r, w, b] = l.split(' '); return [r, +w, +b]; }), phone).items; paintSoon(); }).catch(() => { g.wait = null; }); }
+// a grove that did not come is asked for again
+function load(p) { for (const g of groves) if (!g.items && !g.wait && asks(g, p, W, total, k)) g.wait = get(`data/forest/f-${String(g.i).padStart(2, '0')}.txt`).then(t => { g.items = layout(t.split('\n').map(l => { const [r, w, b] = l.split(' '); return [r, +w, +b]; }), phone).items; paintSoon(); }).catch(() => { g.wait = null; setTimeout(paintSoon, 3000); }); }
 // the names of the roots, as links a reader can tap, tab to and hear
 function label(p) {
   const want = new Set(); for (const [t, x, h] of items(p - 60, p + W + 60)) { if (x < p - 80 || x > p + W + 80) continue; want.add(t.root); if (links.has(t.root)) continue; const a = el('a', 'root r' + t.row, wsp(t.root)); a.href = address(wsp(t.root)); a.dataset.root = t.root; a.title = t.words ? count(t.words) : 'جذر في المعاجم'; const y = foot(t, total - x), z = t.row ? 0 : Math.max(18, h * .13); a.style.cssText = `right:${x}px;top:${(y + (t.row ? 1 : z)).toFixed(0)}px;font-size:${(t.row ? [0, 19, 16][t.row] * lerp(.85, 1.12, clamp(k - .4)) : clamp(h * .13, 22, 48)).toFixed(1)}px`; $('ground').append(a); links.set(t.root, a); }

@@ -42,6 +42,7 @@ npm test
 | `tests/page_dom.mjs` | the page in a simulated browser, wide and narrow: behaviour, not looks |
 | `tests/api.mjs` | the API and MCP answer as the page does |
 | `tests/data.mjs` | a hidden book is quoted and named nowhere |
+| `tests/manuscripts.mjs` | the handwritten copies: the list, the pages, and that nothing else of the bucket of data can be reached. Most of it runs on any copy |
 | `tests/check_whole.py` | every meaning is one unbroken passage of its book |
 | `tests/live.mjs` | the site under Cloudflare's local runtime, with the real rate limiter |
 
@@ -57,6 +58,7 @@ npm test
 | `page/forest.js`, `scene.js`, `grow.js`, `rise.js`, `wood.js` | the drawing: the forest, sky and ground, the shape of a tree, its growth, the bark. All drawn by code |
 | `page/lib/` | what the page knows. `dictionary.js` turns a search into one model, `placed.js` says which word of the books' list a spelling is, `kin.js` the word that a word comes from |
 | `page/morph.js`, `lookup.js`, `check.js`, `sound.js` | word analysis, what a search means, spelling, pronunciation. Shared with the API |
+| `page/manuscripts.js` | the page of a handwritten copy on which the root stands: [docs/MANUSCRIPTS.md](docs/MANUSCRIPTS.md) |
 | `page/data/morph/` | the word lexicon, from Camel Morph (9 MB) |
 | `worker/` | the API, MCP and the rate limit |
 | `build/` | from the data to the site. `site.sh` runs it all |

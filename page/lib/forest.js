@@ -31,3 +31,8 @@ export function layout(list, phone = false) {
   }
   return { w: x, items };
 }
+// The ground is painted in pieces, TILE wide. span: the first and the last that a window of width W at p needs, out of a forest of length total. reaches: whether a grove, { x, w }, reaches into the ground between a and b, for a tree at its edge reaches over the edge; k is the size of a tree
+export const TILE = 640, span = (p, W, total) => [Math.max(0, Math.floor((p - TILE * .6) / TILE)), Math.min(Math.ceil(total / TILE) - 1, Math.floor((p + W + TILE * .6) / TILE))];
+export const reaches = (g, a, b, k) => g.x - TALL[0] * GIANT * k < b && g.x + (g.w + TALL[0] * GIANT) * k > a;
+// A piece is painted only when every grove that reaches into it is there. So a window asks for all of those, and for what lies a little further on either side
+export const asks = (g, p, W, total, k) => { const [i, j] = span(p, W, total); return g.x < p + W * 2.5 && g.x + g.w * k > p - W * 1.5 || reaches(g, i * TILE, (j + 1) * TILE, k); };

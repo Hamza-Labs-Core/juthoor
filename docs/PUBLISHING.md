@@ -28,7 +28,7 @@ Push the change to `main`, and the site follows.
 
 ## What it costs
 
-The page, the words and the roots are plain files. Cloudflare serves those free and without a cap on every plan. The books' text comes from the site's store through the Worker ([STORE.md](STORE.md)), so each piece a reader opens counts as one request, like a call of the API.
+The page, the words and the roots are plain files. Cloudflare serves those free and without a cap on every plan. The books' text comes from the site's store through the Worker ([STORE.md](STORE.md)), so each piece a reader opens counts as one request, like a call of the API. So does each page of a manuscript ([MANUSCRIPTS.md](MANUSCRIPTS.md)): about three for a word whose books are opened, and two for each page that is turned.
 
 The API runs code, so it counts. On the free plan (checked December 2026):
 

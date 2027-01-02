@@ -4,6 +4,9 @@
 /page/data/said/
 /page/data/w/
 /page/data/found/
+/page/data/en/
+/page/data/enl/
+/page/data/tr/
 /page/data/forest/
 /page/data/check/
 /page/data/words.bin
@@ -36,7 +39,9 @@ node_modules/
 /page/data/f/
 /page/data/fu/
 /worker/store.json
+/worker/manuscripts.json
 /.store/
 page/data/g/
 page/data/lib/
 /page/data/ac/
+/page/data/ms/

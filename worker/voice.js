@@ -2,7 +2,7 @@
 // The sounds and the count of what was spent are in one database (a Durable Object). See docs/VOICE.md.
 import { wordText, partText, atRest, nameOf, digest, landText, ownText, LANDS } from '../page/voice-text.js';
 import { MAKERS, sound as check } from './voice-makers.js';
-import { louder, TARGET } from '../page/lib/loud.js'; import { wrong, cut, trace, VERSION } from './heard.js';
+import { louder, TARGET } from '../page/lib/loud.js'; import { wrong, cut, torn, trace, VERSION } from './heard.js';
 const MIN = 60e3, no = (why, status, extra) => Response.json({ why }, { status, headers: { 'cache-control': 'no-store', ...extra } }), month = (renews = 1) => { const d = new Date(), y = d.getUTCFullYear(), m = d.getUTCMonth(), first = Math.min(renews, new Date(Date.UTC(y, m + 1, 0)).getUTCDate()); return new Date(Date.UTC(y, m - (d.getUTCDate() < first ? 1 : 0), 1)).toISOString().slice(0, 7); }, length = t => [...t].length;
 
 const LEVEL = `1 ${TARGET}`;                       // how the sounds are made louder. Another number, and each is worked out again from the sound as it came
@@ -35,7 +35,7 @@ export class Voices {
   // A kept sound that says another haraka is not played: it is asked for again, and after a few takes the word is left without one
   heard(name) {
     const h = this.one('SELECT wrong, takes, version FROM heard WHERE name = ?', name); if (h?.version === VERSION) return h; const r = this.one('SELECT type, text, voice, audio FROM sounds WHERE name = ?', name); if (!r) return { wrong: '', takes: 0 };
-    let w = ''; if (r.type === 'audio/wav' && r.voice.split('/').length < 5) try { const b = new Uint8Array(r.audio); w = (r.voice.includes('-ksa/') ? '' : wrong(b, r.text)) || (r.voice.startsWith('silma/') ? cut(b, r.text) : ''); } catch (e) { console.error('voice: heard', e.name); }
+    let w = ''; if (r.type === 'audio/wav') try { const b = new Uint8Array(r.audio); w = r.voice.split('/').length < 5 && ((r.voice.includes('-ksa/') ? '' : wrong(b, r.text)) || (r.voice.startsWith('silma/') ? cut(b, r.text) : '')) || torn(b, r.text); } catch (e) { console.error('voice: heard', e.name); }
     const takes = h?.takes || 1; this.sql.exec('INSERT OR REPLACE INTO heard VALUES (?, ?, ?, ?)', name, VERSION, w, takes); return { wrong: w, takes };
   }
   right(name) { return this.heard(name).wrong ? null : this.sound(name); }
@@ -52,7 +52,7 @@ export class Voices {
   async make(job) {
     for (let empty = 0; ;) { const had = this.heard(job.name).wrong ? this.heard(job.name).takes : 0, why = await this.take(job, had + empty);
       // a country's voice sends a sound with nothing in it for about one word in five. Another voice would read that word as formal Arabic, so its own is asked again at once, twice at most, before anyone else
-      if (why === 'bad' && job.v.land && empty < EMPTY) { empty++; this.sql.exec('DELETE FROM trouble WHERE name = ?', job.name); continue; } if (why) return why; this.sql.exec('INSERT OR REPLACE INTO heard VALUES (?, NULL, NULL, ?)', job.name, had + 1); const h = this.heard(job.name); if (!h.wrong || h.takes >= TAKES) return ''; console.log('voice: again,', h.wrong); }
+      if (why === 'bad' && job.v.land && empty < EMPTY) { empty++; this.sql.exec('UPDATE trouble SET times = times - 1, until = 0 WHERE name = ?', job.name); continue; } if (why) return why; this.sql.exec('INSERT OR REPLACE INTO heard VALUES (?, NULL, NULL, ?)', job.name, had + 1); const h = this.heard(job.name); if (!h.wrong || h.takes >= TAKES) return ''; console.log('voice: again,', h.wrong); }
   }
   // Some companies let one account ask for one or two sounds at a time (at_once in site.json). The others wait in line
   line(v) { return this.lines.get(v.maker) ?? this.lines.set(v.maker, { busy: 0, next: [] }).get(v.maker); }
@@ -83,8 +83,8 @@ export class Voices {
       if (r.ok) { const x = check(r.bytes, r.type || ''); if (x) { this.sql.exec('UPDATE spent SET seconds = seconds + ? WHERE month = ? AND what = ?', Math.ceil(x.seconds), m, what); this.keep(name, text, voiceId(v), x.type, x.audio); this.fails.set(v.maker, 0); return ''; } bad = 'bad'; }
     } catch (e) { console.error('voice:', e.name); }
     this.sql.exec('UPDATE spent SET failed = failed + 1 WHERE month = ? AND what = ?', m, what);
-    // the same word is not tried again at once: ten minutes, then an hour, then a day
-    const times = (this.one('SELECT times FROM trouble WHERE name = ?', name)?.times || 0) + 1; this.sql.exec('INSERT OR REPLACE INTO trouble VALUES (?, ?, ?)', name, times, now + [10 * MIN, 60 * MIN][times - 1] || now + 1440 * MIN);
+    // the same word is not tried again at once: ten minutes, then an hour, then a day. One that comes back empty all three times rests for a month, so a word that its voice can't read never eats the month's credit
+    const times = (this.one('SELECT times FROM trouble WHERE name = ?', name)?.times || 0) + 1; this.sql.exec('INSERT OR REPLACE INTO trouble VALUES (?, ?, ?)', name, times, now + ([10 * MIN, 60 * MIN][times - 1] || (bad === 'bad' ? 30 : 1) * 1440 * MIN));
     // and the company is left alone for a while when the key, the credit or the name of the voice is the trouble, or after three failures in a row
     // a country's voice that is refused or not found says nothing of the others: that country alone rests, for a day
     if (v.land && [403, 404].includes(status)) this.sql.exec('INSERT OR REPLACE INTO trouble VALUES (?, 1, ?)', no_, now + 1440 * MIN);
