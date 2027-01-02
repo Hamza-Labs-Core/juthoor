@@ -81,6 +81,7 @@ jobs:
           all 4 <<'TESTS'
           node tests/page_dom.mjs
           node tests/page_dom.mjs 390
+          node tests/sections.mjs
           node tests/address.mjs
           node tests/placed.mjs
           node tests/usual.mjs
