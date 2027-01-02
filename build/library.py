@@ -51,7 +51,7 @@ def keep(kind, t, who, n, *at):          # no verse of the Quran stands among th
     d = holy.judge(t, who); d == 'line' or note(d, kind, t, cards[n][0], *at); return d == 'line'
 # Half a line of poetry is ten words at most, twelve where they are very short. Where more stand between the dots, the books' own words stand beside the line: those before it end at a colon, and those after it begin at a bracket, a stop or the name of the metre. What is left is the line, if it has two halves of a like length. Where the rule can't find it, it is left for a look and not shown
 count_ = lambda s: len(re.findall('[\u0621-\u064a]+', dia.sub('', s).replace('\u0640', ''))); PROSE = re.compile(r'[:؛؟]|(?:^|\s)[وف]?(?:قال|قوله|يقول|يقال|أي|يعني|يريد|إلخ|الخ|أنشد|أنشده|البيت|صدره|عجزه|صدر بيت|عجز بيت|إلى آخر|الى آخر)(?![\u0621-\u064a])')
-METRE = re.compile(r'من\s*(?://)?\s*(?:مجزوء |مخلع )?ال(?:طويل|كامل|بسيط|وافر|خفيف|متقارب|سريع|منسرح|رمل|رجز|هزج|مديد|مجتث|متدارك)[\s/:]*$')
+METRE = re.compile(r'من\s*(?://)?\s*(?:مجزوء |مخلع )?ال(?:طويل|كامل|بسيط|وافر|خفيف|متقارب|سريع|منسرح|رمل|رجز|هزج|مديد|مجتث|متدارك)[\s/:\]]*$')
 def line_of(t, signed):
     p = [x for x in re.split(r'\s*(?:\.{3}|…)[\s.…]*', t) if count_(x)]; n = [*map(count_, p)]
     if max(n, default=0) <= 10 or len(p) == 1 and signed and n[0] <= 18 and not PROSE.search(dia.sub('', t)): return t
