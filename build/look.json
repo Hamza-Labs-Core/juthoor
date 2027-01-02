@@ -2,60 +2,6 @@
 "alone": true,
 "shots": [
 {
-"name": "a1-big-tree",
-"q": "كريم",
-"size": "big",
-"theme": "light",
-"pause": 2600,
-"do": [
-"localStorage.clear()"
-]
-},
-{
-"name": "e1-wide-tree",
-"q": "كريم",
-"size": "wide",
-"theme": "light",
-"pause": 2600,
-"do": [
-"localStorage.clear()"
-]
-},
-{
-"name": "e2-wide-tree-down",
-"q": "كريم",
-"size": "wide",
-"theme": "dark",
-"pause": 2600,
-"do": [
-"scrollTo(0,700)",
-"localStorage.clear()"
-]
-},
-{
-"name": "b2-wide-half",
-"q": "كريم",
-"size": "wide",
-"theme": "light",
-"pause": 2600,
-"do": [
-"document.querySelector('#grip [data-g=half]').click()",
-"localStorage.clear()"
-]
-},
-{
-"name": "b6-big-books",
-"q": "كريم",
-"size": "big",
-"theme": "light",
-"pause": 2600,
-"do": [
-"document.getElementById('tab-books').click()",
-"document.querySelector('#grip [data-g=full]').click()",
-"localStorage.clear()"
-]
-},
-{
 "name": "g-ms-علم",
 "q": "علم",
 "size": "big",
@@ -90,23 +36,6 @@
 ]
 },
 {
-"name": "g-ms-قمر",
-"q": "قمر",
-"size": "big",
-"theme": "light",
-"pause": 2600,
-"do": [
-"document.getElementById('tab-books').click()",
-"document.querySelector('#grip [data-g=full]').click()",
-"(document.getElementById('scripts')||document.querySelector('#strata .ms'))?.scrollIntoView({block:'start'})",
-"(document.getElementById('scripts')||document.querySelector('#strata .ms'))?.scrollIntoView({block:'start'})",
-"document.querySelector('#strata .ms .head')?.click()",
-"(document.getElementById('scripts')||document.querySelector('#strata .ms'))?.scrollIntoView({block:'start'})",
-"document.querySelectorAll('#strata .ms').length+' manuscripts'",
-"localStorage.clear()"
-]
-},
-{
 "name": "g5-half-ms",
 "q": "علم",
 "size": "big",
@@ -123,25 +52,75 @@
 ]
 },
 {
-"name": "h1-phone-pull",
-"q": "كريم",
+"name": "g6-phone-ms",
+"q": "علم",
 "size": "phone",
 "theme": "light",
 "pause": 2600,
 "do": [
-"document.documentElement.style.setProperty('--pull','160px')",
+"document.getElementById('tab-books').click()",
+"document.querySelector('#grip [data-g=full]').click()",
+"(document.getElementById('scripts')||document.querySelector('#strata .ms'))?.scrollIntoView({block:'start'})",
+"(document.getElementById('scripts')||document.querySelector('#strata .ms'))?.scrollIntoView({block:'start'})",
+"document.querySelector('#strata .ms .head')?.click()",
+"(document.getElementById('scripts')||document.querySelector('#strata .ms'))?.scrollIntoView({block:'start'})",
 "localStorage.clear()"
 ]
 },
 {
-"name": "h2-phone-down",
+"name": "p-wide",
+"q": "كريم",
+"size": "wide",
+"theme": "light",
+"pause": 2600,
+"do": [
+"scrollTo(0,1900)",
+"(()=>{const t=document.getElementById('tabbar'),p=getComputedStyle(t).position==='sticky'?t.getBoundingClientRect().bottom:0;const n=[...document.querySelectorAll('#more .finds>li')].find(n=>n.getBoundingClientRect().bottom>p+12);return 'PLACE '+document.documentElement.className+' y'+Math.round(scrollY)+' | '+n.textContent.slice(0,40)+' | '+Math.round(n.getBoundingClientRect().top-p)+' | tree '+[...document.querySelectorAll('#leaves a')].map(a=>a.style.left+a.style.top).join('').length+' '+document.querySelector('#leaves').style.transform+' scene '+Math.round(document.getElementById('scene').getBoundingClientRect().top)})()",
+"document.querySelector('#grip [data-g=full]').click()",
+"(()=>{const t=document.getElementById('tabbar'),p=getComputedStyle(t).position==='sticky'?t.getBoundingClientRect().bottom:0;const n=[...document.querySelectorAll('#more .finds>li')].find(n=>n.getBoundingClientRect().bottom>p+12);return 'PLACE '+document.documentElement.className+' y'+Math.round(scrollY)+' | '+n.textContent.slice(0,40)+' | '+Math.round(n.getBoundingClientRect().top-p)+' | tree '+[...document.querySelectorAll('#leaves a')].map(a=>a.style.left+a.style.top).join('').length+' '+document.querySelector('#leaves').style.transform+' scene '+Math.round(document.getElementById('scene').getBoundingClientRect().top)})()",
+"document.querySelector('#grip [data-g=full]').click()",
+"(()=>{const t=document.getElementById('tabbar'),p=getComputedStyle(t).position==='sticky'?t.getBoundingClientRect().bottom:0;const n=[...document.querySelectorAll('#more .finds>li')].find(n=>n.getBoundingClientRect().bottom>p+12);return 'PLACE '+document.documentElement.className+' y'+Math.round(scrollY)+' | '+n.textContent.slice(0,40)+' | '+Math.round(n.getBoundingClientRect().top-p)+' | tree '+[...document.querySelectorAll('#leaves a')].map(a=>a.style.left+a.style.top).join('').length+' '+document.querySelector('#leaves').style.transform+' scene '+Math.round(document.getElementById('scene').getBoundingClientRect().top)})()",
+"document.querySelector('#grip [data-g=half]').click()",
+"(()=>{const t=document.getElementById('tabbar'),p=getComputedStyle(t).position==='sticky'?t.getBoundingClientRect().bottom:0;const n=[...document.querySelectorAll('#more .finds>li')].find(n=>n.getBoundingClientRect().bottom>p+12);return 'PLACE '+document.documentElement.className+' y'+Math.round(scrollY)+' | '+n.textContent.slice(0,40)+' | '+Math.round(n.getBoundingClientRect().top-p)+' | tree '+[...document.querySelectorAll('#leaves a')].map(a=>a.style.left+a.style.top).join('').length+' '+document.querySelector('#leaves').style.transform+' scene '+Math.round(document.getElementById('scene').getBoundingClientRect().top)})()",
+"localStorage.clear()"
+]
+},
+{
+"name": "p-mid",
+"q": "كريم",
+"size": "mid",
+"theme": "light",
+"pause": 2600,
+"do": [
+"scrollTo(0,1900)",
+"(()=>{const t=document.getElementById('tabbar'),p=getComputedStyle(t).position==='sticky'?t.getBoundingClientRect().bottom:0;const n=[...document.querySelectorAll('#more .finds>li')].find(n=>n.getBoundingClientRect().bottom>p+12);return 'PLACE '+document.documentElement.className+' y'+Math.round(scrollY)+' | '+n.textContent.slice(0,40)+' | '+Math.round(n.getBoundingClientRect().top-p)+' | tree '+[...document.querySelectorAll('#leaves a')].map(a=>a.style.left+a.style.top).join('').length+' '+document.querySelector('#leaves').style.transform+' scene '+Math.round(document.getElementById('scene').getBoundingClientRect().top)})()",
+"document.querySelector('#grip [data-g=full]').click()",
+"(()=>{const t=document.getElementById('tabbar'),p=getComputedStyle(t).position==='sticky'?t.getBoundingClientRect().bottom:0;const n=[...document.querySelectorAll('#more .finds>li')].find(n=>n.getBoundingClientRect().bottom>p+12);return 'PLACE '+document.documentElement.className+' y'+Math.round(scrollY)+' | '+n.textContent.slice(0,40)+' | '+Math.round(n.getBoundingClientRect().top-p)+' | tree '+[...document.querySelectorAll('#leaves a')].map(a=>a.style.left+a.style.top).join('').length+' '+document.querySelector('#leaves').style.transform+' scene '+Math.round(document.getElementById('scene').getBoundingClientRect().top)})()",
+"document.querySelector('#grip [data-g=full]').click()",
+"(()=>{const t=document.getElementById('tabbar'),p=getComputedStyle(t).position==='sticky'?t.getBoundingClientRect().bottom:0;const n=[...document.querySelectorAll('#more .finds>li')].find(n=>n.getBoundingClientRect().bottom>p+12);return 'PLACE '+document.documentElement.className+' y'+Math.round(scrollY)+' | '+n.textContent.slice(0,40)+' | '+Math.round(n.getBoundingClientRect().top-p)+' | tree '+[...document.querySelectorAll('#leaves a')].map(a=>a.style.left+a.style.top).join('').length+' '+document.querySelector('#leaves').style.transform+' scene '+Math.round(document.getElementById('scene').getBoundingClientRect().top)})()",
+"0",
+"(()=>{const t=document.getElementById('tabbar'),p=getComputedStyle(t).position==='sticky'?t.getBoundingClientRect().bottom:0;const n=[...document.querySelectorAll('#more .finds>li')].find(n=>n.getBoundingClientRect().bottom>p+12);return 'PLACE '+document.documentElement.className+' y'+Math.round(scrollY)+' | '+n.textContent.slice(0,40)+' | '+Math.round(n.getBoundingClientRect().top-p)+' | tree '+[...document.querySelectorAll('#leaves a')].map(a=>a.style.left+a.style.top).join('').length+' '+document.querySelector('#leaves').style.transform+' scene '+Math.round(document.getElementById('scene').getBoundingClientRect().top)})()",
+"localStorage.clear()"
+]
+},
+{
+"name": "p-phone-drag",
 "q": "كريم",
 "size": "phone",
 "theme": "light",
 "pause": 2600,
 "do": [
-"document.querySelector('#grip [data-g=full]').click()",
-"document.documentElement.style.setProperty('--pull','120px')",
+"scrollTo(0,300)",
+"'NOW '+document.documentElement.className+' y'+scrollY",
+"(()=>{const g=document.querySelector('#grip button'),f=(t,y)=>g.dispatchEvent(new PointerEvent(t,{bubbles:true,clientX:195,clientY:y,pointerId:1,pointerType:'touch'}));f('pointerdown',770);f('pointermove',685);f('pointermove',600);f('pointerup',600)})()",
+"'NOW '+document.documentElement.className+' y'+scrollY",
+"scrollTo(0,1500)",
+"(()=>{const g=document.querySelector('#grip button'),f=(t,y)=>g.dispatchEvent(new PointerEvent(t,{bubbles:true,clientX:195,clientY:y,pointerId:1,pointerType:'touch'}));f('pointerdown',10);f('pointermove',25);f('pointermove',40);f('pointerup',40)})()",
+"'NOW '+document.documentElement.className+' y'+scrollY",
+"(()=>{const g=document.querySelector('#grip button'),f=(t,y)=>g.dispatchEvent(new PointerEvent(t,{bubbles:true,clientX:195,clientY:y,pointerId:1,pointerType:'touch'}));f('pointerdown',10);f('pointermove',105);f('pointermove',200);f('pointerup',200)})()",
+"'NOW '+document.documentElement.className+' y'+scrollY",
+"(()=>{const g=document.querySelector('#grip button'),f=(t,y)=>g.dispatchEvent(new PointerEvent(t,{bubbles:true,clientX:195,clientY:y,pointerId:1,pointerType:'touch'}));f('pointerdown',770);f('pointermove',635);f('pointermove',500);f('pointerup',500)})()",
+"'NOW '+document.documentElement.className+' y'+scrollY",
 "localStorage.clear()"
 ]
 }
