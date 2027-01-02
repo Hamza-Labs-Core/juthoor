@@ -1,7 +1,7 @@
 // Did the voice read the word with its harakat? It slips now and then: مِرْبَع came back as مُرْبَع, though it was given with every mark, and right when it was asked again. So each sound is measured before it is kept.
 // Only what can be told with some certainty: the first haraka (a, i and u differ in the two lowest tones of the mouth), and whether something was said after the word. The other harakat are not checked, and a doubtful sound passes.
 const FIRST = { '\u064e': 'a', '\u0650': 'i', '\u064f': 'u' }, N = 10, STEP = .01, WIN = .03;
-export const VERSION = '1';
+export const VERSION = '2';
 
 // the haraka of the first letter, where it stands alone or before a long vowel of its kind. '' where it says little: a diphthong, a hamzat wasl
 export const firstOf = t => { const m = /^[\u0621-\u064a]\u0651?([\u064e-\u0650])\u0651?(?=(.\u0652?)?)/.exec(t.normalize('NFC')); return !m || (m[1] === '\u064e' && /^[وي]\u0652?$/.test(m[2] || '') && !/^[وي][\u064e-\u0651]/.test(t.slice(m[0].length))) ? '' : FIRST[m[1]]; };
@@ -51,4 +51,11 @@ export function cut(b, text) {
   // with a rest asked for after the word the file ends in quiet, however the word ended: there the last sound itself is still loud when it stops
   let z = n - 1; while (z > 2 && L[z] < top - 45) z--; if ((L[z - 1] + L[z - 2]) / 2 > top - 11) return 'cut at the end';
   if (!/[من][\u064b-\u0652]*[.]?$/.test(text.normalize('NFC'))) return ''; const last = L.findLastIndex(v => v > top - 8), gone = L.findIndex((v, i) => i > last && v < top - 25); return gone > 0 && gone - last <= 6 ? 'cut at the end' : '';
+}
+// Was there a hole in the middle? بَامْيَة came back in Silma's Saudi voice as a weak first syllable, a sixth of a second of nothing, and then the rest (2 January 2027). A letter that shuts the mouth or the throat, or is only breath, makes a quiet of its own, and a doubled one a long one. So this is asked only of a word that has no such letter after its first: between its sounds the voice never stops.
+// '' | 'a hole in it': 140 thousandths of a second of quiet, with the word on both sides
+export function torn(b, text) {
+  const t = text.normalize('NFC').replace(/[\u064b-\u0652\u0670.،]/g, ''); if (!/^[\u0621-\u064aگ][منلروياىةغزذظ]+$/.test(t)) return '';
+  const d = new DataView(b.buffer, b.byteOffset, b.byteLength), h = Math.round(d.getUint32(24, true) * STEP), n = Math.floor(((b.byteLength - 44) >> 1) / h), L = []; for (let i = 0; i < n; i++) { let e = 0; for (let j = i * h; j < (i + 1) * h; j++) { const v = d.getInt16(44 + j * 2, true) / 32768; e += v * v; } L.push(10 * Math.log10(e / h + 1e-10)); }
+  const top = Math.max(...L); if (top < -50) return ''; const on = L.findIndex(v => v > top - 20), off = L.findLastIndex(v => v > top - 20); let run = 0; for (let i = on; i <= off; i++) { run = L[i] < top - 28 ? run + 1 : 0; if (run >= 14) return 'a hole in it'; } return '';
 }
