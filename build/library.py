@@ -49,7 +49,24 @@ def named(n):
 V, holy = {}, Quran(sys.argv[6])
 def keep(kind, t, who, n, *at):          # no verse of the Quran stands among the lines or the proverbs, and what may be one is left for a look (build/scripture.py)
     d = holy.judge(t, who); d == 'line' or note(d, kind, t, cards[n][0], *at); return d == 'line'
+# Half a line of poetry is ten words at most, twelve where they are very short. Where more stand between the dots, the books' own words stand beside the line: those before it end at a colon, and those after it begin at a bracket, a stop or the name of the metre. What is left is the line, if it has two halves of a like length. Where the rule can't find it, it is left for a look and not shown
+count_ = lambda s: len(re.findall('[\u0621-\u064a]+', dia.sub('', s).replace('\u0640', ''))); PROSE = re.compile(r'[:؛؟]|(?:^|\s)[وف]?(?:قال|قوله|يقول|يقال|أي|يعني|يريد|إلخ|الخ|أنشد|أنشده|البيت|صدره|عجزه|صدر بيت|عجز بيت|إلى آخر|الى آخر)(?![\u0621-\u064a])')
+METRE = re.compile(r'من\s*(?://)?\s*(?:مجزوء |مخلع )?ال(?:طويل|كامل|بسيط|وافر|خفيف|متقارب|سريع|منسرح|رمل|رجز|هزج|مديد|مجتث|متدارك)[\s/:]*$')
+def line_of(t, signed):
+    p = [x for x in re.split(r'\s*(?:\.{3}|…)[\s.…]*', t) if count_(x)]; n = [*map(count_, p)]
+    if max(n, default=0) <= 10 or len(p) == 1 and signed and n[0] <= 18 and not PROSE.search(dia.sub('', t)): return t
+    if len(p) > 1 and max(n) <= 12 and not PROSE.search(dia.sub('', t)): return t
+    if len(p) > 2 and (p[0].rstrip(' ("«').endswith(':') or METRE.search(dia.sub('', p[0]))): p = p[1:3]
+    if len(p) == 2:
+        p[0] = re.split(r':', p[0])[-1].strip(' ("«'); p[1] = re.split(r'[()«»"]|//|[.؛:]', p[1].lstrip(' ("«'))[0].strip(); n = [*map(count_, p)]
+        if 2 <= min(n) and max(n) <= 10 and max(n) <= 2 * min(n) and not any(PROSE.search(dia.sub('', x)) or METRE.search(dia.sub('', x)) or '[' in x for x in p): return ' ... '.join(p)
+mend = collections.Counter()
 for t, ws, at, poets in rows('verses'):
+    own = line_of(t, any(named(n) for n, _ in poets))
+    if own != t:
+        if own: vowel = dia.sub('', own); ws = [x for x in ws if dia.sub('', x[1]) in vowel]
+        if not own or not ws: mend['left for a look'] += 1; note('prose', 'poetry', t, cards[at[0][0]][0], *at[0]); continue
+        mend['the line alone'] += 1; t = own
     if not keep('poetry', t, any(named(n) for n, _ in poets), *at[0]): continue
     k = vk(t); g = V.setdefault(k, [clean(t), ws, [], collections.Counter()]); g[2] += [x for x in ([b(a), v, p] for a, v, p in at if not out_(a, v, p)) if x not in g[2]]
     for n, l in poets:
@@ -67,6 +84,7 @@ for k, (t, ws, at, poets) in V.items():
         if k[:22] in has[r]: had += 1; continue
         v[r].append([t, w, at, poets.most_common(1)[0][0] if poets else 0])
 for l in v.values(): l.sort(key=lambda x: (not x[3], -len(x[2])))
+print('lines of poetry with words of prose in them:', dict(mend))
 # A root with thousands of lines is half a megabyte. Its lines go into files of their own, the forms of one word side by side, and what stays is the list by which the page picks them
 LONG, PART = 60_000, 24_000; lfiles = 0; bare = lambda w: re.sub('[^\u0621-\u064a]', '', dia.sub('', w)).translate(str.maketrans('إأآى', 'اااي')); core = lambda w: re.sub('^لل', '', re.sub('^[وفبلك]?ال', '', bare(w)))
 def parted(l):
