@@ -7,7 +7,7 @@ from concurrent.futures import ThreadPoolExecutor
 KINDS = {'s': re.compile(r'([ehn]-)(\d+)\.json'), 'said': re.compile(r'([a-z]+-)(\d+)\.json'), 'lib': re.compile(r'([ceilnptvwy]-)(\d+)\.json')}       # the folders under data/ that hold text of the books. The words, the roots and the analysis stay files
 CAP = 64_000_000
 # One pack for a whole kind is sent again, all of it, when one piece of it changes, and while a version goes out the store holds both. So these kinds stand in packs of a few MB, each ending at a piece whose own hash says so: what comes before or after a change is cut at the same places again, and its packs stay. A kind joins them in a version that changes it, since the cut sends it whole once
-FINE, LEAST, ONE_IN = {'lib/n-', 'lib/e-', 'said/m-'}, 1_000_000, 256
+FINE, LEAST, ONE_IN = {'lib/n-', 'lib/e-', 'lib/l-', 'lib/v-', 'said/m-'}, 1_000_000, 256
 name = lambda b, n: base64.urlsafe_b64encode(hashlib.sha256(b).digest())[:n].decode()
 def found(page):
     for d, x in KINDS.items():
