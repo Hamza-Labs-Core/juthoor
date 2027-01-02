@@ -19,4 +19,6 @@ const books = ix.books.map(b => b.id); if (fs.existsSync(new URL('../.data/added
 for (const r of ['قرح', 'لقح', 'حمق', 'صبح', 'نصح', 'وحد', 'كذب', 'نور', 'عور', 'ضحي']) ok(`تهذيب اللغة explains ${r}`, at.get(r)?.[2] >> books.indexOf('tahdhib') & 1);
 // an inflected form of a word whose root is gone, that no list has
 for (const [w, r] of [['زلزلت', 'زلل'], ['جلجلت', 'جلل'], ['كبكبوا', 'كبب']]) { const m = await D.search(w); ok(`${w} opens ${r}`, m.key === r && m.entries.length > 3, m.key); }
+// the opening of an entry shows nothing of the sign of a page's turn
+{ let n = 0; const l = []; for (const f of fs.readdirSync(new URL('../page/data/s', import.meta.url)).filter(f => /^h-\d/.test(f))) for (const r of J('s/' + f)) if (r[1] !== 'words' && Array.isArray(r[6])) { n++; const t = D.opening(r[6]); if (!t.length || /⟦[\d:]*(?!\d*:?\d*⟧)/.test(t.join(' ').replace(/⟦\d+:\d+⟧/g, ''))) l.push(t.join(' ').slice(-30)); } ok(`no opening of ${n} ends inside a page's sign`, n > 50000 && !l.length, l.length + ' ' + l.slice(0, 3).join(' | ')); }
 console.log(bad ? `${bad} wrong` : 'roots: all right'); process.exit(bad ? 1 : 0);

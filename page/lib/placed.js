@@ -130,7 +130,14 @@ function sorted(one, list) {
 const isOwn = (y, one) => !!y.in?.length && !!y.listed && (letters(y.listed) === letters(one) || 'ال' + letters(y.listed) === letters(one)) && !y.segs?.some(s => s.k === 'suf' || (s.k === 'pre' && !/تعريف/.test(s.ar)));
 // What a search means, from the letters to the roots: the one way in for the page, the Worker's pages, the API and the word check. M: the analysis; R: the roots; load: a file by its address; at: 99 and up for a fruit that would open as another word: its number among the words of the list that are spelled so. A smaller one is a place in the answer, and the page takes it from there
 // sure: false where the word came with its harakat and no source here has it so. The readings are then only near ones
+// Letters that Arabic has none for, as Iraq, the Gulf or Tunis type them: each stands for one of ours, and dropped it would leave another word. The g is ق in most mouths and ج in Egypt, so the likelier of these two is taken, a word of its own before a form of another, one with ك where neither is known, and ج where none is
+const OURS = { چ: 'ج', ژ: 'ج', ڤ: 'ف', پ: 'ب', ک: 'ك', ی: 'ي', ە: 'ه', ہ: 'ه' }, G = /[گڭݣڴڨ]/g;
+export async function ours(M, q) {
+  q = q.replace(/[چژڤپکیەہ]/g, c => OURS[c]); if (!q.match(G)) return q; let best = '', lp = -1e9;
+  for (const c of 'قجك') { if (c === 'ك' && best) break; const w = q.replace(G, c); for (const a of await M.known(bare(w))) { const v = a.lp + (bare(nfc(a.lex)) === bare(w) ? 100 : 0); if (v > lp) { lp = v; best = w; } } } return best || q.replace(G, 'ج');
+}
 export async function look(M, R, q, load, at = 0, inside = false) {
+  if (!inside) q = await ours(M, q);
   // a mark on the wrong letter before ة: ذُرِيِّة is ذُرِّيَّة
   if (!inside && odd(q)) q = await mend(modern(q), async w => (await load(fileOf(w)))[letters(w)] || [], async w => { const { list, sure } = await look(M, R, w, load, 0, true), y = list[0]; return sure && y?.listed !== undefined && kindOf(y) === 'v' ? y.lex : ''; });
   const twin = { [TWIN.v]: 'v', [TWIN.n]: 'n' }[at]; if (twin) at = 0; const { one, list: raw } = await readings(M, R, modern(q)); if (raw[0]?.asRoot && raw.length < 2 && / |\.|-/.test(q.trim())) return { one, list: raw, sure: true }; if (raw[0]?.name) return { one, list: raw, sure: true };
