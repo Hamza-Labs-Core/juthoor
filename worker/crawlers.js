@@ -1,0 +1,8 @@
+// A page of a word is made by code, and the free plan makes 100,000 answers a day for the whole account. The site map names more pages than that, so what reads them by itself may not take them all in one day: past the day's answers a reader would find neither the pages of words nor the books' text until midnight UTC.
+// Each kind has its own count for a minute (wrangler.jsonc: SEARCH, CRAWLER). Past it the answer is 429 with a time to come back, which search engines take as a word to go slower, and no page is lost for it. Readers are never counted, nor is what fetches one page to show a link that somebody shares
+const SEARCH = /googlebot|google-inspectiontool|storebot-google|bingbot|applebot(?!-extended)|duckduckbot|yandex(?:bot|renderresources)|baiduspider|qwantbot|seznambot/i, SHARED = /facebookexternalhit|facebot|whatsapp|telegrambot|twitterbot|slackbot|slack-imgproxy|discordbot|linkedinbot|skypeuripreview|pinterestbot|redditbot|mastodon|embedly|iframely/i, OTHER = /(?<!cu)bot\b|crawl|spider|slurp|scrapy|python-requests|aiohttp|httpx|go-http-client|libwww|wget|curl\/|headlesschrome|archive\.org|ccbot|gptbot|claudebot|bytespider|amazonbot|meta-externalagent|semrush|ahrefs/i;
+export const kindOf = ua => SEARCH.test(ua || '') ? 'SEARCH' : SHARED.test(ua || '') ? '' : OTHER.test(ua || '') ? 'CRAWLER' : '';
+export async function slower(request, env) {
+  const kind = kindOf(request.headers.get('user-agent')); if (!kind || !env[kind] || (await env[kind].limit({ key: 'all' })).success) return null;
+  return new Response('Too many pages in one minute. Come back in two.\n', { status: 429, headers: { 'content-type': 'text/plain; charset=utf-8', 'retry-after': '120', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' } });
+}

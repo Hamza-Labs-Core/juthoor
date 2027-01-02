@@ -101,6 +101,7 @@ jobs:
           node tests/standing.mjs
           node tests/rule.mjs
           node tests/terms.mjs
+          node tests/crawlers.mjs
           node tests/wide.mjs
           node tests/loud.mjs
           node tests/heard.mjs
