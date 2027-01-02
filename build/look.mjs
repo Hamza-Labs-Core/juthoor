@@ -24,7 +24,7 @@ async function tab(size, theme) {
   return { send, js, rest, on, w, h, close: () => send('Page.close').catch(() => {}) };
 }
 async function take(x) {
-  const p = await tab(x.size || 'phone', x.theme || 'light'); await p.send('Page.navigate', { url: x.live ? encodeURI(x.q ? `${LIVE}/كلمة/${x.q}` : LIVE + '/') : `http://127.0.0.1:8801/${x.q ? '#' + encodeURIComponent(x.q) : ''}` }); await wait(700); await p.rest();
+  const p = await tab(x.size || 'phone', x.theme || 'light'); await p.send('Page.navigate', { url: x.live ? encodeURI(x.q ? `${LIVE}/كلمة/${x.q}` : LIVE + '/') : `http://127.0.0.1:8801/${x.q ? '#' + encodeURIComponent(x.q) : ''}` }); await wait(700); if (plan.alone) await p.send('Page.bringToFront'); await p.rest();
   if (x.q) await p.js(`document.querySelector('#tip button')?.click()`); for (const d of [].concat(x.do || [])) { const v = await p.js(d); if (v != null && typeof v !== 'object') console.log('TELLS', x.name, v); await wait(x.pause || 900); }
   const full = x.full ? await p.js('document.documentElement.scrollHeight') : 0, { data } = await p.send('Page.captureScreenshot', { format: 'jpeg', quality: x.q8 || 82, captureBeyondViewport: !!full, ...(full && { clip: { x: 0, y: 0, width: p.w, height: Math.min(full, x.full), scale: 1 } }) });
   fs.writeFileSync(path.join(out, x.name + '.jpg'), Buffer.from(data, 'base64')); await p.close();
@@ -37,6 +37,6 @@ async function slow(q, site) {
   console.log('TELLS slow', site === LIVE ? 'now ' : 'new ', q, JSON.stringify(t), Math.round(bytes / 1000) + ' KB'); await p.close();
 }
 for (const q of plan.slow || []) for (const s of [LIVE, '']) await slow(q, s).catch(e => console.log('FAILED slow', q, e.message));
-const list = plan.shots.filter(x => !process.env.ONLY || process.env.ONLY.split(',').some(o => x.name.startsWith(o))); for (let i = 0; i < list.length; i += 3) await Promise.all(list.slice(i, i + 3).map(x => take(x).catch(e => console.log('FAILED', x.name, e.message))));
+const list = plan.shots.filter(x => !process.env.ONLY || process.env.ONLY.split(',').some(o => x.name.startsWith(o))); const at_once = plan.alone ? 1 : 3; for (let i = 0; i < list.length; i += at_once) await Promise.all(list.slice(i, i + at_once).map(x => take(x).catch(e => console.log('FAILED', x.name, e.message))));
 chrome.kill(); execFileSync('tar', ['-cf', path.join(out, '../look.tar'), '-C', out, '.']); execFileSync('openssl', ['cms', '-encrypt', '-binary', '-aes-256-cbc', '-outform', 'DER', '-in', path.join(out, '../look.tar'), '-out', path.join(out, '../look.der'), path.join(root, 'build/look.crt')]);
 const b = fs.readFileSync(path.join(out, '../look.der')).toString('base64'), parts = Math.ceil(b.length / 16000); for (let i = 0; i < parts; i++) console.log(`LOOK ${i + 1}/${parts} ${b.slice(i * 16000, (i + 1) * 16000)}`); process.exit(0);

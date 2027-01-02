@@ -7,10 +7,10 @@ export const sizeOf = (words, books) => words ? .045 + .055 * Math.min(words, 80
 export const VIEW = 262, BACK = [0, .33, .62], STRAY = [0, .09, .08], TALL = [450, 360, 285], GIANT = 1.5;
 const ROW = [0, 1, 0, 2, 1, 0, 2, 0];                // in each eight, by the number of words: the front has the greatest, a middling one and small ones, so every part of the forest shows them all
 // On a phone the small trees stand nearer to the great ones in height, or a stretch of poor roots is bare grass. More words are a taller tree there too, a root with no known word stays a seedling, and the whole is drawn larger (page/forest.js), so the greatest is as high as elsewhere
-export const PHONE = 1.3, near = (size, words = 1) => PHONE * (size / GIANT) ** .65 * (words ? 1 : .6);
+export const PHONE = 1.3, near = (size, words = 1) => PHONE * (size / GIANT) ** .65 * (words ? 1 : .5);
 // The name under a tree of the rows behind is hidden by a crown in front of it, or runs into another name. Both are told in the same measure as x. half: half the length of a name
 const half = t => t.root.length * (t.row === 2 ? 6 : 6.8) + 3, nameAt = (t, back) => back * VIEW - 15;
-const hidden = (front, t, x, back) => { if (!front.words) return 0; const h = TALL[front.row] * front.size, up = nameAt(t, back) - front.back * VIEW; return up < h * .34 - 9 || up > h + 5 ? Math.max(0, 9 + half(t) * .5 - Math.abs(front.x - x)) : Math.max(0, h * (up > h * .82 ? .36 : .58) * front.girth + half(t) - Math.abs(front.x - x)); };
+const hidden = (front, t, x, back) => { const h = TALL[front.row] * front.size, up = nameAt(t, back) - front.back * VIEW; return up < h * .34 - 9 || up > h + 5 ? Math.max(0, 9 + half(t) * .5 - Math.abs(front.x - x)) : Math.max(0, h * (front.words ? (up > h * .82 ? .36 : .58) * front.girth : .5) + half(t) - Math.abs(front.x - x)); };
 const meets = (o, t, x, back) => Math.abs(nameAt(o, o.back) - nameAt(t, back)) < 19 ? Math.max(0, half(o) + half(t) + 5 - Math.abs(o.x - x)) : 0;
 // list: [root, words, books] -> { w, items: [{ root, words, row, x, size, girth, lean, back }] }, x from the start of the grove. phone: for a narrow window
 export function layout(list, phone = false) {

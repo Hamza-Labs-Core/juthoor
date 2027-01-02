@@ -1,106 +1,124 @@
 {
+"alone": true,
 "shots": [
 {
-"name": "a-day-before",
+"name": "1-day-before",
 "q": "",
 "size": "droid",
 "theme": "light",
-"pause": 8000,
+"pause": 2600,
 "do": [
-"1",
+"localStorage.clear()",
 "[...document.querySelectorAll('#letters button')].find(b=>b.textContent==='ذ').click()",
 "[...document.querySelectorAll('#second button')].find(b=>b.textContent==='ذح').click()",
-"(()=>{const L=[...document.querySelectorAll('#ground a')].filter(a=>{const r=a.getBoundingClientRect();return r.right>0&&r.left<innerWidth});return L.length+' names, '+document.querySelector('#grove').offsetHeight+' high, '+document.getElementById('count').textContent})()"
+"document.querySelectorAll('#ground a').length+' names, '+document.getElementById('count').textContent"
 ],
 "live": 1
 },
 {
-"name": "a-day-after",
+"name": "1-day-after",
 "q": "",
 "size": "droid",
 "theme": "light",
-"pause": 8000,
+"pause": 2600,
 "do": [
-"1",
+"localStorage.clear()",
 "[...document.querySelectorAll('#letters button')].find(b=>b.textContent==='ذ').click()",
 "[...document.querySelectorAll('#second button')].find(b=>b.textContent==='ذح').click()",
-"(()=>{const L=[...document.querySelectorAll('#ground a')].filter(a=>{const r=a.getBoundingClientRect();return r.right>0&&r.left<innerWidth});return L.length+' names, '+document.querySelector('#grove').offsetHeight+' high, '+document.getElementById('count').textContent})()"
+"document.querySelectorAll('#ground a').length+' names, '+document.getElementById('count').textContent"
 ]
 },
 {
-"name": "a-night-before",
+"name": "1-night-before",
 "q": "",
 "size": "droid",
 "theme": "dark",
-"pause": 8000,
+"pause": 2600,
 "do": [
-"1",
+"localStorage.clear()",
 "[...document.querySelectorAll('#letters button')].find(b=>b.textContent==='ذ').click()",
 "[...document.querySelectorAll('#second button')].find(b=>b.textContent==='ذح').click()",
-"(()=>{const L=[...document.querySelectorAll('#ground a')].filter(a=>{const r=a.getBoundingClientRect();return r.right>0&&r.left<innerWidth});return L.length+' names, '+document.querySelector('#grove').offsetHeight+' high, '+document.getElementById('count').textContent})()"
+"document.querySelectorAll('#ground a').length+' names, '+document.getElementById('count').textContent"
 ],
 "live": 1
 },
 {
-"name": "a-night-after",
+"name": "1-night-after",
 "q": "",
 "size": "droid",
 "theme": "dark",
-"pause": 8000,
+"pause": 2600,
 "do": [
-"1",
+"localStorage.clear()",
 "[...document.querySelectorAll('#letters button')].find(b=>b.textContent==='ذ').click()",
 "[...document.querySelectorAll('#second button')].find(b=>b.textContent==='ذح').click()",
-"(()=>{const L=[...document.querySelectorAll('#ground a')].filter(a=>{const r=a.getBoundingClientRect();return r.right>0&&r.left<innerWidth});return L.length+' names, '+document.querySelector('#grove').offsetHeight+' high, '+document.getElementById('count').textContent})()"
+"document.querySelectorAll('#ground a').length+' names, '+document.getElementById('count').textContent"
 ]
 },
 {
-"name": "b-before",
+"name": "2-day-before",
 "q": "",
 "size": "droid",
 "theme": "light",
-"pause": 8000,
+"pause": 2600,
 "do": [
-"1",
-"(()=>{const L=[...document.querySelectorAll('#ground a')].filter(a=>{const r=a.getBoundingClientRect();return r.right>0&&r.left<innerWidth});return L.length+' names, '+document.querySelector('#grove').offsetHeight+' high, '+document.getElementById('count').textContent})()"
+"localStorage.clear()",
+"[...document.querySelectorAll('#letters button')].find(b=>b.textContent==='ج').click()",
+"[...document.querySelectorAll('#second button')].find(b=>b.textContent==='جذ').click()",
+"document.querySelectorAll('#ground a').length+' names, '+document.getElementById('count').textContent"
 ],
 "live": 1
 },
 {
-"name": "b-after",
+"name": "2-day-after",
 "q": "",
 "size": "droid",
 "theme": "light",
-"pause": 8000,
+"pause": 2600,
 "do": [
-"1",
-"(()=>{const L=[...document.querySelectorAll('#ground a')].filter(a=>{const r=a.getBoundingClientRect();return r.right>0&&r.left<innerWidth});return L.length+' names, '+document.querySelector('#grove').offsetHeight+' high, '+document.getElementById('count').textContent})()"
+"localStorage.clear()",
+"[...document.querySelectorAll('#letters button')].find(b=>b.textContent==='ج').click()",
+"[...document.querySelectorAll('#second button')].find(b=>b.textContent==='جذ').click()",
+"document.querySelectorAll('#ground a').length+' names, '+document.getElementById('count').textContent"
 ]
 },
 {
-"name": "c-small",
+"name": "3-small",
 "q": "",
 "size": "small",
 "theme": "light",
-"pause": 8000,
+"pause": 2600,
 "do": [
-"1",
+"localStorage.clear()",
 "[...document.querySelectorAll('#letters button')].find(b=>b.textContent==='ذ').click()",
 "[...document.querySelectorAll('#second button')].find(b=>b.textContent==='ذح').click()",
-"(()=>{const L=[...document.querySelectorAll('#ground a')].filter(a=>{const r=a.getBoundingClientRect();return r.right>0&&r.left<innerWidth});return L.length+' names, '+document.querySelector('#grove').offsetHeight+' high, '+document.getElementById('count').textContent})()"
+"document.querySelectorAll('#ground a').length+' names, '+document.getElementById('count').textContent"
 ]
 },
 {
-"name": "d-wide-after",
+"name": "4-big",
+"q": "",
+"size": "phone",
+"theme": "light",
+"pause": 2600,
+"do": [
+"localStorage.clear()",
+"[...document.querySelectorAll('#letters button')].find(b=>b.textContent==='ك').click()",
+"[...document.querySelectorAll('#second button')].find(b=>b.textContent==='كت').click()",
+"document.querySelectorAll('#ground a').length+' names, '+document.getElementById('count').textContent"
+]
+},
+{
+"name": "5-wide",
 "q": "",
 "size": "wide",
 "theme": "light",
-"pause": 8000,
+"pause": 2600,
 "do": [
-"1",
+"localStorage.clear()",
 "[...document.querySelectorAll('#letters button')].find(b=>b.textContent==='ذ').click()",
 "[...document.querySelectorAll('#second button')].find(b=>b.textContent==='ذح').click()",
-"(()=>{const L=[...document.querySelectorAll('#ground a')].filter(a=>{const r=a.getBoundingClientRect();return r.right>0&&r.left<innerWidth});return L.length+' names, '+document.querySelector('#grove').offsetHeight+' high, '+document.getElementById('count').textContent})()"
+"document.querySelectorAll('#ground a').length+' names, '+document.getElementById('count').textContent"
 ]
 }
 ]
