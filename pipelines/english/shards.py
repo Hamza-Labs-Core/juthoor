@@ -17,6 +17,7 @@ letters = lambda w: re.sub('^ا[ءئويت]ت(?=..)', 'ات', re.sub('ى', 'ي',
 AR = '[\u0600-\u06ff]+'
 SEE = re.compile(r'^[\s\[(]*(?:and|or)?\s*(?:[Ss]ee|q\. v|syn\. with|same as|the same as)\b.{0,60}$')
 POINT = re.compile(rf'^(?:(?:\([^)]*\) )?(?:elative degree|verbal noun|active participle|passive participle|instance noun|feminine|plural|diminutive|singulative|alternative form|alternative spelling|noun of place|relative adjective|causative|passive) of {AR}[^:;,]*)(?:[:;,]\s*|$)')
+ONLY = re.compile(rf'^[\u0600-\u06ff\s,;]*(?:(?:synonym|rare form|alternative form|alternative spelling|plural|feminine|verbal noun|active participle|passive participle|instance noun|singulative|diminutive|fem|pl|inf)\b\.?)? ?(?:of|for) {AR}[\u0600-\u06ff\s]*(?:\([^)]*\))?[\s.]*$')          # a line that only names another word says nothing of what this one means
 def senses(e):
     if 'z' not in e: e['z'] = senses_(e)
     return e['z']
@@ -25,7 +26,7 @@ def senses_(e):
     if e['s'] == 'salmone': l = [re.sub('^[IVX]+\\], ?', '', x.replace('اْ', 'ا').replace('يْ', 'ي').replace('وْ', 'و') if re.search('[\u064f\u0650][وي]\u0652|ا\u0652', x) else x) for x in l]; l = [y for x in l for y in [re.sub(r'^[\s,;.\]]+', '', re.sub(r'\[ ?coll\. ?\],? ?', '(colloquial) ', re.sub(r'^(?:[A-Z]|[IVX]+|\d+|alif|Egy\.)$', '', re.sub(r'^([^\[\]]{1,22}?) ?\]$', r'\1', re.sub(r'^[^\[\]]{0,20}\][\s,]*(?=\S)', '', re.sub(r' ([IVX]+\b|\d+t?)\]?$', '', x))))))] if re.search('[a-z]{2}', y.replace('(colloquial)', ''))]
     if e['s'] == 'lane': l = [re.sub(r'^\((?:[A-Z][\w.]*|&c\.?|and|in|art\.|the|some|copies|of|[\s,;*\u0600-\u06ff]|\[[^\]]*\])+\)\s*', '', x) for x in l]
     l = [re.sub(r' ?\[Egy\.?\]?$', '', x) for x in l]
-    return list(dict.fromkeys(y for x in l if x and re.search('[A-Za-z]', y := re.sub(r'[\s,;:]+$', '', x)) and y != 'Egy.]'))
+    return list(dict.fromkeys(y for x in l if x and not ONLY.match(x) and re.search('[A-Za-z]', y := re.sub(r'[\s,;:]+$', '', x)) and y != 'Egy.]'))
 BAD = re.compile(r'^(?:app|aor|pers|expl|in the CK|or|and|i\. ?e|as|accord|also|applied|used|originally|said|a word|a dial|you say|one says|see|means|signif|thus|like|namely|a certain|a sort|a kind|a species|the name|name of|a name|of|which|who|that|a pl|pl|&c|etc|a man|one|he who|the act|(?:n|inf|part|act|pass|syn|contr|dim|fem|masc|coll|quasi)\.? ?(?:n\.|of|$))\b', re.I)
 STOP = set('to be or become the a an of in with for by at on and from was is it he his her one something someone make made get have had as up out not very'.split())
 stems = lambda t: {re.sub('(?:ing|ed|es|s|e|y|ies|ness|er|or)$', '', x)[:7] for x in re.findall('[a-z]{3,}', t.lower())} - STOP
@@ -69,6 +70,11 @@ def entry(e, w):
     s = ORDER.index(e['s']); at = {'lane': e.get('p'), 'salmone': e.get('p')}.get(e['s'], '') or ''
     if e['s'] == 'wikt': at = urllib.parse.unquote(e.get('url', '').split('/wiki/')[-1].split('#')[0]); at = '' if at == bare(w) else at
     return [s, senses(e), at] if at else [s, senses(e)]
+plain = lambda w: re.sub('[اأإآٱؤئءى]', '', bare(w).replace('ى', 'ي'))
+LEFT = []
+def its_own(e, w):
+    """The source has this very word at the head of its entry. Lane prints it in a phrase, or with its object: دَفَنَهُ"""
+    h, x = plain(e.get('w', '').strip()), plain(w); return h == x or e['s'] == 'lane' and (h.split(' ')[0].removeprefix('ل').startswith(x) or h.startswith(x))
 F = [{'r': {}, 'w': {}} for _ in range(FILES)]; L = [{'r': {}} for _ in range(FILES)]; N = collections.Counter(); used = set()
 need = {}; KEEP = {'plural', 'masdar', 'same', 'feminine', 'passive'}
 for line in open(wfile, encoding='utf-8'):
@@ -76,7 +82,7 @@ for line in open(wfile, encoding='utf-8'):
     if not d and not p: N['none'] += 1; continue
     f = shard(root)
     if d:
-        es = [SRC[i] for s in ORDER for i in d.get(s, [])]; [used.add(i) for l in d.values() for i in l]; es = sorted([e for e in es if senses(e)], key=lambda e: NAME(e))
+        es = [SRC[i] for s in ORDER for i in d.get(s, [])]; [used.add(i) for l in d.values() for i in l]; es = sorted([e for e in es if senses(e) and (its_own(e, w) or LEFT.append((w, e['w'], e['s'])))], key=lambda e: NAME(e))
         if not es: N['only a reference'] += 1; continue
         lab = label(es, w, LEAD.get((root, key), {})); has = [e for e in es if e['s'] != 'lane']; row = [lab, [entry(e, w) for e in has]]
         la = [e for e in es if e['s'] == 'lane']
@@ -117,3 +123,4 @@ for name, X in (('en', F), ('enl', L)):
     d = f'{site}/{name}'; shutil.rmtree(d, ignore_errors=True); os.makedirs(d)
     for i, x in enumerate(X): json.dump(x, open(f'{d}/{i:03}.json', 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
 for k, v in N.most_common(): print(v, k)
+print(len(LEFT), 'entries of another word left out', LEFT[:40])

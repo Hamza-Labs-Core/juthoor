@@ -42,7 +42,7 @@ It reads the file through, puts it in the store under `source/`, and prints its 
 | `said/` | what the tabs show, by kind: see the first lines of `build/said.mjs` |
 | `w/` | the one list of words and roots, cut by the letters of the word: each word, its root or roots, the books behind it, and what the books say when they give it more than one. `page/lib/placed.js` reads it |
 | `found/` | words that stand in the books and that the lexicon lacks, each with the root of its article, and the other roots where two books or more have it |
-| `en/`, `enl/`, `tr/` | the translations of a root's words: English, each meaning with its source, Lane's entries whole, and twenty-one other languages. Loaded only when a reader opens «الترجمة». Made by `pipelines/english/run.sh` from `.data/english` |
+| `en/`, `enl/`, `tr/` | the translations of a root's words: English, each meaning with its source, Lane's entries whole, and twenty-one other languages. Loaded only when a reader opens «الترجمة». A word has only what a source says of that word itself: where it has nothing, its row names the word it belongs to, by a source or by its pattern, and the page links there without giving that word's meanings. Made by `pipelines/english/run.sh` from `.data/english` |
 | `ms/` | the handwritten copies, and the page of each on which a root stands ([MANUSCRIPTS.md](MANUSCRIPTS.md)) |
 | `forest/` | the first page |
 | `check/` | word lists for the search box and `/api/check` |
