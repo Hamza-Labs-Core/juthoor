@@ -48,10 +48,10 @@ export function landText(c, t) {
   if (!Object.hasOwn(PLACES, c)) return ''; let s = String(t ?? '').normalize('NFC').replace(/[\u0640\u200b-\u200f]/g, '').replace(/ٱ/g, 'ا').replace(/\s+/g, ' ').trim();
   s = s.replace(/ڨ/g, 'گ').replace(/چ/g, 'تش').replace(/پ/g, 'ب').replace(/ڤ/g, 'ف').replace(/\u0652(?= |$)/g, '');
   // a hamza written alone, as the page writes a sound it was given in Latin letters, sits on the letter that the usual spelling gives it: بَءَى as بَأَى
-  s = s.replace(/([\u0621-\u064a])(\u0651?)([\u064e-\u0650]?)(\u0652?)ء(\u0651?)([\u064e-\u0650]?)(?=([\u0621-\u064a])?)/g, (all, p, d, v, o, d2, w, n) => { if (!n && !v) return all; const b = v + (n ? w : ''), seat = b.includes('\u0650') ? 'ئ' : b.includes('\u064f') ? 'ؤ' : b.includes('\u064e') && !(/[اوي]/.test(p) && !v) && !(n === 'ا' && w) ? 'أ' : ''; return seat ? p + d + v + o + seat + d2 + w : all; });
+  s = s.replace(/([\u064e-\u0650])\u0651/g, '\u0651$1').replace(/([\u0621-\u064a])(\u0651?)([\u064e-\u0650]?)(\u0652?)ء(\u0651?)([\u064e-\u0650]?)(?=([\u0621-\u064a])?)/g, (all, p, d, v, o, d2, w, n) => { if (!n && !v) return all; const b = v + (n ? w : ''), seat = b.includes('\u0650') ? 'ئ' : b.includes('\u064f') ? 'ؤ' : b.includes('\u064e') && !(/[اوي]/.test(p) && !v) && !(n === 'ا' && w) ? 'أ' : ''; return seat ? p + d + v + o + seat + d2 + w : all; }).normalize('NFC');
   return /^[\u0621-\u063a\u0641-\u064aگ][\u0621-\u063a\u0641-\u0652\u0670گ ]*$/.test(s) && s.length <= 48 && s.replace(/[\u064b-\u0652\u0670 ]/g, '').length > 1 ? s : '';
 }
-// What a country's own voice is given. The g of Cairo is written ج there, and in Iraq and the Gulf ق. In the Levant nothing writes it surely: '' and the spare voice reads that word
-export const ownText = (c, t) => !/گ/.test(t) ? t : c === 'egy' ? t.replace(/گ/g, 'ج') : /^(pls|jor|syr|leb)$/.test(c) ? '' : t.replace(/گ/g, 'ق');
+// What a country's own voice is given. The g of Cairo is written ج there. Everywhere else گ stays: Hamsa's voices of Iraq, the Emirates and Palestine say it as a g, by what was measured of five sounds (trial 4, docs/VOICE.md)
+export const ownText = (c, t) => !/گ/.test(t) || c !== 'egy' ? t : t.replace(/گ/g, 'ج');
 // The spare voices. The formal one says every letter as it is written. It has no g, and a Saudi voice says ق so: g = true asks for that one. Egypt's ج is that g too. Where the word has a real ق beside it, the formal voice reads it after all
 export const spareText = (c, t) => { const s = c === 'egy' ? t.replace(/ج/g, 'گ') : t; return !/گ/.test(s) ? { t } : /ق/.test(s) ? { t: t.replace(/گ/g, c === 'egy' ? 'ج' : 'ق') } : { t: s.replace(/گ/g, 'ق'), g: true }; };

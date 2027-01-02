@@ -6,7 +6,7 @@ import { louder, TARGET } from '../page/lib/loud.js'; import { wrong, cut, trace
 const MIN = 60e3, no = (why, status, extra) => Response.json({ why }, { status, headers: { 'cache-control': 'no-store', ...extra } }), month = (renews = 1) => { const d = new Date(), y = d.getUTCFullYear(), m = d.getUTCMonth(), first = Math.min(renews, new Date(Date.UTC(y, m + 1, 0)).getUTCDate()); return new Date(Date.UTC(y, m - (d.getUTCDate() < first ? 1 : 0), 1)).toISOString().slice(0, 7); }, length = t => [...t].length;
 
 const LEVEL = `1 ${TARGET}`;                       // how the sounds are made louder. Another number, and each is worked out again from the sound as it came
-const TAKES = 3;                                   // how often one word is asked for when what came back has another haraka
+const TAKES = 3, EMPTY = 2;                                   // how often one word is asked for when what came back has another haraka
 
 export class Voices {
   constructor(state, env) {
@@ -50,7 +50,9 @@ export class Voices {
   // answers '' when the sound is made and kept, or why not. what: 'word' for a word of the lists, 'form' for another form of a known word, 'land' for a country's own word in its own voice, 'spare' for one in another voice, 'ahead' for the words made ahead
   // A take that says another haraka is asked for again at once, up to TAKES in all. Each take is counted like any other sound
   async make(job) {
-    for (;;) { const had = this.heard(job.name).wrong ? this.heard(job.name).takes : 0, why = await this.take(job, had); if (why) return why; this.sql.exec('INSERT OR REPLACE INTO heard VALUES (?, NULL, NULL, ?)', job.name, had + 1); const h = this.heard(job.name); if (!h.wrong || h.takes >= TAKES) return ''; console.log('voice: again,', h.wrong); }
+    for (let empty = 0; ;) { const had = this.heard(job.name).wrong ? this.heard(job.name).takes : 0, why = await this.take(job, had + empty);
+      // a country's voice sends a sound with nothing in it for about one word in five. Another voice would read that word as formal Arabic, so its own is asked again at once, twice at most, before anyone else
+      if (why === 'bad' && job.v.land && empty < EMPTY) { empty++; this.sql.exec('DELETE FROM trouble WHERE name = ?', job.name); continue; } if (why) return why; this.sql.exec('INSERT OR REPLACE INTO heard VALUES (?, NULL, NULL, ?)', job.name, had + 1); const h = this.heard(job.name); if (!h.wrong || h.takes >= TAKES) return ''; console.log('voice: again,', h.wrong); }
   }
   // Some companies let one account ask for one or two sounds at a time (at_once in site.json). The others wait in line
   line(v) { return this.lines.get(v.maker) ?? this.lines.set(v.maker, { busy: 0, next: [] }).get(v.maker); }

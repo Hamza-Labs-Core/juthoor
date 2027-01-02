@@ -56,7 +56,17 @@ So each sound is measured before it is kept (`worker/heard.js`, about 3 ms): the
 
 ## A country's own words
 
-On since 1 January 2027, when the owner heard two Egyptian words and said they sound Egyptian. **Of the other countries nobody has judged a voice by ear.**
+On since 1 January 2027, when the owner heard two Egyptian words and said they sound Egyptian. The same evening they heard Syria, Palestine, Iraq and Morocco: "most seem like fusha".
+
+**How a word is spelled for its country's voice.** A card holds one word for all its countries, and the first vowels on it used to be given to whichever voice read it: قهوة went to Damascus as قَهْوَة, though its source says ʔahwe. 4,069 of Palestine's words, 175 of Syria's and 214 of Egypt's went out with a ق, ث or ذ. Hamsa's own guide says to spell a word as it should be said, with harakat. So the sound that the source gives for that country is written out, أَهْوِة (`textOf` in `page/lib/lands.js`), and where it gives none the word goes without harakat, as people write it. There is no setting for the dialect on Hamsa's jobs route: the voice decides.
+
+**What trial 4 measured** (1 January 2027, 25 sounds of 31 asked, 0.43 credits; lengths, voicing and formants, by no ear):
+- گ, as the letter, gave a g in all five sounds that had it: گاع twice and گَلُب by Iraq's voice, گَهْوَة by the Emirates', گَرْسون by Palestine's. So these words need no Saudi voice. Syria, Lebanon and Jordan were not tried.
+- قَلْب, in its formal spelling, was given a g by Iraq's voice too: a country's voice does part of the work by itself. قَهْوَة at the Emirates was not, and گَهْوَة was.
+- أَهْوِة in Damascus starts with a voice at once, with no ق before it, and ends on an e.
+- Everyday spelling without harakat was no better, and قهوة was cut at its end in the Emirates.
+- Five came back as a sound with nothing in it: two of three from Hamsa's Saudi voice, two of three from Lebanon's, one from Syria's other voice. The site used to give such a word to the formal voice at once. Now the country's own voice is asked again, twice at most.
+- Hamsa's looser way (`casual`) is shut to this key (HTTP 403, it lacks `realtime:create`).
 
 Under عامية and النطق a word is read by the first of these that can:
 
@@ -83,7 +93,7 @@ Under عامية and النطق a word is read by the first of these that can:
 - **The page's own estimate** of how a country without a source says a word is read by a spare voice, never by the country's own: `&of=` names the formal word, and the Worker works the estimate out again before anything is made.
 - **What may be asked for:** only the words and short phrases of the spoken data, 86,012 with their countries (`build/voice_lands.mjs`). Words marked rude have no play button, and 60 phrases that stand in the Quran are never read. `/api/voice?c=egy&w=WORD`. The keeper's calls take `c` too, and `&spare` for the sound of the other voice.
 - **If a country is refused** (403, or its voice not found), that country alone rests for a day. If a company's key or credit is refused, that company alone rests, and the other goes on.
-- **Spelling:** the voice is given what the page shows, with its vowels. The g of Cairo (گ) is given as ج to Egypt's own voice and as ق to Iraq's and the Gulf's; in the Levant such a word goes to the spare voice.
+- **Spelling:** a country's own voice is given the word as its people say it (above), not always what the page shows. The g of Cairo (گ) is given as ج to Egypt's own voice and as گ to every other.
 
 **May the free key use them?** Yes. Tried on 29 December 2026 with nine words of Egypt, Palestine and the Emirates (`build/voice_trial_lands.mjs`): all twelve voices were found and eight words were made, for 0.017 credits each. For جَمَل in Egypt's voice Hamsa answered with an empty sound and charged next to nothing. Hamsa's pricing page still gives "Dialectal voices" to Pro and Business only, so this may change. No test can tell whether a voice really speaks the dialect: that has to be heard. The words of these tests don't pass through the site's count, and neither do the 93 of Idrees's trials (`build/voice_trial.mjs`): `credit_sounds` leaves room for them.
 
