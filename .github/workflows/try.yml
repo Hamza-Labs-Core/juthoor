@@ -2,15 +2,15 @@ name: Try
 # Builds the site from the branch "reading" and runs every test of it, as Site does on main. It publishes nothing and sends nothing to the store: the key is only used to read the data. It runs when the message of the last commit says [try]
 on:
   push:
-    branches: [compare]
+    branches: [reading]
 permissions:
   contents: read
-concurrency: { group: "try-compare-${{ contains(github.event.head_commit.message, '[try]') }}", cancel-in-progress: true }
+concurrency: { group: "try-${{ contains(github.event.head_commit.message, '[try]') }}", cancel-in-progress: true }
 env:
   WRANGLER_SEND_METRICS: "false"
 jobs:
   try:
-    if: github.ref == 'refs/heads/compare' && contains(github.event.head_commit.message, '[try]')
+    if: github.ref == 'refs/heads/reading' && contains(github.event.head_commit.message, '[try]')
     runs-on: ubuntu-latest
     timeout-minutes: 55
     steps:
