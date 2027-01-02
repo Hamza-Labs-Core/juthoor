@@ -17,12 +17,15 @@
   // namespace_id must stay unique in the Cloudflare account, or two sites would share one count.
   "ratelimits": [{ "name": "CALLER", "namespace_id": "20261229", "simple": { "limit": 20, "period": 60 } },
                  // the page's own word checks (/api/check), apart from the programs': a school or a company is one address, so this is for many readers together
-                 { "name": "READER", "namespace_id": "20261233", "simple": { "limit": 300, "period": 60 } },
+                 { "name": "READER", "namespace_id": "20261235", "simple": { "limit": 300, "period": 60 } },
                  // how often one reader may send a report of a mistake
                  { "name": "REPORTER", "namespace_id": "20261230", "simple": { "limit": 4, "period": 60 } },
                  // the site's own voice: how many sounds one reader may play, and how many new ones may be made for one reader
                  { "name": "LISTENER", "namespace_id": "20261231", "simple": { "limit": 120, "period": 60 } },
-                 { "name": "SPEAKER", "namespace_id": "20261232", "simple": { "limit": 12, "period": 60 } }],
+                 { "name": "SPEAKER", "namespace_id": "20261232", "simple": { "limit": 12, "period": 60 } },
+                 // how many pages of words search engines may read, all of them together, and all other programs (worker/crawlers.js). In a day that is 72,000 of the 100,000 answers of the free plan, so readers always keep their part
+                 { "name": "SEARCH", "namespace_id": "20261233", "simple": { "limit": 40, "period": 60 } },
+                 { "name": "CRAWLER", "namespace_id": "20261234", "simple": { "limit": 10, "period": 60 } }],
   // Readers' reports, in a private database (docs/REPORTS.md). build/reports_db.mjs makes it and puts its real id here when the site is published
   // The site's own store, private, and its copy in North America (docs/STORE.md)
   "r2_buckets": [{ "binding": "STORE", "bucket_name": "juthoor" }, { "binding": "STORE_US", "bucket_name": "juthoor-us" }],

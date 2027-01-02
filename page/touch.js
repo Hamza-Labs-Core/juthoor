@@ -1,6 +1,6 @@
 // Any Arabic word on the page opens. The word under the finger or the pointer lights up, and the first time the page shows how.
 import { modern } from './lib/exact.js';
-const AREA = '#more,#strata,#rock,#tell,#aloft .sheet,dialog', NOT = '#report,button,a,input,summary,label,canvas,.year,[dir=ltr]', L = /[ء-ي\u0671\u064b-\u065f\u0670\u06d6-\u06dc\u06df-\u06e8\u06ea-\u06ed]/, bare = s => s.replace(/[\u064b-\u065f\u0670]/g, '').replace(/ٱ/g, 'ا'), $ = i => document.getElementById(i);
+const AREA = '#more,#strata,#rock,#tell,#aloft .sheet,.v-pane,.v-stand .sheet,dialog', NOT = '#report,button,a,input,summary,label,canvas,.year,[dir=ltr]', L = /[ء-ي\u0671\u064b-\u065f\u0670\u06d6-\u06dc\u06df-\u06e8\u06ea-\u06ed]/, bare = s => s.replace(/[\u064b-\u065f\u0670]/g, '').replace(/ٱ/g, 'ا'), $ = i => document.getElementById(i);
 let open, done = 0; try { done = +localStorage.getItem('opened') || 0; } catch {}
 function wordAt(x, y) {
   const at = document.caretPositionFromPoint?.(x, y) || (() => { const r = document.caretRangeFromPoint?.(x, y); return r && { offsetNode: r.startContainer, offset: r.startOffset }; })(), n = at?.offsetNode; if (n?.nodeType !== 3 || !n.parentElement?.closest(AREA) || n.parentElement.closest(NOT)) return null;
