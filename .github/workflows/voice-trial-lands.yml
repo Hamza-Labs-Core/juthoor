@@ -1,5 +1,5 @@
 name: Voice trial, countries
-# A few words of each country, as the site asks for them, to be heard: about a fifth of one of Hamsa's free credits and 120 of the month's characters at Silma. It puts nothing on the site; the sounds are in the log. Runs by hand, or when its script changes on main; never for a pull request
+# A few words in the countries' voices, asked for in several ways, to be heard: about two thirds of one of Hamsa's free credits. It puts nothing on the site; the sounds are in the log. Runs by hand, or when its script changes on main; never for a pull request
 on:
   workflow_dispatch:
   push:

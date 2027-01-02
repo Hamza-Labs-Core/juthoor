@@ -7,7 +7,7 @@ cd "$(dirname "$0")/.."
 from=${1:-.data}; tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 hidden=$(node -p "JSON.parse(require('fs').readFileSync('site.json','utf8')).hidden_books.join()")
 export LOOK="$tmp/look.jsonl"         # what stood as poetry, hadith or a proverb and is a verse of the Quran, or may be one (build/scripture.py)
-rm -rf page/data/s page/data/said page/data/found page/data/forest page/data/check page/data/w page/data/st page/data/r page/data/f page/data/g page/data/lib
+rm -rf page/data/s page/data/said page/data/found page/data/forest page/data/check page/data/w page/data/st page/data/r page/data/f page/data/g page/data/lib page/data/ac
 python3 build/mend.py "$from/text" "$tmp/mended"         # spaces that Shamela's copy of a book lost, and letters it added
 python3 build/run_on.py "$tmp/mended/text" "$tmp/own"         # entries that ran on into the next one go back to their own root
 [ -f "$from/added.jsonl" ] || export ADDED=0         # without the entries that were lost, a few words of the lists have no place
@@ -27,6 +27,7 @@ python3 build/word_roots.py "$tmp/words/site/family" "$tmp/words/juthoor-words.d
 python3 build/shards.py "$tmp/text" "$tmp/family" page/data/s
 python3 build/rule.py page/data                             # and the words that open only when they are looked for
 python3 build/standing.py page/data                         # what the sources say of a word: wrong, weak, borrowed, the better of two
+python3 build/academies.py page/data                        # the words that the academies of the Arabic language published in their lists of terms, each with its list: no meaning
 node build/held.mjs page                                     # every spelling that the dictionaries print, and those that are only called mistakes: the word check
 node build/wazn.mjs page/data page/lib/wazn_list.js          # the patterns that the books' words have
 node build/first.mjs page                                    # a spelling that is a verb and a noun: which one it opens with

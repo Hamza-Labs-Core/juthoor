@@ -114,7 +114,7 @@ export class Checker {
     return out.slice(0, max);
   }
 
-  // The answer. grade: books | held | form | spoken | name | borrowed | printed | spelling | noted | unknown
+  // The answer. grade: books | held | form | listed (by an academy) | spoken | name | borrowed | printed | spelling | noted | unknown
   // verdict: 'word' it is one, 'spelling' not known, and likely a known word spelled loosely, 'mistake' a note calls it one and nobody has it anywhere else, 'unknown' no way to tell
   // Whether a word is right is asked of one place, so that the page, /api/check and the MCP tool say the same: the tables of the dictionaries and of printed spellings (worker/words.js). The lists here say what kind of word it is, and answer alone when the Worker can't be asked.
   // judge(word) -> { answer: right | mistake | not known, nearest, likelier, ... }
@@ -186,8 +186,8 @@ export class Checker {
     // A word that no dictionary here has, but other books or writings do (page/lib/placed.js), and a form of one, is a word. One that is only possible by rule stays unknown, and says so
     if (its && (out.verdict === 'unknown' || out.verdict === 'mistake')) { const l = its.more?.l, far = its.more?.far || 0, x = its.diac && dediac(its.diac).replace(/ٱ/g, 'ا') === w;
       if (its.hint) { out.verdict = 'mistake'; out.seen = 1; if (its.hint.kind === 'two') out.split = its.hint.words; else out.write = its.hint.words; }
-      else if (x && far > 3) out.possible = its.more.of?.[0] || true;
-      else if (x && (its.of || 'rufm'.includes(l || '-'))) { out.verdict = 'word'; out.grade = l === 'm' ? 'name' : 'form'; out.root = its.root || null; delete out.write; delete out.near; out.readings = readingsOf([its]); if (l === 'r' || l === 'u') out.made = 1; if (its.of) out.from = its.lex; } }
+      else if (x && (far === 4 || far === 5)) out.possible = its.more.of?.[0] || true;
+      else if (x && (its.of || 'rufmc'.includes(l || '-'))) { out.verdict = 'word'; out.grade = l === 'm' ? 'name' : l === 'c' ? 'listed' : 'form'; out.root = its.root || null; delete out.write; delete out.near; out.readings = readingsOf([its]); if (l === 'r' || l === 'u' || l === 'c') out.made = 1; if (its.of) out.from = its.lex; } }
     // the root is the one that the word stands under in the list of words and roots, or each of them when the books give it two
     if (this.first && (out.verdict === 'word' || out.verdict === 'spelling')) { const a = its; if (a?.roots) { out.root = a.root; if (a.roots.length > 1) out.roots = a.roots.map(k => k.replace(/ء/g, 'أ')); const x = dediac(a.diac).replace(/ٱ/g, 'ا'); if (out.write && MARKS.test(w0) && x !== w && !out.write.includes(x)) { out.write = [x]; out.readings = readingsOf([a]); } } }
     if (MARKS.test(w0) && exact.length) {           // the vowels given fit no reading of these letters

@@ -2,6 +2,7 @@
 import { player, parted, atRest, recording } from './voice.js'; import { GUESS } from './voice-text.js';
 import { el, ar, cite, bare, wsp } from './lib/dictionary.js';
 import * as Said from './lib/said.js'; import * as made from './made.js'; import * as Recite from './recite.js';
+import { termsLead, termsName } from './lib/terms.js';
 import { plainEnd } from './lib/letters.js'; import { uses } from './lib/uses.js'; import { madeFrom, fits as agrees } from './lib/kin.js'; import { sorter, which, matches, open as opened } from './lib/which.js'; import { modern } from './lib/exact.js';
 import { senses } from './lib/senses.js'; import { once } from './lib/once.js'; import { leveler, kinds, between, none } from './lib/level.js'; import { alike } from './lib/gist.js'; import { lines as lines_ } from './answer.js'; import { says, isTool, partOf, toldAs } from './lib/small.js'; import * as Stand from './lib/standing.js';
 // a verb, also one that only the books have
@@ -106,14 +107,19 @@ export async function meanings() {
 
 /* what the sources say of the word itself: called wrong, weak, borrowed, or the better of two. Each with its book and place; where they differ, all of them. A mistake here is easy to report */
 export async function judged(report) {
-  await X.model.talking; const F = Stand.aside(X.model) ? null : X.model.fusha, S = X.model.guess ? null : X.model.stand, st = S?.says || []; if (!F && (!S || !(st.length || S.src.length || S.made || S.is === 'differ'))) return null; const more = await Stand.sources(X.get), name = b => (typeof b === 'number' ? X.books[b].title : more[b]?.title || b), box = el('section', 'judged'); box.id = 'judged'; box.append(el('h4', '', 'ما قيل في الكلمة نفسها'));
+  await X.model.talking; const F = Stand.aside(X.model) ? null : X.model.fusha, S = X.model.guess ? null : X.model.stand, st = S?.says || [], T = X.model.guess ? null : X.model.terms; if (!F && !T && (!S || !(st.length || S.src.length || S.made || S.is === 'differ'))) return null; const more = await Stand.sources(X.get), name = b => (typeof b === 'number' ? X.books[b].title : more[b]?.title || b), box = el('section', 'judged'); box.id = 'judged'; box.append(el('h4', '', 'ما قيل في الكلمة نفسها'));
   const line = s => { const q = Stand.sentence(s, name), li = el('li'), via = (s.via || '').split(' / ').filter(v => v.length > 3).join('، '); q.says.forEach((t, i) => li.append(i === 1 ? (/[\u0621-\u064a] [\u0621-\u064a]/.test(t) ? t : X.link(t)) : t)); if (q.one) li.append(el('i', '', `، ${q.one}`)); li.append('.', el('small', '', `${q.by}${via ? `، عن ${via}` : ''}`)); return li; };
   if (F) box.append(...fusha(F, more));
   const rank = { accepted: 0, wrong: 1, spelling: 1, weak: 2, better: 3 }, l = [...st].sort((a, b) => (a.one || 0) - (b.one || 0) || (rank[a.is] ?? 4) - (rank[b.is] ?? 4)); if (l.length) box.append(some(l, line, 3, 'judged'));
   const has = S?.others || (l.some(s => s.is === 'weak') && !l.some(s => !s.one && (s.is === 'wrong' || s.is === 'spelling')) ? X.model.a?.in : null); if (has?.length) box.append(note(`وهي في ${has.map(b => X.books[b].title).slice(0, 4).join('، ')}${has.length > 4 ? ` و${ar(has.length - 4)} غيرها` : ''}. نقلت كلام الكتب كما هو، ولم أرجح بينها.`));
   if (S?.made) { const p = note(''); if (S.made.of) p.append(`${S.made.how} `, X.link(S.made.of), '. '); p.append(S.made.says); box.append(p); }
   if (S?.src.length) { const p = note('الكلمة من '); S.src.forEach((s, i) => { const [b, ...at] = s.split(':'), m = more[b] || {}, n = at.length ? `، ${at.length > 1 ? `ج${ar(at[0])} ` : ''}ص${ar(at.at(-1))}` : ''; p.append(i ? '، و' : '', m.link ? out(m.link, MODERN[b] || m.title) : name(b), n); }); p.append(S.is === 'modern' || S.is === 'name' ? '. لم أجدها في المعاجم القديمة، وليس معنى ذلك أنها خطأ.' : '.'); box.append(p); }
-  box.append(report('أهذا الحكم في غير موضعه؟ أبلغ عنه')); return box;
+  if (T) box.append(termed(T)); box.append(report('أهذا الحكم في غير موضعه؟ أبلغ عنه')); return box;
+}
+// the lists of terms of the academies that give the word: the newest first, and the others when asked for
+function termed(T) {
+  const [one, ...rest] = T.lists, p = note(termsLead(T)), when = l => (l.year ? ` (${ar(l.year)})` : ''), name = l => termsName(l) + when(l), n = rest.length, d = el('div', 'termed'); p.append(name(one), n ? '، و' : '.'); d.append(p); if (!n) return d;
+  const u = el('ul'), b = X.btn(n === 1 ? 'قائمة أخرى' : n === 2 ? 'قائمتان أخريان' : n < 11 ? `${ar(n)} قوائم أخرى` : `${ar(n)} قائمة أخرى`, 'jump', () => { u.hidden = !u.hidden; b.ariaExpanded = String(!u.hidden); if (!u.firstChild) for (const l of rest) { const li = el('li', '', name(l)); if (!/^المعجم/.test(l.body)) li.append(el('small', '', l.body)); u.append(li); } }); b.ariaExpanded = 'false'; u.hidden = true; p.append(b); d.append(u); return d;
 }
 // the fusha words of a borrowed or spoken word, each with the sources that give it. No order among them, and no ruling of ours
 function fusha(F, more) {
