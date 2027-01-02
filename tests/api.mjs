@@ -4,7 +4,7 @@ import worker, { callerOf } from '../worker/index.js';
 import { morph } from './node.mjs'; import { keysOf } from '../page/lookup.js'; import { look as search } from '../page/lib/placed.js';
 const root = new URL('../', import.meta.url), read = f => fs.readFileSync(new URL(f, root), 'utf8'), index = JSON.parse(read('page/data/s/index.json')), at = Object.assign(new Map(index.r.map(r => [r[0], r])), { old: index.old });
 let bad = 0; const ok = (n, c, x = '') => { if (!c) bad++; console.log(c ? 'ok  ' : 'FAIL', n, x); };
-let left = Infinity; const env = { ASSETS: { fetch: async u => { const f = 'page' + decodeURIComponent(new URL(u).pathname); return new Response(f.endsWith('.bin') ? fs.readFileSync(new URL(f, root)) : read(f)); } }, CALLER: { limit: async () => ({ success: left-- > 0 }) } };
+let left = Infinity; const env = { ASSETS: { fetch: async u => { const f = 'page' + decodeURIComponent(new URL(u).pathname); return new Response(f.endsWith('.bin') ? fs.readFileSync(new URL(f, root)) : read(f)); } }, CALLER: { limit: async () => ({ success: left-- > 0 }) }, READER: { limit: async () => ({ success: true }) } };
 const call = (p, o) => worker.fetch(new Request('https://x.test' + p, o), env), get = async p => (await call(p)).json(), look = (q, more = '') => get(`/api/lookup?q=${encodeURIComponent(q)}${more}`);
 
 const { cases } = JSON.parse(read('tests/cases.json')); let same = 0;
@@ -47,7 +47,7 @@ ok('MCP errors', e1.status === 404 && e1.body.error.code === -32601 && e2.status
 const i = await rpc('initialize', { protocolVersion: '2025-06-18' }, { v: '' }), n = await rpc('notifications/initialized', {}, { v: '2025-06-18', id: null }), o = await rpc('tools/call', { name: 'look_up', arguments: { q: 'رد' } }, { v: '2025-06-18' });
 ok('MCP older clients', i.body.result.protocolVersion === '2025-06-18' && n.status === 202 && o.body.result.structuredContent.entries.length > 0 && !('resultType' in o.body.result) && (await call('/mcp')).status === 405);
 
-left = 0; const no = await call('/api/books'); ok('429 past the limit', no.status === 429 && no.headers.get('retry-after') === '60' && (await no.json()).error.code === 'too_many_requests'); left = Infinity;
+left = 0; const no = await call('/api/books'); ok('429 past the limit', no.status === 429 && no.headers.get('retry-after') === '60' && (await no.json()).error.code === 'too_many_requests'); { const own = { headers: { 'sec-fetch-site': 'same-origin' } }, ask = '/api/check?spelling=' + encodeURIComponent('كتاب'), s = async (p, o) => (await call(p, o)).status; ok('the page\'s own word check is not counted with the programs, and nothing else of the page is let through', await s(ask, own) === 200 && await s(ask) === 429 && await s('/api/books', own) === 429 && await s(ask, { headers: { 'sec-fetch-site': 'cross-site' } }) === 429); } left = Infinity;
 ok('one caller per IPv6 /64', callerOf('2001:db8:1:2:3:4:5:6') === callerOf('2001:db8:1:2::9') && callerOf('2001:db8::1') === '2001:db8:0:0::/64' && callerOf('192.0.2.7') === '192.0.2.7');
 const limit = JSON.parse(read('wrangler.jsonc').replace(/^\s*\/\/.*$/gm, '')).ratelimits[0].simple.limit, page = read('page/main.js'), WORD = { 20: 'عشرين' }[limit];
 ok('the limit is stated as set', read('page/llms.txt').includes(`${limit} requests per minute`) && page.includes(`بحد ${WORD} طلبا في الدقيقة`), limit);

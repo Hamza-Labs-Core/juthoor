@@ -9,7 +9,7 @@ T('الأزد','tribe','ازد شنوءة','ازد السراة','الازد','�
 T('بنو سعد','tribe','بني سعد','بنو سعد','سعدية'),T('بنو عامر','tribe','بني عامر','بنو عامر','عامر بن صعصعة','عامرية'),T('باهلة','tribe','باهلة'),T('غني','tribe','غني'),T('ضبة','tribe','بني ضبة','ضبة'),T('عذرة','tribe','بني عذرة','عذرة'),T('قضاعة','tribe','قضاعة','قضاعية'),T('خزاعة','tribe','خزاعة'),T('همدان','tribe','همدان','همدانية'),
 T('نمير','tribe','بني نمير','نمير'),T('كلاب','tribe','بني كلاب','بنو كلاب','كلابية'),T('فزارة','tribe','فزارة','بني فزارة'),T('غطفان','tribe','غطفان'),T('أهل هجر','region','اهل هجر','هجر'),T('أهل اليمامة','region','اهل اليمامة','اليمامة'),T('أهل البحرين','region','اهل البحرين','البحرين','بحرانية'),
 T('أهل الشام','region','اهل الشام','الشام','شامية','الشاميين'),T('أهل مصر','region','اهل مصر','مصر','مصرية','المصريين'),T('أهل العراق','region','اهل العراق','العراق','عراقية'),T('أهل السواد','region','اهل السواد','السواد','سوادية'),T('أهل البصرة','region','اهل البصرة','البصرة','بصرية'),T('أهل الكوفة','region','اهل الكوفة','الكوفة'),T('أهل الجزيرة','region','اهل الجزيرة','الجزيرة'),
-T('أهل الشحر','region','اهل الشحر','الشحر','شحرية'),T('أهل حضرموت','region','اهل حضرموت','حضرموت','حضرمية'),T('كندة','tribe','كندة'),T('لخم','tribe','لخم'),T('جذام','tribe','جذام'),T('مهرة','tribe','مهرة','مهرية'),T('تغلب','tribe','تغلب','بني تغلب'),T('خولان','tribe','خولان'),T('مراد','tribe','مراد'),T('مذحج','tribe','مذحج'),T('بلعنبر','tribe','بلعنبر','بني العنبر'),T('طهية','tribe','طهية'),T('قشير','tribe','بني قشير','قشير'),T('جعدة','tribe','بني جعدة','جعدة'),T('دبير','tribe','بني دبير','دبيرية'),T('فقعس','tribe','بني فقعس'),T('يربوع','tribe','بني يربوع'),T('أهل السراة','region','اهل السراة','السراة'),T('مضر','tribe','مضر','مضرية'),T('إياد','tribe','اياد'),T('عك','tribe','عك'),T('سفلي مضر','tribe','سفلي مضر'),T('الرباب','tribe','الرباب'),T('أهل الغور','region','اهل الغور','الغور'),T('أهل تهامة','region','اهل تهامة','تهامة'),T('بنو دارم','tribe','بني دارم'),T('بنو ضبيعة','tribe','بني ضبيعة'),T('بنو تيم','tribe','بني تيم'),T('أهل زبيد','region','اهل زبيد','زبيد'),T('بنو كعب','tribe','بني كعب'),T('مزينة','tribe','مزينة'),T('جهينة','tribe','جهينة'),T('بلي','tribe','بلي'),T('بنو نهد','tribe','نهد','بني نهد'),T('جرم','tribe','جرم'),T('أهل المغرب','region','اهل المغرب','المغرب','مغربية'),T('أهل البادية','region','اهل البادية','البادية'),T('أهل الطائف','region','اهل الطائف','الطائف'),T('أهل نجران','region','اهل نجران','نجران')]
+T('أهل الشحر','region','اهل الشحر','الشحر','شحرية'),T('أهل حضرموت','region','اهل حضرموت','حضرموت','حضرمية'),T('كندة','tribe','كندة'),T('لخم','tribe','لخم'),T('جذام','tribe','جذام'),T('مهرة','tribe','مهرة','مهرية'),T('تغلب','tribe','تغلب','بني تغلب'),T('خولان','tribe','خولان'),T('مراد','tribe','مراد'),T('مذحج','tribe','مذحج'),T('بلعنبر','tribe','بلعنبر','بني العنبر'),T('طهية','tribe','طهية'),T('قشير','tribe','بني قشير','قشير'),T('جعدة','tribe','بني جعدة','جعدة'),T('دبير','tribe','بني دبير','دبيرية'),T('فقعس','tribe','بني فقعس'),T('يربوع','tribe','بني يربوع'),T('أهل السراة','region','اهل السراة','السراة'),T('مضر','tribe','مضر','مضرية'),T('إياد','tribe','اياد'),T('عك','tribe','عك'),T('سفلى مضر','tribe','سفلي مضر'),T('الرباب','tribe','الرباب'),T('أهل الغور','region','اهل الغور','الغور'),T('أهل تهامة','region','اهل تهامة','تهامة'),T('بنو دارم','tribe','بني دارم'),T('بنو ضبيعة','tribe','بني ضبيعة'),T('بنو تيم','tribe','بني تيم'),T('أهل زبيد','region','اهل زبيد','زبيد'),T('بنو كعب','tribe','بني كعب'),T('مزينة','tribe','مزينة'),T('جهينة','tribe','جهينة'),T('بلي','tribe','بلي'),T('بنو نهد','tribe','نهد','بني نهد'),T('جرم','tribe','جرم'),T('أهل المغرب','region','اهل المغرب','المغرب','مغربية'),T('أهل البادية','region','اهل البادية','البادية'),T('أهل الطائف','region','اهل الطائف','الطائف'),T('أهل نجران','region','اهل نجران','نجران')]
 P2=sorted([(p,n,k) for n,k,ps in TR for p in ps],key=lambda x:-len(x[0])); NAME={p:(n,k) for p,n,k in P2}
 TA='(?:'+'|'.join(p for p,_,_ in P2)+')'; TL='(?P<T>'+TA+'(?:'+S+'و(?:ل)?'+TA+')*)'
 ADJ='(?P<T>(?:يمانية|يمنية|حجازية|تميمية|هذلية|طائية|حميرية|اسدية|قيسية|ازدية|نجدية|شامية|مصرية|عراقية|سوادية|شحرية|حضرمية|عقيلية|عامرية|كلابية|عمانية|بحرانية|قرشية|كلبية|قضاعية|مدنية|مكية|مغربية|بصرية|مهرية|دبيرية|سعدية|عالية)(?:'+S+'و(?:يمانية|حجازية|تميمية|هذلية|شامية))?)'
@@ -37,11 +37,12 @@ PT+=[('lugha',re.compile(B1+'(?:و|ف)?(?:هي'+S+'|هو'+S+'|ذلك'+S+'|علي
 ('say',re.compile(B1+'(?:و|ف)?(?:اما'+S+'|بعض'+S+'|عامة'+S+')?(?P<T>(?:اهل|بني|بنو)'+S+W+')'+S+'(?:قد'+S+'|كلهم'+S+'|لا'+S+')?'+VB+E1))]
 RULED=[x for _,x in PT[-2:]]
 NOT=re.compile('اهل'+S+'(?:اللغة|العلم|العربية|النحو|الكتاب|الحديث|التفسير|القران|الادب|الراي|السنة|النظر|الجنة|النار|التاويل|الفقه|الصناعة|الاسلام|الجاهلية|الشرك|اللسان|المعرفة|الاخبار|الكلام|الشعر|الفصاحة|الفن|القبلة|ذلك|ديوان|الامصار|الدار|البيت|الارض|الزمان|الدنيا)|(?:بني|بنو)'+S+'(?:ادم|فلان)|(?:ال)?(?:عرب|عجم|ناس|قوم|حي|قبيلة)(?![ء-ي])')
-def ruled(T,t,m,at,ty):
+def ruled(T,t,m,at,ty,said,own,after):
     "names by rule, as the book writes them"
     out=[]
     for i,x in enumerate(re.finditer(ONE,T)):
         g=x.group(); a,z=at+x.start(),at+x.end()
+        if not i and g[0]=='و' and ' ' not in g and not TRIBE.get(g): return out          # "وهي لغة، وعذرة الجارية": another sentence, and no name
         if i and g[0]=='و' and ' ' not in g or i and re.match('و(?:ل)?(?:اهل|بني|بنو)',g): a+=1; g=g[1:]
         if ' ' not in g and g[0]=='و' and not TRIBE.get(g): a+=1; g=g[1:]
         if not g: continue
@@ -51,7 +52,7 @@ def ruled(T,t,m,at,ty):
             continue
         if NOT.match(g): return out
         if len(w)==2: k='region' if w[0]=='اهل' else 'tribe'; ok=ty=='lugha' or KIND.get(h) or KIND.get('ال'+h)
-        else: k='tribe'; ok=len(h)>2 and TRIBE.get(h)
+        else: k='tribe'; ok=len(h)>2 and TRIBE.get(h) and not re.search('كلام|لغات',said) and h not in('السكون','الفتح','الضم','الكسر','القصر','المد','التخفيف','التشديد') and not (own(h) and own(after))      # كلام جشيب is rough speech, لغة السكون tells of a vowel, في لغة رحب رحبا is the verb
         if not ok: 
             if not out: return out
             break
@@ -70,8 +71,10 @@ def f(rec):
             for x in re.finditer(TA,k['T']):
                 n=NAME.get(x.group()); 
                 if n and n not in names: names.append(n)
-            if rx_ in RULED: m=m or omap(t); names=ruled(k['T'],t,m,k.start('T'),ty)
+            if rx_ in RULED: m=m or omap(t); names=ruled(k['T'],t,m,k.start('T'),ty,s[k.start():k.start('T')],lambda h:derived(h,r),(re.match(W,s[k.end():].lstrip(' ،:()')) or [''])[0])
             if not names: continue
+            if ty=='say' and re.search('بين'+S+'$',s[max(0,k.start()-6):k.start()]): continue          # a road between اليمامة and الكوفة that is called so
+            if ' ' not in k['T'].strip() and (ty in('say','say2') and derived(k['T'],r) or k['T'][-1]=='ي' and re.search('\u064e[^ي\u064b-\u0652]?\u0649',orig(t,m:=m or omap(t),*k.span('T')))): continue          # تقول غني بالمكان is the verb of the entry, and بلى is no tribe
             qa=max(s.rfind(c,0,k.start()) for c in '.؛\n')+1; qe=min([x for x in (s.find(c,k.end()) for c in '.؛\n') if x>=0] or [len(s)])
             pre=[(x.start()+qa,x.end()+qa) for x in re.finditer(W,s[qa:k.start()]) if derived(x.group(),r) and len(x.group())>2]
             post=[(x.start()+k.end(),x.end()+k.end()) for x in re.finditer(W,s[k.end():min(qe,k.end()+110)]) if derived(x.group(),r) and len(x.group())>2]
@@ -110,6 +113,18 @@ if __name__=='__main__':
     for r in R:
         for n,_ in r['T']: sp[key(n)][n]+=1
     for r in R: r['T']=[(sp[key(n)].most_common(1)[0][0],k) for n,k in r['T']]
+    # one people, one name: بنو ضبة and ضبة, أهل جوف and أهل الجوف. And a name that stands once or twice, a letter away from one that stands at least twenty times as often, is a slip of the print: أهل الحجار
+    c=Counter((n,k) for r in R for n,k in r['T']); core=lambda n:re.sub('^(?:بنو|بني|اهل) (?:ال)?','',key(n)); by=defaultdict(list)
+    for n,k in c: by[k,core(n)].append((n,k))
+    to={x:max(l,key=lambda y:(c[y],y)) for l in by.values() for x in l}
+    def near(a,b): return a!=b and abs(len(a)-len(b))<2 and any(a[:i]==b[:i] and (a[i+1:]==b[i+1:] or a[i:]==b[i+1:] or a[i+1:]==b[i:]) for i in range(min(len(a),len(b))+1))
+    for x in c:
+        if c[x]<3:
+            l=[y for y in c if y[1]==x[1] and c[y]>=20*c[x] and near(key(y[0]),key(x[0]))]
+            if len(l)==1: to[x]=l[0]
+    print('one name',{a[0]:b[0] for a,b in to.items() if a!=b})
+    for r in R: r['T']=list(dict.fromkeys(to[tuple(x)] for x in r['T']))
+    for r in R: r['x']='+'.join(n for n,_ in r['T'])
     pickle.dump(R,open('dia.pkl','wb')); print(len(R),len({r['r'] for r in R}),Counter(r['t'] for r in R),Counter(r['how'] for r in R))
     c=Counter(n for r in R for n,_ in r['T']); print(c.most_common())
     print('named',sum(bool(r['name']) for r in R)); random.seed(13)

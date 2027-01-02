@@ -6,7 +6,7 @@ import { look } from '../page/lib/placed.js'; import { madeOf, standing, borrowe
 import { articleOf, says, toldAs } from '../page/lib/small.js';
 import { matches, which } from '../page/lib/which.js';
 import { together } from '../page/lib/pair.js';
-import { pathOf, wordAt, titleOf, slug, isPair } from '../page/lib/names.js';
+import { pathOf, wordAt, titleOf, slug, isPair, tribeAt } from '../page/lib/names.js'; import { tribes } from './tribes.js';
 import man from '../page/data/said/manifest.json' with { type: 'json' };
 import { roots, order, books, asset, lexicon } from './api.js';
 
@@ -25,6 +25,7 @@ const family = async (env, key) => (entriesOf(await (await asset(env, `data/s/h-
 
 export async function page(request, env, ctx) {
   const at = new URL(request.url), w = clean(wordAt(at.pathname)), cache = caches.default, id = new Request(`${at.origin}${at.pathname}?of=${env.VERSION?.id || ''}`), had = await cache.match(id); if (had) return had;
+  const people = tribeAt(at.pathname); if (people !== null) { const t = await tribes(people, async f => (await asset(env, f)).json(), i => books[i]?.title || ''), r = new Response(t || (await tribes('', async f => (await asset(env, f)).json(), i => books[i]?.title || '')).replace('<link rel="canonical"', '<meta name="robots" content="noindex"><link rel="canonical"'), { status: t ? 200 : 404, headers: { 'content-type': 'text/html; charset=utf-8', 'x-content-type-options': 'nosniff', 'cache-control': t ? 'public, max-age=600, s-maxage=86400' : 'no-store' } }); if (t) ctx.waitUntil(cache.put(id, r.clone())); return r; }
   const html = await (await asset(env, '')).text(), root = /^\S( \S)+$/.test(w); let about = null, move = '';
   // Whatever goes wrong while the words are written into the page, a reader still gets the page, which finds the word by itself. That answer is not kept
   if (w && w.length <= MAX_LENGTH && /[\u0621-\u064a]/.test(w)) try { about = await aboutOf(env, w); } catch (e) { console.error('page:', w, e.stack || e.message); return new Response(fill(html, '', null), { headers: { 'content-type': 'text/html; charset=utf-8', 'x-content-type-options': 'nosniff', 'cache-control': 'no-store' } }); }
