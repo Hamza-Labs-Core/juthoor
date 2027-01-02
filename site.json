@@ -23,6 +23,6 @@
       "english": {"file": "juthoor-english-2.tar.xz", "sha256": "2ef7b4ac6004b674ea8857c9ed6a5a7008f6b14126929a13c21999dd91c2782f"},
       "modern": {"file": "juthoor-modern-1.tar.xz", "sha256": "bf73ca9e7c91ae2bb1445892a760868d24fe084aeb4ac5ab4ec3d846e4e22f43"},
       "more": {"file": "juthoor-books-494-1.tar.xz", "sha256": "55a38d13b6861910d3cba049955d0e7dd6598cdc328ff3e5898ee9bdc6f9909b"},
-      "manuscripts": {"file": "juthoor-manuscripts-1.tar.xz", "sha256": "dafd468c9843a0e26f68f75b2b463b64eb362b5c3538140dc407913aef05c5c3"}},
+      "manuscripts": {"file": "juthoor-manuscripts-1.tar.xz", "sha256": "3a407bb8a843d6fff30d6e7562e24f9aa84a4fa72205122618525d986d380e43"}},
     "spellings": {"store": "words/21cb6bfb54217465.bin", "sha256": "21cb6bfb54217465e2e66e6fd6c5db431c183499d28ea303f05b1f82a4badc9c"}}
 }

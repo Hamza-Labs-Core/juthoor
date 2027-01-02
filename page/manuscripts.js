@@ -10,12 +10,12 @@ const keys = m => m.small || m.guess || !m.key ? [] : m.said?.keys || [m.key];
 // the pages of a word's roots, book by book, the latest book first as the layers stand: [[{ x: manuscript, p: page, how, k: root }, ...], ...]
 async function pages(m) {
   const L = keys(m).length ? await ready() : null, by = new Map(); if (!L?.m.length) return [];
-  for (const k of keys(m)) { const t = (await get(`${DIR}${String(Math.floor(await fileOf(k) / L.g)).padStart(4, '0')}.json`).catch(() => ({})))[k]; for (const s of t?.split(' ') || []) { const [, n, p, how] = /^(\d+):(\d+[abrl]?)([~<>]?)$/.exec(s), x = L.m[n], l = by.get(x.b) ?? by.set(x.b, []).get(x.b); if (!l.some(r => r.x === x)) l.push({ x, p, how, k }); } }
+  for (const k of keys(m)) { const t = (await get(`${DIR}${String(Math.floor(await fileOf(k) / L.g)).padStart(4, '0')}.json`).catch(() => ({})))[k]; for (const s of t?.split(' ') || []) { const [, n, p, how] = /^(\d+):(\d+[abrl]?)([~<>*]?)$/.exec(s), x = L.m[n], l = by.get(x.b) ?? by.set(x.b, []).get(x.b); if (!l.some(r => r.x === x)) l.push({ x, p, how, k }); } }
   return [...by].map(([b, l]) => [X.books.findIndex(o => o.id === b), l.sort((a, b) => a.x.at - b.x.at)]).filter(g => g[0] >= 0).sort((a, b) => b[0] - a[0]).map(g => g[1]);
 }
 const root = k => wsp(k.replace(/ء/g, 'أ')), title = x => X.books.find(b => b.id === x.b)?.title || '', SIDE = { r: 'اليمنى', l: 'اليسرى' };
 // how sure the page is: nothing is said of one that was read by eye
-const doubt = ({ p, how }) => { const on = SIDE[p.at(-1)], s = on ? `المادة في الصفحة ${on}` : ''; if (!how) return s && s + '.'; const t = { '<': 'وقد تكون المادة في التي قبلها', '>': 'وقد تكون المادة في التي بعدها' }[how]; return `الصفحة محسوبة${t ? '' : ' من ترتيب الكتاب'}${on ? `، وهي ${on}` : ''}${t ? '، ' + t : ''}.`; };
+const doubt = ({ p, how }) => { const on = SIDE[p.at(-1)], s = on ? `المادة في الصفحة ${on}` : ''; if (!how) return s && s + '.'; if (how === '*') return 'الصفحة تقريبية، وقد تكون المادة على بعد صفحات منها.'; const t = { '<': 'وقد تكون المادة في التي قبلها', '>': 'وقد تكون المادة في التي بعدها' }[how]; return `الصفحة محسوبة${t ? '' : ' من ترتيب الكتاب'}${on ? `، وهي ${on}` : ''}${t ? '، ' + t : ''}.`; };
 const there = async r => { if (gone.has(r.x)) return false; try { const a = await fetch(srcOf(r.x, r.p), { method: 'HEAD' }); if (a.status === 404) gone.add(r.x); return a.ok; } catch { return false; } };
 const load = src => new Promise((yes, no) => { const i = new Image(); i.decoding = 'async'; i.onload = () => yes(i); i.onerror = () => no(Error(src)); i.src = src; });
 const near = n => typeof IntersectionObserver === 'undefined' ? Promise.resolve() : new Promise(go => { const o = new IntersectionObserver(l => { if (l.some(e => e.isIntersecting)) { o.disconnect(); go(); } }, { rootMargin: '600px 0px' }); o.observe(n); });

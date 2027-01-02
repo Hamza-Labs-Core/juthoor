@@ -17,6 +17,7 @@ Either may be missing. Without the list nothing of this shows. A page whose pict
 
 - **Read by eye:** nothing.
 - **Worked out** from the pages around it and the length of the entries between them: «الصفحة محسوبة», and where it is close to an edge, that the root may stand on the page before or after.
+- **Roughly:** in a copy whose writing or gaps run unevenly (both of مجمل اللغة), the same reckoning is some pages off at times, and it says that.
 - **No picture** of it (a leaf that is lost, or was not photographed): it is left out.
 - A root that a book has in two places is shown at the first.
 - When it was written is said as the library says it, hijri and CE where it gives both, and nothing is made up where it gives neither.

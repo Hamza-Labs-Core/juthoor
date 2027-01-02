@@ -1,9 +1,9 @@
 """Packs the handwritten copies of the books for the site: which there are, and on which picture each root stands. usage: python3 -I pipelines/manuscripts/pack.py SOURCES OUT.tar.xz LIST ...
 SOURCES: { copy: [...], by_hand: [...] }, each manuscript with id, book, shelfmark, date, library, credit, terms, terms_page, page (its address at the library), and its pictures: pages [[first, last], ...] with each [["a", ...], ["b", ...]] where a picture is half of an opening, or images, or count.
-LIST: a root list, [{ root, page or image, how: "by eye" | "worked out" | "no picture", or_page or or_image }, ...]. Its manuscript is known by the book, the library and the number in the file's name (sihah-eap957-1-11.json), or said before it: princeton-46l=root-pages.json. Files named -found or -targets are working notes, and are passed over.
+LIST: a root list, [{ root, page or image, how: "by eye" | "worked out" | "roughly" | "no picture", or_page or or_image }, ...]. Its manuscript is known by the book, the library and the number in the file's name (sihah-eap957-1-11.json), or said before it: princeton-46l=root-pages.json. Files named -found or -targets are working notes, and are passed over.
 OUT holds, under manuscripts/:
 manuscripts.json  the manuscripts that have a list, the best of each book first: [{ id, book, when, library, shelf, credit, terms, terms_page, page, pages: [[first, last], ...], halves }], in Arabic where a reader sees it. halves: a picture is one page of an opening, NNNNa.jpg the right-hand one, which is read first, and NNNNb.jpg the left-hand one
-ID.tsv            root, page, how (e by eye, w worked out), and the page where it may stand instead. A page is a number, with a or b for a half, or r or l for the side of an opening that is one picture
+ID.tsv            root, page, how (e by eye, w worked out, r worked out and some pages off at times), and the page where it may stand instead. A page is a number, with a or b for a half, or r or l for the side of an opening that is one picture
 Roots and numbers only: no heading and no text of a book goes in. A date, a library or terms that it can't say in Arabic stop it."""
 import io, json, os, re, sys, tarfile
 ORDINAL = 'الأول الثاني الثالث الرابع الخامس السادس السابع الثامن التاسع العاشر'.split(); TENS = ['الحادي', *ORDINAL[1:9]]
@@ -58,8 +58,8 @@ def main(sources, out, *lists):
         for e in json.load(open(f, encoding='utf-8')):
             p = e.get('page', e.get('image')); o = e.get('or_page', e.get('or_image'))
             if e['how'] == 'no picture' or p is None: continue
-            if e['how'] not in ('by eye', 'worked out'): sys.exit(f"{s['id']}: {e['root']} was found {e['how']}?")
-            sure = e['how'] == 'by eye'; eye += sure; rows.append('\t'.join([e['root'], at(p), 'we'[sure], at(o) if o is not None and not sure else '']))
+            if e['how'] not in ('by eye', 'worked out', 'roughly'): sys.exit(f"{s['id']}: {e['root']} was found {e['how']}?")
+            sure = e['how'] == 'by eye'; eye += sure; rows.append('\t'.join([e['root'], at(p), {'by eye': 'e', 'roughly': 'r'}.get(e['how'], 'w'), at(o) if o is not None and e['how'] == 'worked out' else '']))
         w, year = when(s); files[s['id'] + '.tsv'] = '\n'.join(rows) + '\n'; kept.append(((bool(s.get('film')), year, s['id']), {'id': s['id'], 'book': s['book'], 'when': w, 'library': LIBRARY.get(s['library']) or sys.exit(f"{s['library']}: what is it in Arabic?"), 'shelf': s['shelfmark'], 'credit': s['credit'], 'terms': terms(s), 'terms_page': s.get('terms_page') or '', 'page': s['page'], 'pages': n, 'halves': halves})); print(f"{s['id']}: {len(rows)} entries, {eye} of them read by eye. {w}")
     # the best first: colour before the grey of a film, and then the older
     files = {'manuscripts.json': json.dumps([m for _, m in sorted(kept, key=lambda x: x[0])], ensure_ascii=False, indent=1) + '\n', **files}
