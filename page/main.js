@@ -367,6 +367,12 @@ function layers({ x: x0, W, wide }) {
     box.append(A); const xa = x, xb = clamp(x + (seeded(bk.id + model.key)() - .5) * W * (wide ? .02 : .05), W * (wide ? .045 : .08), W * (wide ? .075 : .19)), wa = w, wb = w = Math.max(2.6, w * .92); x = xb;
     const paint = () => soil(A, cv, { seed: bk.id + (model.key || 'home'), col, W, small, side: wide, xa, xb, wa, wb, k: has ? clamp(Math.log(1 + size) / Math.log(1 + max)) : -1, guess: globalThis.HEIGHTS?.[bk.id] ?? (has ? 210 : 90) }); watch(A, paint);
   });
+  bed = { x, w, W, wide, small, n: 0 };
+}
+// one more layer under the last book, of the same ground and with the same root through it (manuscripts.js). The ink that is read on it is given back
+let bed = null; function lay_(A, id) {
+  const { x: xa, w: wa, W, wide, small } = bed, col = stops(SOIL[dark() ? 'night' : 'day'], bed.n++ % 2 ? .93 : 1), ink = luma(col) > .2 ? '#1a120c' : '#fff7ea', cv = document.createElement('canvas'), xb = bed.x = clamp(xa + (seeded(id + model.key)() - .5) * W * (wide ? .02 : .05), W * (wide ? .045 : .08), W * (wide ? .075 : .19)), wb = bed.w = Math.max(2.6, wa * .92);
+  A.style.cssText = `--c:${col};--c-ink:${ink};background:${col}`; A.prepend(cv); const paint = () => soil(A, cv, { seed: id + model.key, col, W, small, side: wide, xa, xb, wa, wb, k: .2, guess: 320 }); watch(A, paint); return { paint, light: ink === '#fff7ea' };
 }
 // An opened book shows its first line: its head stays where it was pressed, or comes up under the bar when that is too low to read below it
 function settle() {
@@ -405,7 +411,7 @@ function pair(two) {
 }
 function whole(on) { const d = $('all'); if (!on) return d.open && d.close(); const t = model.trees?.find(t => t.key === on), bar = el('div', 'bar'); bar.append(el('b', '', `كلمات الجذر ${wsp(t?.root || model.root)}`), btn('أغلق', '', () => T.go(-1))); d.replaceChildren(bar, familyList(t?.family)); if (!d.open) d.showModal?.(); }
 // the handwritten copies of the books (manuscripts.js), and the page of one that is open large
-const manuscripts = async () => { const M = Ms ??= await import('./manuscripts.js'); M.use({ model, books, btn, T }); return M; }, leaf = on => { if (on || Ms) manuscripts().then(M => M.view(on)).catch(() => {}); };
+const manuscripts = async () => { const M = Ms ??= await import('./manuscripts.js'); M.use({ model, books, btn, T, dark, lay: lay_, press: h => { turned = { h, y: h.getBoundingClientRect().top }; }, tell: b => { tellBooks.push(b); return b.set(T.now().open.includes(b.id)); } }); return M; }, leaf = on => { if (on || Ms) manuscripts().then(M => M.view(on)).catch(() => {}); };
 for (const d of [$('pair'), $('all')]) d.addEventListener('cancel', e => { e.preventDefault(); T.go(-1); });
 
 /* the notes of a book stay as the reader left them */
