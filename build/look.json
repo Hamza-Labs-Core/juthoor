@@ -2,20 +2,6 @@
 "alone": true,
 "shots": [
 {
-"name": "1-day-before",
-"q": "",
-"size": "droid",
-"theme": "light",
-"pause": 2600,
-"do": [
-"localStorage.clear()",
-"[...document.querySelectorAll('#letters button')].find(b=>b.textContent==='ذ').click()",
-"[...document.querySelectorAll('#second button')].find(b=>b.textContent==='ذح').click()",
-"document.querySelectorAll('#ground a').length+' names, '+document.getElementById('count').textContent"
-],
-"live": 1
-},
-{
 "name": "1-day-after",
 "q": "",
 "size": "droid",
@@ -29,33 +15,6 @@
 ]
 },
 {
-"name": "1-night-after",
-"q": "",
-"size": "droid",
-"theme": "dark",
-"pause": 2600,
-"do": [
-"localStorage.clear()",
-"[...document.querySelectorAll('#letters button')].find(b=>b.textContent==='ذ').click()",
-"[...document.querySelectorAll('#second button')].find(b=>b.textContent==='ذح').click()",
-"document.querySelectorAll('#ground a').length+' names, '+document.getElementById('count').textContent"
-]
-},
-{
-"name": "2-day-before",
-"q": "",
-"size": "droid",
-"theme": "light",
-"pause": 2600,
-"do": [
-"localStorage.clear()",
-"[...document.querySelectorAll('#letters button')].find(b=>b.textContent==='ج').click()",
-"[...document.querySelectorAll('#second button')].find(b=>b.textContent==='جذ').click()",
-"document.querySelectorAll('#ground a').length+' names, '+document.getElementById('count').textContent"
-],
-"live": 1
-},
-{
 "name": "2-day-after",
 "q": "",
 "size": "droid",
@@ -65,19 +24,6 @@
 "localStorage.clear()",
 "[...document.querySelectorAll('#letters button')].find(b=>b.textContent==='ج').click()",
 "[...document.querySelectorAll('#second button')].find(b=>b.textContent==='جذ').click()",
-"document.querySelectorAll('#ground a').length+' names, '+document.getElementById('count').textContent"
-]
-},
-{
-"name": "3-small",
-"q": "",
-"size": "small",
-"theme": "light",
-"pause": 2600,
-"do": [
-"localStorage.clear()",
-"[...document.querySelectorAll('#letters button')].find(b=>b.textContent==='ذ').click()",
-"[...document.querySelectorAll('#second button')].find(b=>b.textContent==='ذح').click()",
 "document.querySelectorAll('#ground a').length+' names, '+document.getElementById('count').textContent"
 ]
 },
@@ -95,20 +41,6 @@
 ]
 },
 {
-"name": "1-night-before",
-"q": "",
-"size": "droid",
-"theme": "dark",
-"pause": 2600,
-"do": [
-"localStorage.clear()",
-"[...document.querySelectorAll('#letters button')].find(b=>b.textContent==='ذ').click()",
-"[...document.querySelectorAll('#second button')].find(b=>b.textContent==='ذح').click()",
-"document.querySelectorAll('#ground a').length+' names, '+document.getElementById('count').textContent"
-],
-"live": 1
-},
-{
 "name": "6-ayn",
 "q": "",
 "size": "droid",
@@ -122,15 +54,15 @@
 ]
 },
 {
-"name": "7-sin",
+"name": "5-wide",
 "q": "",
-"size": "droid",
+"size": "wide",
 "theme": "light",
 "pause": 2600,
 "do": [
 "localStorage.clear()",
-"[...document.querySelectorAll('#letters button')].find(b=>b.textContent==='س').click()",
-"[...document.querySelectorAll('#second button')].find(b=>b.textContent==='سم').click()",
+"[...document.querySelectorAll('#letters button')].find(b=>b.textContent==='ذ').click()",
+"[...document.querySelectorAll('#second button')].find(b=>b.textContent==='ذح').click()",
 "document.querySelectorAll('#ground a').length+' names, '+document.getElementById('count').textContent"
 ]
 }
