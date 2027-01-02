@@ -38,18 +38,20 @@ const TOKEN = /[\u0621-\u063a\u0641-\u0652\u0670\u0671]+/g;
 // How a passage that holds both words speaks of them. 3: it says that it tells them apart. 2: it weighs one against the other. 1: it only sets one beside the other, or explains one by the other
 const TELLS = /(?:^|[^\u0621-\u064a])(?:[وف]?(?:ال)?فرق(?:وا|ت|ان)?(?: (?:ما|فيما))? بين|[وف]?يفرق(?:ون)? بين|[وف]?الفصل بين|ليسا? (?:هما )?(?:سواء|بمعنى))/, WEIGHS = / [وف]?(?:أخص|أعم|أبلغ|أفصح|أشد|أكثر|أقل|أسوأ|أحسن|أجود|أوسع|أضعف|أقوى|أكبر|أصغر|أدنى|أرق|أخف|أطول|أقصر|دون|فوق|بخلاف|خلاف|ضد|نقيض|وليس|وليست|إنما|فإذا|فأما|وأما|أما|غير) /;
 const ALIKE = / (?:بمعنى|لغتان|لغة في|سواء|واحد|مثل|كلاهما|مترادف\S*) /;
-// A word in a text is one of the two when its letters are, and its harakat where the two differ by harakat alone. tight: nothing less than the harakat will do
-const finder = (A, B) => { const tight = letters(A.w, B.w).same || which(bare(A.w), bare(B.w)) > 0, forms = o => [o.w, ...(o.also || [])], hit = (o, t) => forms(o).reduce((s, w) => Math.max(s, matches(w, t)), 0), least = tight ? 2 : 1, memo = new Map(); return t => { if (!memo.has(t)) { const a = hit(A, t), b = hit(B, t); memo.set(t, a >= least && a > b ? 1 : b >= least && b > a ? 2 : 0); } return memo.get(t); }; };
+// A word in a text is one of the two when its letters are, and its harakat where the two differ by harakat alone. tight: nothing less than the harakat will do. A hamza that a book writes inside a word is a letter of it: مألك is not مالك
+const finder = (A, B) => { const tight = letters(A.w, B.w).same || which(bare(A.w), bare(B.w)) > 0, forms = o => [o.w, ...(o.also || [])], hamza = t => /[أإؤئء]/.test(bare(t).replace(/^[وفبلك]{0,2}(?:ال)?[أإ]/, '')), hit = (o, t) => forms(o).reduce((s, w) => (hamza(t) && !hamza(w) ? s : Math.max(s, matches(w, t))), 0), least = tight ? 2 : 1, memo = new Map(); return t => { if (!memo.has(t)) { const a = hit(A, t), b = hit(B, t); memo.set(t, a >= least && a > b ? 1 : b >= least && b > a ? 2 : 0); } return memo.get(t); }; };
 // where a sentence ends, and where one only pauses: [place, 1 for a pause]
 const stops = t => [[0, 0], ...[...t.matchAll(/[.؛؟!]["»)\]]*\s+|\n+|[:،]\s+/g)].map(m => [m.index + m[0].length, /^[:،]/.test(m[0]) ? 1 : 0]), [t.length, 0]], flat = s => ` ${bare(s).replace(/[^\u0621-\u064a]+/g, ' ')} `;
 // "the difference between the two comes later": it says where, and not what
 const POINTS = / (?:[وق]?[سق]?يأتي|سيأتي|وسيأتي|تقدم|سبق|ذكرنا|ذكرناه|مذكور|ذكر) /;
+// One word explained by the other and by what sets it apart, "الخشية: خوف يشوبه تعظيم": it tells the two apart as well as a comparison does. "الريب: الشك." only says that they are one, and so does "الفؤاد: القلب لتفؤده", which gives the reason of a name
+const explained = (t, within, b) => within.some((s, i) => { const z = within[i + 1]; return z && z[2] !== s[2] && /^[\s)(»"]*:[\s)(«"]*$/.test(t.slice(s[1], z[0])) && /^ (?!و|ل|(?:في|أي|قال|يقال|عن|ج) )[\u0621-\u064a]/.test(bare(t.slice(z[1], b))); });
 // The part of a passage that speaks of the two, whole sentences where there are any: { a, b, tells, score }
 function heart(t, spots, room = 290) {
   const S = stops(t), pairs = []; spots.forEach((s, i) => { for (const z of spots.slice(i + 1)) if (z[2] !== s[2]) { pairs.push([s[0], z[1]]); break; } }); let best = null;
   for (const [x, y] of pairs.slice(0, 24)) for (const [a, p] of S.filter(e => e[0] <= x && x - e[0] < 190)) for (const [b, q] of S.filter(e => e[0] >= y && e[0] - a <= room)) {
-    const f = flat(t.slice(a, b)), within = spots.filter(s => s[0] >= a && s[1] <= b), n = [1, 2].map(k => within.filter(s => s[2] === k).length), tells = TELLS.test(f) ? 3 : WEIGHS.test(f) ? 2 : 1, empty = POINTS.test(f) && Math.min(...n) < 2;
-    const score = (empty ? 0 : tells) * 12 + Math.min(3, Math.min(...n)) * 3 - (b - a) / 42 - (p + q) * 1.6 - (/:\s*$/.test(t.slice(a, b)) ? 4 : 0) - (tells < 2 && !ALIKE.test(f) ? 3 : 0) - (/^\s*[وف]?(?:هو|هي|هما|ذلك|لذلك|هذا|أنه|أنها) /.test(f) ? 3 : 0); if (!best || score > best.score) best = { a, b, tells: empty ? 1 : tells, score };
+    const f = flat(t.slice(a, b)), within = spots.filter(s => s[0] >= a && s[1] <= b), n = [1, 2].map(k => within.filter(s => s[2] === k).length), plain = explained(t, within, b), tells = TELLS.test(f) ? 3 : plain || WEIGHS.test(f) ? 2 : 1, empty = POINTS.test(f) && Math.min(...n) < 2;
+    const score = (empty ? 0 : tells) * 12 + Math.min(3, Math.min(...n)) * 3 + (plain ? 3 : 0) - (b - a) / 42 - (p + q) * 1.6 - (/:\s*$/.test(t.slice(a, b)) ? 4 : 0) - (tells < 2 && !ALIKE.test(f) ? 3 : 0) - (/^\s*[وف]?(?:هو|هي|هما|ذلك|لذلك|هذا|أنه|أنها) /.test(f) ? 3 : 0); if (!best || score > best.score) best = { a, b, tells: empty ? 1 : tells, score };
   }
   return best;
 }
