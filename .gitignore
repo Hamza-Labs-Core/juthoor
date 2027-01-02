@@ -39,7 +39,9 @@ node_modules/
 /page/data/f/
 /page/data/fu/
 /worker/store.json
+/worker/manuscripts.json
 /.store/
 page/data/g/
 page/data/lib/
 /page/data/ac/
+/page/data/ms/

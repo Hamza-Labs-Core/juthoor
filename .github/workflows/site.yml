@@ -143,6 +143,7 @@ jobs:
           node tests/trees.mjs
           node tests/lands_page.mjs
           node tests/recite.mjs
+          node tests/manuscripts.mjs
           node tests/policy.mjs
           node tests/versus.mjs
           node tests/versus.mjs 390
