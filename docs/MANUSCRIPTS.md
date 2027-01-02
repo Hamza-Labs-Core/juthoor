@@ -9,7 +9,7 @@ Under the books of a word stands the page of a handwritten copy (مخطوطة) o
 | the pictures, `manuscripts/ID/0962.jpg`, or `0057a.jpg` and `0057b.jpg` where a picture is half of an opening (a: the right-hand page, read first) | bucket `juthoor-data` | the libraries. Sent with [SEND.md](SEND.md) |
 | which copies there are, and the page of each root | `manuscripts/` of the private data ([DATA.md](DATA.md)), named in `site.json` under `data.source.manuscripts` | `pipelines/manuscripts/pack.py` |
 
-Either may be missing. Without the list nothing of this shows. A page whose picture is not in the bucket does not show, and when none is there the heading doesn't either: so pictures may come one manuscript after another, and the site needs no new version for it.
+Either may be missing. Without the list nothing of this shows. A page whose picture is not in the bucket does not show, and when none is there the heading doesn't either: so pictures may come one by one, and the site needs no new version for it. A word shows its page within about three minutes of its coming, whatever else of that manuscript is missing. In the large view the pages that are missing are passed over, and until the manuscript is whole it says how many have come.
 
 `build/manuscripts.py` cuts the list for the page, into `page/data/ms/`, and writes `worker/manuscripts.json`, by which the Worker knows the pictures that it may give. The page asks for both only when the books of a word are opened, and for a picture only as the reader comes near it.
 
@@ -32,7 +32,9 @@ Then as for every source file: `juthoor send`, the name and the checksum in `sit
 
 ## The picture's address
 
-`/manuscripts/ID/NNNN.jpg` is answered by `worker/manuscripts.js`, for GET and HEAD. The bucket holds other data that is nobody's business, so the address must be exactly of this form, and its manuscript and number must be in the list. A picture is kept near the reader for a month, so one that is replaced under the same name may be seen in its old form for that long.
+`/manuscripts/ID/NNNN.jpg` is answered by `worker/manuscripts.js`, for GET and HEAD. The bucket holds other data that is nobody's business, so the address must be exactly of this form, and its manuscript and number must be in the list. `/manuscripts/ID/here.json` says which pages have come: `{"n": 340, "of": 914, "r": [[1, 339], [345, 345]]}`, by the number of the picture, or twice that and one more for a left half. It is kept for a minute, and for an hour once the manuscript is whole. The page asks that once for each manuscript instead of trying its pages, and again after two minutes until it is whole. A page that is missing is a 404 that nobody keeps.
+
+A picture is kept near the reader for a month, so one that is replaced under the same name may be seen in its old form for that long.
 
 Each answer counts among the 100,000 that Cloudflare's free plan gives in a day ([PUBLISHING.md](PUBLISHING.md)), and search engines and other programs are held to the same pace here as on the pages of words (`worker/crawlers.js`).
 
