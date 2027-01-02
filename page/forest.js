@@ -7,7 +7,7 @@ import { land, earth, sapling, seedling, turf, tuft, strip, shade, top, sheet, s
 import { kindOf } from './grow.js';
 import { address } from './trail.js';
 const $ = i => document.getElementById(i), html = document.documentElement, still = () => matchMedia('(prefers-reduced-motion: reduce)').matches, night = () => html.dataset.theme === 'dark', TW = 640, NAME = { ء: 'الهمزة' };
-let info, groves = [], total = 0, k = 1, FH = 0, ground = 0, W = 0, go, keep, made = '', tiles = new Map(), links = new Map(), busy = false, near = null, soil, field, last;
+let info, groves = [], total = 0, k = 1, FH = 0, ground = 0, W = 0, phone = false, go, keep, made = '', tiles = new Map(), links = new Map(), busy = false, near = null, soil, field, last;
 const walk = () => $('walk'), pos = () => -walk().scrollLeft, dpr = () => Math.min(devicePixelRatio || 1, 1.5), wide = x => x * k;
 // the few trees that every root's tree is stamped from, one set for day and one for night
 const sets = {}; let kinds;
@@ -50,8 +50,10 @@ function sign(c, v, x, y, P) { const h = 150 * k, w = 116 * k, dark = night(); c
 
 let raf = 0; const paintSoon = () => { raf ||= requestAnimationFrame(step); };
 // the place of the reader: the letter, and how far into its trees the middle of the window is, so that it holds in a window of another size. It is kept in the reader's own browser, so home comes back to it after a refresh too, and when a word was opened from its address
-const PLACE = 'forest', spot = () => { const x = pos() + W / 2, g = groves.findLast(g => g.x <= x) || groves[0]; return `${g.l} ${Math.round((x - g.x) / k)}`; };
-const placeOf = s => { const [l, u] = String(s ?? '').split(' '), g = groves.find(g => g.l === l); return g && u && +u >= 0 ? clamp(g.x + wide(Math.min(+u, g.w)) - W / 2, 0, Math.max(0, total - W)) : null; };
+const PLACE = 'forest', spot = () => { const x = pos() + W / 2, g = groves.findLast(g => g.x <= x) || groves[0]; const r = g.items?.reduce((a, t) => Math.abs(g.x + wide(t.x) - x) < Math.abs(g.x + wide(a.x) - x) ? t : a).root; return [g.l, Math.round((x - g.x) / k), ...(phone || r ? [+phone, r] : [])].join(' ').trim(); };
+const placeOf = s => { const [l, u, on, r] = String(s ?? '').split(' '), g = groves.find(g => g.l === l), same = +(on || 0) === +phone, t = !same && g?.items?.find(t => t.root === r), x = t ? t.x : same ? +u : +u * g?.w / (g?.other || 1); return g && u && +u >= 0 ? clamp(g.x + wide(Math.min(x, g.w)) - W / 2, 0, Math.max(0, total - W)) : null; };
+// a phone's forest and a wide one are not as long as each other, so there the place is the root that stood in the middle
+const placed = async s => { const at = placeOf(s); if (at == null || +(s.split(' ')[2] || 0) === +phone) return at; const g = groves.find(g => g.l === s[0]); load(g.x); await g.wait; return placeOf(s); };
 const note = () => { last = spot(); try { localStorage.setItem(PLACE, last); } catch {} return last; }, save = () => keep({ x: note() }), saved = () => { try { return localStorage.getItem(PLACE); } catch {} };
 function step() {
   raf = 0; const box = $('ground'); if (!box || $('forest').hidden) return; const p = pos(), i0 = Math.max(0, Math.floor((p - TW * .6) / TW)), i1 = Math.min(Math.ceil(total / TW) - 1, Math.floor((p + W + TW * .6) / TW)); load(p);
@@ -59,12 +61,13 @@ function step() {
   const mid = (p + W / 2) / TW, S = trees(), goal = S.giant.length === 5 ? 4 : S.full ? 3 : S.n >= 5 ? 2 : 1; let todo = []; if (S.n) for (let i = i0; i <= i1; i++) { const t = tiles.get(i); if (!t || t.done < goal || !t.full) todo.push(i); } todo.sort((a, b) => Math.abs(a + .5 - mid) - Math.abs(b + .5 - mid));
   const ready = todo.filter(i => groves.every(v => v.items || !near_(v, i * TW, (i + 1) * TW))); if (ready.length) { const i = ready[0], old = tiles.get(i), w0 = performance.now(), t = paint(i); (open.cost ??= []).push(performance.now() - w0); box.prepend(t); tiles.set(i, t); old?.remove(); if (ready.length > 1) paintSoon(); } label(p); where(p);
 }
-function load(p) { for (const g of groves) if (!g.items && !g.wait && g.x < p + W * 2.5 && g.x + wide(g.w) > p - W * 1.5) g.wait = get(`data/forest/f-${String(g.i).padStart(2, '0')}.txt`).then(t => { g.items = layout(t.split('\n').map(l => { const [r, w, b] = l.split(' '); return [r, +w, +b]; })).items; paintSoon(); }).catch(() => { g.wait = null; }); }
+function load(p) { for (const g of groves) if (!g.items && !g.wait && g.x < p + W * 2.5 && g.x + wide(g.w) > p - W * 1.5) g.wait = get(`data/forest/f-${String(g.i).padStart(2, '0')}.txt`).then(t => { g.items = layout(t.split('\n').map(l => { const [r, w, b] = l.split(' '); return [r, +w, +b]; }), phone).items; paintSoon(); }).catch(() => { g.wait = null; }); }
 // the names of the roots, as links a reader can tap, tab to and hear
 function label(p) {
   const want = new Set(); for (const [t, x, h] of items(p - 60, p + W + 60)) { if (x < p - 80 || x > p + W + 80) continue; want.add(t.root); if (links.has(t.root)) continue; const a = el('a', 'root r' + t.row, wsp(t.root)); a.href = address(wsp(t.root)); a.dataset.root = t.root; a.title = t.words ? count(t.words) : 'جذر في المعاجم'; const y = foot(t, total - x), z = t.row ? 0 : Math.max(18, h * .13); a.style.cssText = `right:${x}px;top:${(y + (t.row ? 1 : z)).toFixed(0)}px;font-size:${(t.row ? [0, 19, 16][t.row] * lerp(.85, 1.12, clamp(k - .4)) : clamp(h * .13, 22, 48)).toFixed(1)}px`; $('ground').append(a); links.set(t.root, a); }
   for (const [r, a] of links) if (!want.has(r)) { a.remove(); links.delete(r); }
 }
+const noun = (n, one, few, many) => n % 100 > 10 ? many : n % 100 > 2 ? few : one;
 const count = n => n === 1 ? 'كلمة واحدة' : n === 2 ? 'كلمتان' : n < 11 ? `${ar(n)} كلمات` : `${ar(n)} كلمة`;
 let letter = ''; function where(p) {
   const x = p + W / 2, g = groves.findLast(g => g.x <= x) || groves[0]; if (!g) return; if (letter !== g.l) { letter = g.l; for (const b of $('letters').children) { const on = b.dataset.l === g.l; b.ariaCurrent = on ? 'true' : null; if (on) { const n = $('letters'); n.scrollTo?.({ left: b.offsetLeft - n.clientWidth / 2 + b.offsetWidth / 2, behavior: 'smooth' }); } } $('second').replaceChildren(); $('second').of = ''; }
@@ -81,7 +84,7 @@ function enter(root, a) {
 const hit = (x, y) => { const p = pos() + W - x; let best = null; for (const [t, X, h] of items(p - 200, p + 200)) { const f = foot(t, total - X), dx = Math.abs(X - p), up = f - y; if (up > -h * .45 * (t.row ? 0 : 1) - 26 && up < h * 1.02 && dx < h * (up > h * .3 ? .5 : .2) + 14 && (!best || h < best[1] * .7 || (h < best[1] * 1.4 && dx < best[2]))) best = [t, h, dx]; } return best?.[0]; };
 
 export async function open({ x, visit, keep: hold }) {
-  go = visit; keep = hold; const f = $('forest'); f.hidden = false; const g = $('grove'); g.classList.remove('near'); g.style.transformOrigin = ''; if (!info) build(); info ??= await get('data/forest/forest.json'); size(); let at = placeOf(x) ?? placeOf(last ?? saved()); if (at == null) {
+  go = visit; keep = hold; const f = $('forest'); f.hidden = false; const g = $('grove'); g.classList.remove('near'); g.style.transformOrigin = ''; if (!info) build(); info ??= await get('data/forest/forest.json'); size(); let at = await placed(x) ?? await placed(last ?? saved()); if (at == null) {
     // it opens on the root that gave the site its name
     const v = groves.find(v => v.l === 'ج'); load(v.x); await v.wait; const t = v.items?.find(t => t.root === 'جذر'); at = t ? v.x + wide(t.x) - W / 2 : v.x; } walk().scrollLeft = -at;
   paintSoon(); await new Promise(r => setTimeout(r)); return true;
@@ -91,8 +94,8 @@ export const rich = () => info?.rich || [];
 export const close = () => { const f = $('forest'); if (!f.hidden && info) note(); f.hidden = true; busy = false; };
 export const redraw = () => { made = ''; soil = field = null; for (const t of tiles.values()) t.remove(); tiles.clear(); size(true); paintSoon(); };
 function size(again) {
-  W = html.clientWidth; const bars = $('ways').offsetHeight || 104, h = clamp(innerHeight - bars, 420, 1500), z = clamp(Math.min(h / 840, W / 460), .6, W < 1200 ? 1.6 : 1.02), id = [W, h, z, night()].join(); if (id === made) return; made = id; const mid = total ? (pos() + W / 2) / k : 0; FH = Math.round(h); k = z; ground = Math.round(FH * (W < 700 ? .8 : .8)); groves = info.groves.map(([l, n, w], i) => { const old = groves[i]; return { l, n, w, i, x: 0, items: old?.items, wait: old?.wait }; }); let x = 0; for (const g of groves) { g.x = x; x += wide(g.w); } total = Math.round(x + 60 * k); $('grove').style.height = FH + 'px'; $('ground').style.width = total + 'px'; for (const t of tiles.values()) t.remove(); tiles.clear(); for (const a of links.values()) a.remove(); links.clear(); letter = '';
-  const sky = $('fsky'), was = [...sky.children], n = night(); land(sky, { W, H: Math.round(ground - VIEW * k + 46), ground: ground - VIEW * k, skyOnly: true, night: n, seed: '', cx: W / 2, bare: true, sun: { x: W * (W < 700 ? .14 : .1), y: W < 700 ? 118 : 150 * Math.min(1.2, k), r: (n ? 34 : 25) * clamp(k, .7, 1.2) } }); for (const c of was) c.remove(); if (again) walk().scrollLeft = -(mid * k - W / 2); $('count').textContent = `${ar(info.roots)} جذر من ${ar(14)} معجما`;
+  W = html.clientWidth; const bars = $('ways').offsetHeight || 104, h = clamp(innerHeight - bars, 420, 1500), small = W < 700, z = small ? clamp(Math.min(h / 730, W / 400), .6, 1.6) : clamp(Math.min(h / 840, W / 460), .6, W < 1200 ? 1.6 : 1.02), id = [W, h, z, night()].join(); if (id === made) return; made = id; const turned = total && small !== phone ? spot() : '', mid = total ? (pos() + W / 2) / k : 0; FH = Math.round(h); k = z; phone = small; ground = Math.round(FH * (small ? .82 : .8)); groves = info.groves.map(([l, n, w, w2 = w], i) => { const old = turned ? null : groves[i]; return { l, n, w: small ? w2 : w, other: small ? w : w2, i, x: 0, items: old?.items, wait: old?.wait }; }); let x = 0; for (const g of groves) { g.x = x; x += wide(g.w); } total = Math.round(x + 60 * k); $('grove').style.height = FH + 'px'; $('ground').style.width = total + 'px'; for (const t of tiles.values()) t.remove(); tiles.clear(); for (const a of links.values()) a.remove(); links.clear(); letter = '';
+  const sky = $('fsky'), was = [...sky.children], n = night(); land(sky, { W, H: Math.round(ground - VIEW * k + 46), ground: ground - VIEW * k, skyOnly: true, night: n, seed: '', cx: W / 2, bare: true, sun: { x: W * (W < 700 ? .14 : .1), y: W < 700 ? 118 : 150 * Math.min(1.2, k), r: (n ? 34 : 25) * clamp(k, .7, 1.2) } }); for (const c of was) c.remove(); if (again) { walk().scrollLeft = -(turned ? placeOf(turned) ?? 0 : mid * k - W / 2); if (turned) placed(turned).then(at => { if (at != null && made === id) { walk().scrollLeft = -at; paintSoon(); } }); } $('count').textContent = `${ar(info.roots)} ${noun(info.roots, 'جذر', 'جذور', 'جذرا')} من ${ar(info.books)} ${noun(info.books, 'معجم', 'معاجم', 'معجما')}`;
 }
 function build() {
   const w = walk(), L = $('letters'); for (const l of LETTERS) { const b = el('button', '', l === 'ء' ? 'أ' : l); b.type = 'button'; b.dataset.l = l; b.ariaLabel = 'حرف ' + (NAME[l] || l); b.onclick = () => glide(groves.find(g => g.l === l).x - 24); L.append(b); }

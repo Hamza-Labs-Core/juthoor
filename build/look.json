@@ -1,110 +1,112 @@
 {
 "shots": [
 {
-"name": "1-phone",
-"q": "ذ ر ح",
-"size": "phone",
+"name": "a-day-before",
+"q": "",
+"size": "droid",
 "theme": "light",
-"pause": 2500,
+"pause": 2600,
 "do": [
-"document.getElementById('q').value='ذَرِيحة';document.getElementById('f').requestSubmit()",
-"document.getElementById('home').click()",
-"document.getElementById('q').value='ذ ر ح';document.getElementById('f').requestSubmit()",
-"document.getElementById('q').value='ذِرِّيحة';document.getElementById('f').requestSubmit()",
-"document.getElementById('home').click()",
-"(()=>{const r=s=>document.querySelector(s).getBoundingClientRect(),t=r('#trail'),h=r('#fsay h1'),f=r('#f'),c=r('#count'),L=[...document.querySelectorAll('#ground a')].map(a=>a.getBoundingClientRect()).filter(a=>a.top<f.bottom&&a.bottom>0&&a.right>f.left&&a.left<f.right).length;return 'trail '+t.bottom+' title '+h.top+'-'+h.bottom+' count '+c.bottom+' search '+f.top+'-'+f.bottom+' labels under search '+L+' | '+document.querySelector('#trail ol').textContent})()"
-]
-},
-{
-"name": "2-night",
-"q": "ذ ر ح",
-"size": "phone",
-"theme": "dark",
-"pause": 2500,
-"do": [
-"document.getElementById('q').value='ذَرِيحة';document.getElementById('f').requestSubmit()",
-"document.getElementById('home').click()",
-"document.getElementById('q').value='ذ ر ح';document.getElementById('f').requestSubmit()",
-"document.getElementById('q').value='ذِرِّيحة';document.getElementById('f').requestSubmit()",
-"document.getElementById('home').click()",
-"(()=>{const r=s=>document.querySelector(s).getBoundingClientRect(),t=r('#trail'),h=r('#fsay h1'),f=r('#f'),c=r('#count'),L=[...document.querySelectorAll('#ground a')].map(a=>a.getBoundingClientRect()).filter(a=>a.top<f.bottom&&a.bottom>0&&a.right>f.left&&a.left<f.right).length;return 'trail '+t.bottom+' title '+h.top+'-'+h.bottom+' count '+c.bottom+' search '+f.top+'-'+f.bottom+' labels under search '+L+' | '+document.querySelector('#trail ol').textContent})()"
-]
-},
-{
-"name": "3-small",
-"q": "ذ ر ح",
-"size": "small",
-"theme": "light",
-"pause": 2500,
-"do": [
-"document.getElementById('q').value='ذَرِيحة';document.getElementById('f').requestSubmit()",
-"document.getElementById('home').click()",
-"document.getElementById('q').value='ذ ر ح';document.getElementById('f').requestSubmit()",
-"document.getElementById('q').value='ذِرِّيحة';document.getElementById('f').requestSubmit()",
-"document.getElementById('home').click()",
-"(()=>{const r=s=>document.querySelector(s).getBoundingClientRect(),t=r('#trail'),h=r('#fsay h1'),f=r('#f'),c=r('#count'),L=[...document.querySelectorAll('#ground a')].map(a=>a.getBoundingClientRect()).filter(a=>a.top<f.bottom&&a.bottom>0&&a.right>f.left&&a.left<f.right).length;return 'trail '+t.bottom+' title '+h.top+'-'+h.bottom+' count '+c.bottom+' search '+f.top+'-'+f.bottom+' labels under search '+L+' | '+document.querySelector('#trail ol').textContent})()"
-]
-},
-{
-"name": "4-tablet",
-"q": "ذ ر ح",
-"size": "tablet",
-"theme": "light",
-"pause": 2500,
-"do": [
-"document.getElementById('q').value='ذَرِيحة';document.getElementById('f').requestSubmit()",
-"document.getElementById('home').click()",
-"document.getElementById('q').value='ذ ر ح';document.getElementById('f').requestSubmit()",
-"document.getElementById('q').value='ذِرِّيحة';document.getElementById('f').requestSubmit()",
-"document.getElementById('home').click()",
-"(()=>{const r=s=>document.querySelector(s).getBoundingClientRect(),t=r('#trail'),h=r('#fsay h1'),f=r('#f'),c=r('#count'),L=[...document.querySelectorAll('#ground a')].map(a=>a.getBoundingClientRect()).filter(a=>a.top<f.bottom&&a.bottom>0&&a.right>f.left&&a.left<f.right).length;return 'trail '+t.bottom+' title '+h.top+'-'+h.bottom+' count '+c.bottom+' search '+f.top+'-'+f.bottom+' labels under search '+L+' | '+document.querySelector('#trail ol').textContent})()"
-]
-},
-{
-"name": "5-wide",
-"q": "ذ ر ح",
-"size": "wide",
-"theme": "light",
-"pause": 2500,
-"do": [
-"document.getElementById('q').value='ذَرِيحة';document.getElementById('f').requestSubmit()",
-"document.getElementById('home').click()",
-"document.getElementById('q').value='ذ ر ح';document.getElementById('f').requestSubmit()",
-"document.getElementById('q').value='ذِرِّيحة';document.getElementById('f').requestSubmit()",
-"document.getElementById('home').click()",
-"(()=>{const r=s=>document.querySelector(s).getBoundingClientRect(),t=r('#trail'),h=r('#fsay h1'),f=r('#f'),c=r('#count'),L=[...document.querySelectorAll('#ground a')].map(a=>a.getBoundingClientRect()).filter(a=>a.top<f.bottom&&a.bottom>0&&a.right>f.left&&a.left<f.right).length;return 'trail '+t.bottom+' title '+h.top+'-'+h.bottom+' count '+c.bottom+' search '+f.top+'-'+f.bottom+' labels under search '+L+' | '+document.querySelector('#trail ol').textContent})()"
-]
-},
-{
-"name": "6-wide-night",
-"q": "ذ ر ح",
-"size": "wide",
-"theme": "dark",
-"pause": 2500,
-"do": [
-"document.getElementById('q').value='ذَرِيحة';document.getElementById('f').requestSubmit()",
-"document.getElementById('home').click()",
-"document.getElementById('q').value='ذ ر ح';document.getElementById('f').requestSubmit()",
-"document.getElementById('q').value='ذِرِّيحة';document.getElementById('f').requestSubmit()",
-"document.getElementById('home').click()",
-"(()=>{const r=s=>document.querySelector(s).getBoundingClientRect(),t=r('#trail'),h=r('#fsay h1'),f=r('#f'),c=r('#count'),L=[...document.querySelectorAll('#ground a')].map(a=>a.getBoundingClientRect()).filter(a=>a.top<f.bottom&&a.bottom>0&&a.right>f.left&&a.left<f.right).length;return 'trail '+t.bottom+' title '+h.top+'-'+h.bottom+' count '+c.bottom+' search '+f.top+'-'+f.bottom+' labels under search '+L+' | '+document.querySelector('#trail ol').textContent})()"
-]
-},
-{
-"name": "0-before",
-"q": "ذ ر ح",
-"size": "phone",
-"theme": "light",
-"pause": 2500,
-"do": [
-"document.getElementById('q').value='ذَرِيحة';document.getElementById('f').requestSubmit()",
-"document.getElementById('home').click()",
-"document.getElementById('q').value='ذ ر ح';document.getElementById('f').requestSubmit()",
-"document.getElementById('q').value='ذِرِّيحة';document.getElementById('f').requestSubmit()",
-"document.getElementById('home').click()",
-"(()=>{const r=s=>document.querySelector(s).getBoundingClientRect(),t=r('#trail'),h=r('#fsay h1'),f=r('#f'),c=r('#count'),L=[...document.querySelectorAll('#ground a')].map(a=>a.getBoundingClientRect()).filter(a=>a.top<f.bottom&&a.bottom>0&&a.right>f.left&&a.left<f.right).length;return 'trail '+t.bottom+' title '+h.top+'-'+h.bottom+' count '+c.bottom+' search '+f.top+'-'+f.bottom+' labels under search '+L+' | '+document.querySelector('#trail ol').textContent})()"
+"[...document.querySelectorAll('#letters button')].find(b=>b.textContent==='ذ').click()",
+"[...document.querySelectorAll('#second button')].find(b=>b.textContent==='ذح').click()",
+"(()=>{const L=[...document.querySelectorAll('#ground a')].filter(a=>{const r=a.getBoundingClientRect();return r.right>0&&r.left<innerWidth});return L.length+' names, '+document.querySelector('#grove').offsetHeight+' high, '+document.getElementById('count').textContent})()"
 ],
 "live": 1
+},
+{
+"name": "a-day-after",
+"q": "",
+"size": "droid",
+"theme": "light",
+"pause": 2600,
+"do": [
+"[...document.querySelectorAll('#letters button')].find(b=>b.textContent==='ذ').click()",
+"[...document.querySelectorAll('#second button')].find(b=>b.textContent==='ذح').click()",
+"(()=>{const L=[...document.querySelectorAll('#ground a')].filter(a=>{const r=a.getBoundingClientRect();return r.right>0&&r.left<innerWidth});return L.length+' names, '+document.querySelector('#grove').offsetHeight+' high, '+document.getElementById('count').textContent})()"
+]
+},
+{
+"name": "a-night-before",
+"q": "",
+"size": "droid",
+"theme": "dark",
+"pause": 2600,
+"do": [
+"[...document.querySelectorAll('#letters button')].find(b=>b.textContent==='ذ').click()",
+"[...document.querySelectorAll('#second button')].find(b=>b.textContent==='ذح').click()",
+"(()=>{const L=[...document.querySelectorAll('#ground a')].filter(a=>{const r=a.getBoundingClientRect();return r.right>0&&r.left<innerWidth});return L.length+' names, '+document.querySelector('#grove').offsetHeight+' high, '+document.getElementById('count').textContent})()"
+],
+"live": 1
+},
+{
+"name": "a-night-after",
+"q": "",
+"size": "droid",
+"theme": "dark",
+"pause": 2600,
+"do": [
+"[...document.querySelectorAll('#letters button')].find(b=>b.textContent==='ذ').click()",
+"[...document.querySelectorAll('#second button')].find(b=>b.textContent==='ذح').click()",
+"(()=>{const L=[...document.querySelectorAll('#ground a')].filter(a=>{const r=a.getBoundingClientRect();return r.right>0&&r.left<innerWidth});return L.length+' names, '+document.querySelector('#grove').offsetHeight+' high, '+document.getElementById('count').textContent})()"
+]
+},
+{
+"name": "b-before",
+"q": "",
+"size": "droid",
+"theme": "light",
+"pause": 2600,
+"do": [
+"(()=>{const L=[...document.querySelectorAll('#ground a')].filter(a=>{const r=a.getBoundingClientRect();return r.right>0&&r.left<innerWidth});return L.length+' names, '+document.querySelector('#grove').offsetHeight+' high, '+document.getElementById('count').textContent})()"
+],
+"live": 1
+},
+{
+"name": "b-after",
+"q": "",
+"size": "droid",
+"theme": "light",
+"pause": 2600,
+"do": [
+"(()=>{const L=[...document.querySelectorAll('#ground a')].filter(a=>{const r=a.getBoundingClientRect();return r.right>0&&r.left<innerWidth});return L.length+' names, '+document.querySelector('#grove').offsetHeight+' high, '+document.getElementById('count').textContent})()"
+]
+},
+{
+"name": "c-small",
+"q": "",
+"size": "small",
+"theme": "light",
+"pause": 2600,
+"do": [
+"[...document.querySelectorAll('#letters button')].find(b=>b.textContent==='ذ').click()",
+"[...document.querySelectorAll('#second button')].find(b=>b.textContent==='ذح').click()",
+"(()=>{const L=[...document.querySelectorAll('#ground a')].filter(a=>{const r=a.getBoundingClientRect();return r.right>0&&r.left<innerWidth});return L.length+' names, '+document.querySelector('#grove').offsetHeight+' high, '+document.getElementById('count').textContent})()"
+]
+},
+{
+"name": "d-wide-before",
+"q": "",
+"size": "wide",
+"theme": "light",
+"pause": 2600,
+"do": [
+"[...document.querySelectorAll('#letters button')].find(b=>b.textContent==='ذ').click()",
+"[...document.querySelectorAll('#second button')].find(b=>b.textContent==='ذح').click()",
+"(()=>{const L=[...document.querySelectorAll('#ground a')].filter(a=>{const r=a.getBoundingClientRect();return r.right>0&&r.left<innerWidth});return L.length+' names, '+document.querySelector('#grove').offsetHeight+' high, '+document.getElementById('count').textContent})()"
+],
+"live": 1
+},
+{
+"name": "d-wide-after",
+"q": "",
+"size": "wide",
+"theme": "light",
+"pause": 2600,
+"do": [
+"[...document.querySelectorAll('#letters button')].find(b=>b.textContent==='ذ').click()",
+"[...document.querySelectorAll('#second button')].find(b=>b.textContent==='ذح').click()",
+"(()=>{const L=[...document.querySelectorAll('#ground a')].filter(a=>{const r=a.getBoundingClientRect();return r.right>0&&r.left<innerWidth});return L.length+' names, '+document.querySelector('#grove').offsetHeight+' high, '+document.getElementById('count').textContent})()"
+]
 }
 ]
 }
