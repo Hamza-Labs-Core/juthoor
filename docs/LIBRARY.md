@@ -30,6 +30,19 @@ Of two files `editions-N.tsv` that name one book, the one with the higher number
 
 To hide a book, put its number in `library.hidden_books` in `site.json`. To add books, send the next file with the command of [SEND.md](SEND.md) and name it in `site.json` and in `build/store/source.sha256`.
 
+# Egypt's spoken words of a century ago
+
+«معجم تيمور الكبير في الألفاظ العامية» (150964) is one of these books, and a dictionary of speech, not of the formal language. So `build/egypt.py`, which `build/library.py` calls, takes its words out of الكتب and puts them under اللهجات, in a part of their own, «عامية مصر قبل نحو قرن». Each entry stands there once. Its author died in 1348 AH: they are not counted with today's speech, not given to the word check, and the page says whose time they are of. Its first volume, on sounds and forms, stays among the books.
+
+Nothing of it is a typed list. At every build the rules read each entry as it is printed:
+
+- **Its meaning** is what it says before its first reference to another book or place. The rest opens with a tap.
+- **The word of the books** is taken where the entry names it in set words, and shown with them: صوابها, محرفة عن, أصلها, في اللغة, يرادفها, and معناها where the meaning is one word that the books have (هو الإبط). «لعل» and its like are kept. The page of that word leads back to the spoken one.
+- **Another tongue** is taken the same way (تركية، أصله فارسي نيم تن).
+- **The root** is that of the word which the entry calls right or the origin. Without one it is worked out from the letters, and the page says so. A word of another tongue has none, nor one whose letters do not hold the root («باشا» is not of بشش): it is found by itself.
+
+`y-NNN.json`: `{ root: [card, ...], "~letters": [card] }`. `i-NNN.json`, small, since every page asks it: `{ letters: [[key, place in its list, 0, or 1 where the card only names the word], ...] }`. The notes of its editor, حسين نصار, are not in the file, as with the other books here, and his edition is in the credits. `library.hidden_books` takes it all away. `tests/egypt.mjs` checks it.
+
 # The short meanings
 
 `build/gists.mjs` picks, for each word, the one to three lines that say in the fewest words what the books say of it. It goes by rules alone (`page/lib/gist.js`): what each book says first, how many books agree, whether the line gives the opposite of the word or only how it is built. It writes places and no text, `page/data/g/NNNN.json`, one file for each of `said/m-NNNN.json`: `{ root: { word: [[passage, from, to], ...] } }`. About 64,500 words have one. A word without one shows none.

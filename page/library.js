@@ -1,5 +1,5 @@
 // The other language books in the places of a word: more poetry, proverbs, grammar of a particle, words on one measure, and what these books say of the root. The files are made by build/library.py. Where they are not there, nothing of this shows.
-import { el, ar, bare, cite as cited, get } from './lib/dictionary.js'; import { matches, which } from './lib/which.js'; import { waznOf } from './lib/wazn.js'; import { toldAs } from './lib/small.js'; import { leveler, kinds, between, none } from './lib/level.js';
+import { el, ar, bare, cite as cited, get } from './lib/dictionary.js'; import { matches, which } from './lib/which.js'; import { waznOf } from './lib/wazn.js'; import { toldAs } from './lib/small.js'; import { leveler, kinds, between, none } from './lib/level.js'; import { letters } from './lib/standing.js';
 const DIR = 'data/lib/', flat = s => bare(s).replace(/[إأآٱ]/g, 'ا').replace(/ى/g, 'ي'), cut = h => flat(h).replace(/^[وفبلك]?ال/, '').replace(/^لل/, '');
 let man, X; export const use = x => { X = x; };
 const ready = () => man ??= get(DIR + 'man.json').then(m => { let last = ''; return { ...m, of: new Map(m.n.split('\n').map(l => { const [r, ...n] = l.split(' '), k = /^\d/.test(r) ? +r[0] : 0; last = k ? last.slice(0, k) + r.slice(1) : r; return [last, n.map(Number)]; })) }; }).catch(() => null);
@@ -7,9 +7,9 @@ const shard = async (k, r) => { const l = (await ready())[k]; let a = 0, b = l.l
 // the place in a book. Shamela numbers the pages of some books itself, and then it is no page that a reader finds in print
 const cite = async (b, o) => cited(o) + ((await ready()).books[b][2] === 0 ? ' بترقيم الشاملة' : '');
 const keys = m => m.small || !m.key ? [] : m.said?.keys || [m.key];
-// what there is for a word: { v: lines of poetry, p: proverbs, e: passages, g: chapters of grammar, w: passages on its measure, t: places in the books of today's authors }
+// what there is for a word: { v: lines of poetry, p: proverbs, e: passages, g: chapters of grammar, w: passages on its measure, t: places in the books of today's authors, y: words of Egypt's speech a century ago, own: 1 if the word itself is one of them }
 export async function has(m) {
-  const M = await ready(); if (!M) return {}; const n = [0, 0, 0, 0]; for (const k of keys(m)) (M.of.get(k) || []).forEach((x, i) => { n[i] += x; }); const a = m.a, out = { v: n[0], p: n[1], e: n[2], t: n[3] }; if (!a || a.asRoot) return out;
+  const M = await ready(); if (!M) return {}; const old = await speech(m).catch(() => []), y = { y: old.length, own: +old.some(x => x.at === 0) }; if (m.guess) return y; const n = [0, 0, 0, 0]; for (const k of keys(m)) (M.of.get(k) || []).slice(0, 4).forEach((x, i) => { n[i] += x; }); const a = m.a, out = { v: n[0], p: n[1], e: n[2], t: n[3], ...y }; if (!a || a.asRoot) return out;
   const [n_, alone, as] = M.g[bare(toldAs(a.lex || ''))] || [0, 0]; out.g = m.small || alone > 2 && !/\u064e$/.test(a.lex) && (!as || which(a.lex, as) > 0) ? n_ : 0; out.w = a.wazn && !m.guess && !m.small ? M.m[bare(a.wazn)] || 0 : 0; return out;
 }
 // the passages that tell of a measure. A print that gives it other harakat speaks of another one
@@ -72,6 +72,21 @@ async function modern(box) {
   if (!groups.length) return; if (!groups.some(g => g[2])) groups[0][2] = 3; box.append(el('h2', '', 'في كتب المعاصرين'), el('p', 'where', 'أين تجد الكلمة فيها، من غير نقل نصها')); const rest = [];
   for (const [title, rows, n] of groups) { const ul = el('ul', 'chapters'), h = el('h3', '', title); h.hidden = !n; for (const [i, o] of rows.entries()) { const li = el('li'), r = el('div', 'open'); r.append(el('b', '', short(await name(o.b))), el('span', '', rows === groups.at(-1)[1] && title.startsWith('في كلمات') ? [...o.w].slice(0, 3).join('، ') : people(M.books[o.b][1])), el('small', '', pages(o.at) + (M.books[o.b][2] === 0 ? ' بترقيم الشاملة' : ''))); li.append(r); ul.append(li); if (i >= n) { li.hidden = true; rest.push(li); } } box.append(h, ul); }
   if (rest.length) { const more = X.btn(count(rest.length, 'كتاب آخر', 'كتابان آخران', 'كتب أخرى', 'كتابا آخر'), 'rest', () => { [...rest, ...box.querySelectorAll('h3')].forEach(x => { x.hidden = false; }); more.remove(); }); box.append(more); }
+}
+// Egypt's spoken words of a century ago, out of Ahmad Taymur's dictionary (build/egypt.py): those of the word that is asked for, then those that the dictionary explains by it, then the rest of the root. Each { c: the card, at: 0, 1 or 2 }. They are of his time, so they are counted and shown apart from today's
+const speech = async m => { const M = await ready(); if (!M?.y?.length) return []; const out = new Map(), add = (c, at) => { const id = c && [c[0], c[1], c[2]].join(); if (c && !out.has(id)) out.set(id, { c, at }); };
+  if (!m.a?.asRoot) { const own = [...new Set([m.one, m.guess ? '' : m.a?.lex].filter(Boolean).map(w => letters(w)))], l = (await Promise.all(own.flatMap(w => [w, w.replace(/^ال(?=...)/, '')]).filter((w, i, all) => all.indexOf(w) === i).map(w => shard('i', w)))).flat(); for (const by of [0, 1]) for (const [k, i, at] of l) if (at === by) add((await shard('y', k))[i], at); }
+  for (const k of m.guess ? [] : keys(m)) if (M.of.get(k)?.[4]) for (const c of await shard('y', k)) add(c, 2); return [...out.values()]; };
+// how the dictionary ties a word to one of the books, in its own terms, and when it is not sure
+const TIE = { r: ['صوابها', 'لعل صوابها'], f: ['محرفة عن', 'لعلها محرفة عن'], o: ['أصلها', 'لعل أصلها'], k: ['في اللغة', 'لعلها في اللغة'], l: ['يرادفها', 'لعله يرادفها'], m: ['معناها', 'لعل معناها'] };
+export async function egypt() {
+  const l = await speech(X.model), M = await ready(), b = M.old, why = (...x) => { const p = el('p', 'why'); p.append(...x); return p; };
+  const card = async ({ c: [w, vol, page, , , ties, tongues, see, gone, say, rest] }) => { const li = el('li', 'say'), top = el('p', 'pairs'), foot = el('p', 'srcs'), tag = (t, ...x) => { const s = el('span', '', t); s.append(...x); foot.append(s); }; top.append(el('b', '', w)); li.append(top); rest = [...rest]; if (!say.length && rest.length && !see) say = [rest.shift()]; for (const t of say) li.append(el('p', 'sense', t));
+    const by = new Map(); for (const [how, t, opens, maybe] of ties) { const k = TIE[how][maybe]; (by.get(k) ?? by.set(k, []).get(k)).push(opens ? X.link(t, '') : t); } for (const [k, x] of by) tag(k + ' ', ...x.flatMap((y, i) => i ? ['، ', y] : [y]));
+    for (const [t, x, maybe] of tongues) tag(`${maybe ? 'لعلها من' : 'من'} ${t}${x ? ': ' + x : ''}`); if (see) tag('انظر ', X.link(see, '')); if (gone) tag(gone > 1 ? 'منها ما بطل في زمن المؤلف أو كاد' : 'منها ما بطل في زمن المؤلف');
+    const at = el('span'); at.append(el('small', '', await cite(b, { vol, page }))); foot.append(at); li.append(foot); if (rest.length) { const box = el('div', 'extra'), o = X.btn('بقية كلامه ومراجعه', 'jump', () => { box.hidden = !box.hidden; o.ariaExpanded = String(!box.hidden); }); o.ariaExpanded = 'false'; box.hidden = true; box.append(...rest.map(t => el('p', 'adds', t))); foot.append(o); li.append(box); } return li; };
+  const box = el('div'), own = l.filter(x => x.at < 2), far = l.filter(x => x.at > 1); if (own.length) box.append(some(own, card, 8)); if (far.length) box.append(some(far, card, own.length ? 4 : 8)); box.done = Promise.all([...box.children].map(x => x.done));
+  box.append(why('من «معجم تيمور الكبير في الألفاظ العامية» لأحمد تيمور، المتوفى سنة ١٣٤٨ هـ. هذا كلام أهل مصر في زمنه، وقد لا يقال اليوم.' + (l.some(x => x.c[3] && x.c[4] === 'l') ? ' والجذر مستنتج من حروف الكلمة ما لم يذكر هو أصلها.' : ''))); return box;
 }
 // the other books and their editions, for the credits at the end of the page
 export async function editions() { const l = await get(DIR + 'books.json').catch(() => []), ul = el('ul'); for (const [t, who, ed, pub, print, year, short] of l) ul.append(el('li', '', [t, who, ed && (/^\S+ه(?:\s|$)/.test(ed) ? ed : `تحقيق ${ed.replace(/^(?:ال)?تحقيق:?\s*/, '')}`), pub, print && !/^الطبعة/.test(print) ? `الطبعة ${print}` : print, year, short && 'وفي نصه الرقمي نقص'].filter(Boolean).join('، '))); return l.length ? ul : null; }
