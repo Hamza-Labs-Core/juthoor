@@ -39,10 +39,10 @@ export async function set(k) {
 }
 
 /* columns: each thing goes under the column that is shortest, and stays in it, so that a text that is opened moves only what stands under it */
-const LISTS = '#more :is(.finds,.chapters,.tongues)', col = new WeakMap(); let eyes = null;
+const IN = '.finds,.chapters,.tongues,.means', LISTS = `#more :is(${IN})`, col = new WeakMap(); let eyes = null;
 function list(L) {
   const kids = [...L.children].filter(n => !n.hidden), w = G.on === 'full' && eyes ? L.clientWidth : 0, n = Math.max(1, Math.min(5, Math.floor((w + GAP) / (MIN + GAP)))), was = col.get(L);
-  if (n < 2 || L.parentNode.closest('.finds,.chapters,.tongues')) { if (was) { col.delete(L); L.classList.remove('cols'); L.style.height = ''; for (const k of L.children) { k.style.cssText = ''; k.classList.remove('first'); eyes?.unobserve(k); } } return; }
+  if (n < 2 || L.parentNode.closest(IN)) { if (was) { col.delete(L); L.classList.remove('cols'); L.style.height = ''; for (const k of L.children) { k.style.cssText = ''; k.classList.remove('first'); eyes?.unobserve(k); } } return; }
   const c = was?.n === n && was.w === w ? was : { n, w, at: was?.n === n ? was.at : new Map() }, one = (w - GAP * (n - 1)) / n; col.set(L, c); L.classList.add('cols');
   for (const k of kids) { if (k.dataset.w !== String(w)) { k.dataset.w = w; k.style.width = one + 'px'; } eyes.observe(k); } const h = kids.map(k => k.offsetHeight), y = Array(n).fill(0);
   kids.forEach((k, i) => { let q = c.at.get(k); if (q == null) c.at.set(k, q = y.indexOf(Math.min(...y))); k.classList.toggle('first', !y[q]); k.style.insetInlineStart = q * (one + GAP) + 'px'; k.style.top = y[q] + 'px'; y[q] += h[i] + 8; }); L.style.height = Math.max(...y) + 'px';

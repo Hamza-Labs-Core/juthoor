@@ -147,6 +147,8 @@ jobs:
           node tests/policy.mjs
           node tests/versus.mjs
           node tests/versus.mjs 390
+          node tests/ground.mjs
+          node tests/ground.mjs 390
           TESTS
           # These measure how long something takes, so they do not share the machine with the rest
           all 2 <<'TIMED'

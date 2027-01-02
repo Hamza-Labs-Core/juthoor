@@ -8,8 +8,9 @@
 "theme": "light",
 "pause": 2600,
 "do": [
-"localStorage.removeItem('ground')",
-"document.documentElement.className"
+"location.hash",
+"document.documentElement.className",
+"localStorage.clear()"
 ]
 },
 {
@@ -19,10 +20,11 @@
 "theme": "light",
 "pause": 2600,
 "do": [
-"localStorage.removeItem('ground')",
+"location.hash",
 "document.querySelector('#grip [data-g=full]').click()",
 "[...document.querySelectorAll('#more button')].find(b=>b.textContent.startsWith('كل الجذر'))?.click()",
-"JSON.stringify({g:document.documentElement.className,y:scrollY,cols:[...document.querySelectorAll('.cols')].map(l=>l.children.length+':'+l.style.height),h:document.documentElement.scrollHeight})"
+"JSON.stringify({g:document.documentElement.className,y:scrollY,cols:[...document.querySelectorAll('.cols')].map(l=>l.children.length+':'+l.style.height),h:document.documentElement.scrollHeight})",
+"localStorage.clear()"
 ]
 },
 {
@@ -32,11 +34,12 @@
 "theme": "dark",
 "pause": 2600,
 "do": [
-"localStorage.removeItem('ground')",
+"location.hash",
 "document.querySelector('#grip [data-g=full]').click()",
 "[...document.querySelectorAll('#more button')].find(b=>b.textContent.startsWith('كل الجذر'))?.click()",
 "scrollTo(0,420)",
-"JSON.stringify({g:document.documentElement.className,y:scrollY,cols:[...document.querySelectorAll('.cols')].map(l=>l.children.length+':'+l.style.height),h:document.documentElement.scrollHeight})"
+"JSON.stringify({g:document.documentElement.className,y:scrollY,cols:[...document.querySelectorAll('.cols')].map(l=>l.children.length+':'+l.style.height),h:document.documentElement.scrollHeight})",
+"localStorage.clear()"
 ]
 },
 {
@@ -46,10 +49,11 @@
 "theme": "light",
 "pause": 2600,
 "do": [
-"localStorage.removeItem('ground')",
+"location.hash",
 "document.querySelector('#grip [data-g=half]').click()",
 "[...document.querySelectorAll('#more button')].find(b=>b.textContent.startsWith('كل الجذر'))?.click()",
-"JSON.stringify({g:document.documentElement.className,y:scrollY,cols:[...document.querySelectorAll('.cols')].map(l=>l.children.length+':'+l.style.height),h:document.documentElement.scrollHeight})"
+"JSON.stringify({g:document.documentElement.className,y:scrollY,cols:[...document.querySelectorAll('.cols')].map(l=>l.children.length+':'+l.style.height),h:document.documentElement.scrollHeight})",
+"localStorage.clear()"
 ]
 },
 {
@@ -59,11 +63,12 @@
 "theme": "dark",
 "pause": 2600,
 "do": [
-"localStorage.removeItem('ground')",
+"location.hash",
 "document.querySelector('#grip [data-g=half]').click()",
 "[...document.querySelectorAll('#more button')].find(b=>b.textContent.startsWith('كل الجذر'))?.click()",
 "scrollTo(0,500)",
-"JSON.stringify({g:document.documentElement.className,y:scrollY,cols:[...document.querySelectorAll('.cols')].map(l=>l.children.length+':'+l.style.height),h:document.documentElement.scrollHeight})"
+"JSON.stringify({g:document.documentElement.className,y:scrollY,cols:[...document.querySelectorAll('.cols')].map(l=>l.children.length+':'+l.style.height),h:document.documentElement.scrollHeight})",
+"localStorage.clear()"
 ]
 },
 {
@@ -73,9 +78,10 @@
 "theme": "dark",
 "pause": 2600,
 "do": [
-"localStorage.removeItem('ground')",
+"location.hash",
 "document.querySelector('#grip [data-g=full]').click()",
-"JSON.stringify({g:document.documentElement.className,y:scrollY,cols:[...document.querySelectorAll('.cols')].map(l=>l.children.length+':'+l.style.height),h:document.documentElement.scrollHeight})"
+"JSON.stringify({g:document.documentElement.className,y:scrollY,cols:[...document.querySelectorAll('.cols')].map(l=>l.children.length+':'+l.style.height),h:document.documentElement.scrollHeight})",
+"localStorage.clear()"
 ]
 },
 {
@@ -85,9 +91,10 @@
 "theme": "light",
 "pause": 2600,
 "do": [
-"localStorage.removeItem('ground')",
+"location.hash",
 "document.querySelector('#grip [data-g=half]').click()",
-"JSON.stringify({g:document.documentElement.className,y:scrollY,cols:[...document.querySelectorAll('.cols')].map(l=>l.children.length+':'+l.style.height),h:document.documentElement.scrollHeight})"
+"JSON.stringify({g:document.documentElement.className,y:scrollY,cols:[...document.querySelectorAll('.cols')].map(l=>l.children.length+':'+l.style.height),h:document.documentElement.scrollHeight})",
+"localStorage.clear()"
 ]
 },
 {
@@ -97,10 +104,11 @@
 "theme": "light",
 "pause": 2600,
 "do": [
-"localStorage.removeItem('ground')",
+"location.hash",
 "document.getElementById('tab-ex').click()",
 "document.querySelector('#grip [data-g=full]').click()",
-"JSON.stringify({g:document.documentElement.className,y:scrollY,cols:[...document.querySelectorAll('.cols')].map(l=>l.children.length+':'+l.style.height),h:document.documentElement.scrollHeight})"
+"JSON.stringify({g:document.documentElement.className,y:scrollY,cols:[...document.querySelectorAll('.cols')].map(l=>l.children.length+':'+l.style.height),h:document.documentElement.scrollHeight})",
+"localStorage.clear()"
 ]
 },
 {
@@ -110,12 +118,13 @@
 "theme": "light",
 "pause": 2600,
 "do": [
-"localStorage.removeItem('ground')",
+"location.hash",
 "document.getElementById('tab-books').click()",
 "document.querySelector('#grip [data-g=full]').click()",
 "document.querySelector('#b-lisan .head').click()",
 "JSON.stringify({g:document.documentElement.className,y:scrollY,cols:[...document.querySelectorAll('.cols')].map(l=>l.children.length+':'+l.style.height),h:document.documentElement.scrollHeight})",
-"CSS.supports('column-wrap','wrap')"
+"CSS.supports('column-wrap','wrap')",
+"localStorage.clear()"
 ]
 },
 {
@@ -125,10 +134,11 @@
 "theme": "dark",
 "pause": 2600,
 "do": [
-"localStorage.removeItem('ground')",
+"location.hash",
 "document.getElementById('tab-tr').click()",
 "document.querySelector('#grip [data-g=full]').click()",
-"JSON.stringify({g:document.documentElement.className,y:scrollY,cols:[...document.querySelectorAll('.cols')].map(l=>l.children.length+':'+l.style.height),h:document.documentElement.scrollHeight})"
+"JSON.stringify({g:document.documentElement.className,y:scrollY,cols:[...document.querySelectorAll('.cols')].map(l=>l.children.length+':'+l.style.height),h:document.documentElement.scrollHeight})",
+"localStorage.clear()"
 ]
 },
 {
@@ -138,8 +148,9 @@
 "theme": "light",
 "pause": 2600,
 "do": [
-"localStorage.removeItem('ground')",
-"JSON.stringify({g:document.documentElement.className,y:scrollY,cols:[...document.querySelectorAll('.cols')].map(l=>l.children.length+':'+l.style.height),h:document.documentElement.scrollHeight})"
+"location.hash",
+"JSON.stringify({g:document.documentElement.className,y:scrollY,cols:[...document.querySelectorAll('.cols')].map(l=>l.children.length+':'+l.style.height),h:document.documentElement.scrollHeight})",
+"localStorage.clear()"
 ]
 },
 {
@@ -149,10 +160,11 @@
 "theme": "light",
 "pause": 2600,
 "do": [
-"localStorage.removeItem('ground')",
+"location.hash",
 "document.querySelector('#grip [data-g=full]').click()",
 "scrollTo(0,300)",
-"JSON.stringify({g:document.documentElement.className,y:scrollY,cols:[...document.querySelectorAll('.cols')].map(l=>l.children.length+':'+l.style.height),h:document.documentElement.scrollHeight})"
+"JSON.stringify({g:document.documentElement.className,y:scrollY,cols:[...document.querySelectorAll('.cols')].map(l=>l.children.length+':'+l.style.height),h:document.documentElement.scrollHeight})",
+"localStorage.clear()"
 ]
 },
 {
@@ -162,8 +174,9 @@
 "theme": "light",
 "pause": 2600,
 "do": [
-"localStorage.removeItem('ground')",
-"JSON.stringify({g:document.documentElement.className,y:scrollY,cols:[...document.querySelectorAll('.cols')].map(l=>l.children.length+':'+l.style.height),h:document.documentElement.scrollHeight})"
+"location.hash",
+"JSON.stringify({g:document.documentElement.className,y:scrollY,cols:[...document.querySelectorAll('.cols')].map(l=>l.children.length+':'+l.style.height),h:document.documentElement.scrollHeight})",
+"localStorage.clear()"
 ]
 },
 {
@@ -173,9 +186,10 @@
 "theme": "light",
 "pause": 2600,
 "do": [
-"localStorage.removeItem('ground')",
+"location.hash",
 "document.querySelector('#grip [data-g=full]').click()",
-"JSON.stringify({g:document.documentElement.className,y:scrollY,cols:[...document.querySelectorAll('.cols')].map(l=>l.children.length+':'+l.style.height),h:document.documentElement.scrollHeight})"
+"JSON.stringify({g:document.documentElement.className,y:scrollY,cols:[...document.querySelectorAll('.cols')].map(l=>l.children.length+':'+l.style.height),h:document.documentElement.scrollHeight})",
+"localStorage.clear()"
 ]
 },
 {
@@ -185,10 +199,11 @@
 "theme": "dark",
 "pause": 2600,
 "do": [
-"localStorage.removeItem('ground')",
+"location.hash",
 "document.querySelector('#grip [data-g=full]').click()",
 "scrollTo(0,900)",
-"JSON.stringify({g:document.documentElement.className,y:scrollY,cols:[...document.querySelectorAll('.cols')].map(l=>l.children.length+':'+l.style.height),h:document.documentElement.scrollHeight})"
+"JSON.stringify({g:document.documentElement.className,y:scrollY,cols:[...document.querySelectorAll('.cols')].map(l=>l.children.length+':'+l.style.height),h:document.documentElement.scrollHeight})",
+"localStorage.clear()"
 ]
 },
 {
@@ -198,10 +213,11 @@
 "theme": "light",
 "pause": 2600,
 "do": [
-"localStorage.removeItem('ground')",
+"location.hash",
 "document.querySelector('#grip [data-g=full]').click()",
 "document.getElementById('tab-books').click()",
-"JSON.stringify({g:document.documentElement.className,y:scrollY,cols:[...document.querySelectorAll('.cols')].map(l=>l.children.length+':'+l.style.height),h:document.documentElement.scrollHeight})"
+"JSON.stringify({g:document.documentElement.className,y:scrollY,cols:[...document.querySelectorAll('.cols')].map(l=>l.children.length+':'+l.style.height),h:document.documentElement.scrollHeight})",
+"localStorage.clear()"
 ]
 },
 {
@@ -211,11 +227,76 @@
 "theme": "light",
 "pause": 2600,
 "do": [
-"localStorage.removeItem('ground')",
+"location.hash",
 "document.querySelector('#grip [data-g=full]').click()",
 "scrollTo(0,800)",
 "document.querySelector('#grip [data-g=full]').click()",
-"JSON.stringify({g:document.documentElement.className,y:scrollY,cols:[...document.querySelectorAll('.cols')].map(l=>l.children.length+':'+l.style.height),h:document.documentElement.scrollHeight})"
+"JSON.stringify({g:document.documentElement.className,y:scrollY,cols:[...document.querySelectorAll('.cols')].map(l=>l.children.length+':'+l.style.height),h:document.documentElement.scrollHeight})",
+"localStorage.clear()"
+]
+},
+{
+"name": "f1-big-ms",
+"q": "كريم",
+"size": "big",
+"theme": "light",
+"pause": 2600,
+"do": [
+"document.getElementById('tab-books').click()",
+"document.querySelector('#grip [data-g=full]').click()",
+"(document.getElementById('scripts')||document.querySelector('#strata .ms'))?.scrollIntoView({block:'start'})",
+"(document.getElementById('scripts')||document.querySelector('#strata .ms'))?.scrollIntoView({block:'start'})",
+"document.querySelector('#strata .ms .head')?.click()",
+"document.querySelectorAll('#strata .ms').length+' manuscripts'",
+"localStorage.clear()"
+]
+},
+{
+"name": "f2-big-sarf",
+"q": "كريم",
+"size": "big",
+"theme": "light",
+"pause": 2600,
+"do": [
+"document.getElementById('tab-sarf').click()",
+"document.querySelector('#grip [data-g=full]').click()",
+"localStorage.clear()"
+]
+},
+{
+"name": "f3-big-dia",
+"q": "كريم",
+"size": "big",
+"theme": "dark",
+"pause": 2600,
+"do": [
+"document.getElementById('tab-dia').click()",
+"document.querySelector('#grip [data-g=full]').click()",
+"localStorage.clear()"
+]
+},
+{
+"name": "f4-mid-books",
+"q": "كريم",
+"size": "mid",
+"theme": "dark",
+"pause": 2600,
+"do": [
+"document.getElementById('tab-books').click()",
+"document.querySelector('#grip [data-g=full]').click()",
+"document.querySelector('#b-lisan .head').click()",
+"localStorage.clear()"
+]
+},
+{
+"name": "f5-tablet",
+"q": "كريم",
+"size": "tablet",
+"theme": "light",
+"pause": 2600,
+"do": [
+"document.querySelector('#grip [data-g=full]').click()",
+"localStorage.clear()"
 ]
 }
 ]

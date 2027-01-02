@@ -31,7 +31,7 @@ const width = (font, t) => { C ??= pen(document.createElement('canvas')); C.font
 /* the word and its parts. The letters of a root stand alone: without the mark between them (200c) some browsers join them as in a word */
 // tips: how high and how low the letters of the word reach. The word is as large as given, in a room that holds all of its letters (title.js)
 let tips = { up: .8, down: .4 };
-function sit(size) { const { wide, small } = sized(), h = $('word'), r = seat(size, tips, wide ? 'wide' : small ? 'narrow' : 'middle'); h.style.fontSize = size.toFixed(1) + 'px'; h.style.lineHeight = r.line + 'px'; h.style.height = r.height + 'px'; return r.height; }
+function sit(size) { const { wide, small } = sized(), h = $('word'), r = seat(size, tips, wide || (Ground.G.on && !small) ? 'wide' : small ? 'narrow' : 'middle'); h.style.fontSize = size.toFixed(1) + 'px'; h.style.lineHeight = r.line + 'px'; h.style.height = r.height + 'px'; return r.height; }
 function spell(small, W, most) {
   const h = $('word'), L = parts.letters; h.replaceChildren(); h.classList.remove('inked'); h.classList.toggle('open', !!model.a?.asRoot);
   const bits = parts.map(p => { if (model.a?.asRoot) return p.t; let t = ''; for (let k = p.from; k < p.from + p.n; k++) { const l = L[k], a = L[k - 1], n = L[k + 1]; t += (a && !lone(a.t[0]) && l.t[0] !== 'ء' && k === p.from ? ZWJ : '') + l.t + (n && !lone(l.t[0]) && n.t[0] !== 'ء' && k === p.from + p.n - 1 ? ZWJ : ''); } return t; }), sum = bits.reduce((s, t) => s + width('100px Rakkas', t), 0) + (model.a?.asRoot ? 50 * (bits.length - 1) : 0), size = Math.min(W * (small ? .88 : .9) / sum * 100, most || (small ? 108 : 184)); tips = reach(model.a?.asRoot ? bits : [bits.join('')]); sit(size); wordW = sum * size / 100;
