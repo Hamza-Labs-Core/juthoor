@@ -8,6 +8,8 @@ const WORD = /[\u0621-\u064a\u0671\u067e\u0686\u0698\u06a4\u06a8\u06af]+/g, held
 const put = w => { if (w.length > 1) held.add(w); }, up = (m, w) => m.set(w, (m.get(w) || 0) + 1);
 for (const l of files('s', /^e-\d+\.json$/)) for (const e of l) for (const w of words(e[2] + '\n' + e[6].join('\n'))) { put(w); up(times, w); }
 const lists = new Map(); for (const x of files('w', /^\d+\.json$/)) for (const [k, l] of Object.entries(x)) if (!'!?+'.includes(k)) for (const r of l) if (parseInt(r[2], 16)) { words(r[0]).forEach(put); lists.set(r[0], (lists.get(r[0]) || 0) | parseInt(r[2], 16)); }
+// and a word that an academy gives in a list of its terms (build/academies.py)
+const given = new Set(); if (fs.existsSync(path.join(D, 'ac'))) for (const x of files('ac', /^\d+\.json$/)) for (const l of Object.values(x)) for (const r of l) words(r[0]).forEach(w => { if (w.length > 1) given.add(w); put(w); });
 // what a note blames: the word that it quotes right beside تصحيف, تحريف, خطأ or the like
 const L = '([\u0621-\u064a\u067e\u0686\u06a4\u06af]+)', BLAME = '(?:تصحيف|تحريف|خطأ|غلط|سهو|لحن|مصحفة?|محرفة?|سبق قلم)', COPY = '(?:الأصل|الأصول|المطبوع|المطبوعة|المطبوعة الاولى|المطبوعة الأولى|النسخ|جميع النسخ|اللسان|التهذيب|التاج|القاموس|الصحاح|المحكم|[(]?[طصسم][)]?(?: و[طصسم])*)';
 const BY = [`[«"“(]\\s*${L}\\s*[»"”)]\\s*[،,.:;]*\\s*(?:وهو |وهي |وهذا |ولعله |وكله |وأظنه |فهو )?${BLAME}`, `${COPY}\\s*:\\s*${L}\\s*[،,.]*\\s*(?:بال[^.،]{3,18})?[،]?\\s*(?:وهو |وهي |ولعله )?${BLAME}`].map(s => new RegExp(s, 'g')), noted = new Map();
@@ -16,7 +18,7 @@ for (const w of noted.keys()) if (noted.get(w) > (blamed.get(w) || 0)) put(w);  
 const wrong = new Map(), good = new Set(); for (const x of files('st', /^\d+\.json$/)) for (const [k, l] of Object.entries(x)) if (k !== '~') for (const [w, , said, has = [], too = []] of l) { const by = new Set([...said.filter(s => !s[8] && (s[0] === 'wrong' || s[0] === 'spelling')).map(s => s[1]), ...too]); if (has.length || [...Array(31).keys()].some(b => (lists.get(w) || 0) >> b & 1 && !by.has(b))) { good.add(bare(w)); put(bare(w)); }        // another book has it, as the page says too: page/lib/standing.js
   for (const [what, , , , , , other, , part] of said) { const b = bare(w); if (what === 'wrong' && !part && bare(other || '') !== b) up(wrong, b); else if (what !== 'spelling') good.add(b); } }
 // each of these books quotes the word to blame it: as often as that, it is no use of it
-for (const [w, n] of wrong) if (!good.has(w) && (times.get(w) || 0) <= n) { held.delete(w); up(blamed, w); }
+for (const [w, n] of wrong) if (!good.has(w) && !given.has(w) && (times.get(w) || 0) <= n) { held.delete(w); up(blamed, w); }
 const bad = [...blamed.keys()].filter(w => w.length > 1 && !held.has(w)), all = [...held].map(w => [w, 1]).concat(bad.map(w => [w, 16]));
 const cells = Math.ceil(all.length / 0.7), t = new Uint32Array(cells); for (const [w, v] of all) { const [a, f] = parts(w); let i = a % cells; while (t[i] && t[i] >>> 8 !== f) i = i + 1 === cells ? 0 : i + 1; if (!t[i] || (t[i] & 16 && v < 16)) t[i] = f << 8 | 32 | v; }
-fs.writeFileSync(path.join(D, 'held.bin'), Buffer.from(t.buffer)); console.log(`held.bin: ${held.size} spellings of the dictionaries, ${bad.length} that are only blamed, ${(t.byteLength / 1e6).toFixed(1)} MB`); if (process.env.SHOW) fs.writeFileSync(process.env.SHOW, bad.join('\n'));
+fs.writeFileSync(path.join(D, 'held.bin'), Buffer.from(t.buffer)); console.log(`held.bin: ${held.size} spellings of the dictionaries and the academies, ${bad.length} that are only blamed, ${(t.byteLength / 1e6).toFixed(1)} MB`); if (process.env.SHOW) fs.writeFileSync(process.env.SHOW, bad.join('\n'));
