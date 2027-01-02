@@ -11,6 +11,7 @@ rm -rf page/data/s page/data/said page/data/found page/data/forest page/data/che
 python3 build/mend.py "$from/text" "$tmp/mended"         # spaces that Shamela's copy of a book lost, and letters it added
 python3 build/run_on.py "$tmp/mended/text" "$tmp/own"         # entries that ran on into the next one go back to their own root
 [ -f "$from/added.jsonl" ] || export ADDED=0         # without the entries that were lost, a few words of the lists have no place
+python3 build/holes.py "$from/text" $([ -f "$from/added.jsonl" ] && echo "$from/added.jsonl")       # does a book jump over pages? It only names them
 python3 build/roots.py "$tmp/own/text" "$from/family" "$tmp/rooted" "$from/added.jsonl"         # every entry under the root that the books give it, and the entries that were lost
 python3 build/by_word.py "$tmp/rooted/text" "$from/by-word" "$from/relations/quran/text"         # the books that go by words and not by roots, each word under the root that the others give it
 python3 build/site_text.py "$tmp/rooted/text" "$tmp/text"            # the settings: hidden books, notes, contact
