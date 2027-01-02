@@ -67,15 +67,16 @@ export function together(A, B, rows) {
 // The beginning of what a passage says of one word: [from, to], whole sentences as far as there is room
 export function opening(t, at, room = 150) { const S = stops(t), from = at < 70 ? 0 : S.filter(e => e[0] <= at).at(-1)[0], l = S.filter(e => e[0] > Math.max(from, at) && e[0] - from <= room), to = l.filter(e => !e[1] && e[0] - from > 24).at(-1) || l.at(-1) || S.find(e => e[0] > Math.max(from, at)) || [t.length]; return [from, to[0]]; }
 // Two words that came without harakat can each be read in several ways: the reading that the books set beside the other is meant. قضم and خضم are قَضْم and خَضْم, for so they stand together in the books.
-// a, b: the readings, each as its word, '' for one that is not to be taken. rows: the passages of the roots. Answers the places of the two readings, and where the books do not say, the first of each
+// A word that a book prints bare settles nothing where it can be read in two ways: خوف is خَوْف and خُوف. Nor does a line of poetry, which holds both words without explaining either.
+// a, b: the readings, each as its word, '' for one that is not to be taken. rows: the passages of the roots. Answers the places of the two readings, and where the books do not say, the first of each; then whether the books said it
 export function meant(a, b, rows) {
-  const n = a.map(() => b.map(() => 0)), memo = new Map(), sure = (l, t, k) => { const id = k + t; if (!memo.has(id)) memo.set(id, l.flatMap((w, i) => (w && matches(w, t) === 2 ? [i] : []))); return memo.get(id); };
+  const n = a.map(() => b.map(() => 0)), memo = new Map(), sure = (l, t, k) => { const id = k + t; if (!memo.has(id)) { const fit = l.map(w => (w ? matches(w, t) : 0)), yes = fit.flatMap((f, i) => (f === 2 ? [i] : [])); memo.set(id, fit.some((f, i) => f && l[i] !== l[yes[0]] && !same(l[i], l[yes[0]])) ? [] : yes); } return memo.get(id); }, same = (v, w) => !!v && !!w && which(v, w) === 2;
   for (const r of rows) {
-    const x = new Map(), y = new Map(), put = (m, i, at) => (m.get(i) || m.set(i, []).get(i)).push(at); for (const m of r.t.matchAll(TOKEN)) { if (m[0].length < 3 || m[0].length > 24) continue; const at = [m.index, m.index + m[0].length]; for (const i of sure(a, m[0], 0)) put(x, i, at); for (const j of sure(b, m[0], 1)) put(y, j, at); }
+    const x = new Map(), y = new Map(), put = (m, i, at) => (m.get(i) || m.set(i, []).get(i)).push(at); for (const m of r.t.replace(/⟦[^⟧]*⟧/g, v => ' '.repeat(v.length)).matchAll(TOKEN)) { if (m[0].length < 3 || m[0].length > 24) continue; const at = [m.index, m.index + m[0].length]; for (const i of sure(a, m[0], 0)) put(x, i, at); for (const j of sure(b, m[0], 1)) put(y, j, at); }
     // only a passage that tells the two apart says which readings belong together: two words also meet by chance, in a long entry
     for (const [i, l] of x) for (const [j, k] of y) if (a[i] !== b[j]) { const h = heart(r.t, [...l.map(s => [...s, 1]), ...k.map(s => [...s, 2])].sort((p, q) => p[0] - q[0])); if (h?.tells > 1) n[i][j] += 1 / (1 + r.t.length / 900); }
   }
-  let best = [a, b].map(l => Math.max(0, l.findIndex(Boolean))); n.forEach((l, i) => l.forEach((v, j) => { if (v > n[best[0]][best[1]] * 1.5 + .2) best = [i, j]; })); return best;
+  let best = [a, b].map(l => Math.max(0, l.findIndex(Boolean))); n.forEach((l, i) => l.forEach((v, j) => { if (v > n[best[0]][best[1]] * 1.5 + .2) best = [i, j]; })); return [...best, n[best[0]][best[1]] > 0];
 }
 // The rows of a root that explain this very word. none: the books do not say which word they mean there
 export function own(word, verb, family, rows) { const as = sorter({ word, verb }, family), of = k => rows.filter(r => r.h && as(r.h, r.t).is === k), yes = of('yes'); return yes.length ? yes : of('open'); }
