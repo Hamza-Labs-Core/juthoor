@@ -51,6 +51,7 @@ node build/sitemap.mjs page                                # every root, and eve
 node build/recitation.mjs page                              # when each word of a verse is recited, if the recitation is on
 node build/voice_known.mjs page "$tmp/family" "$from/voice-words.txt"      # which words may be given the site's voice
 node build/voice_lands.mjs page "$from/voice-lands.txt"      # and which spoken words may be given their country's
+if [ -f "$from/english/sources.jsonl.xz" ]; then sh pipelines/english/run.sh "$from/english" "$tmp/english" page/data; fi          # the translations: English, each meaning with its source, and the other languages
 n=$(python3 build/store/pack.py --left page); echo "$n files in the site"; [ "$n" -lt 19900 ] || { echo 'Cloudflare takes 20,000 files at most on the free plan'; exit 1; }
 (cd page && find . -type f ! -path ./data/s/version.json | LC_ALL=C sort | xargs -d '\n' sha256sum) | sha256sum | sed 's/^\(.\{16\}\).*/{"v":"\1"}/' > page/data/s/version.json      # the name of this version, by all that is in it: a page that was open before asks for it (page/lib/dictionary.js)
 [ -z "${KEEP:-}" ] || cp "$tmp/word-roots.db" "$KEEP"                              # the list of words with its links, for the database (build/store/words.py)

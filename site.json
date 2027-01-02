@@ -19,6 +19,7 @@
       "library": {"file": "juthoor-books-without-poetry-1.tar.xz", "sha256": "4240d4bc6b69261a22dfd8c2499966d6b71f5a2c717b5b47cf0bf0ba385c191a"},
       "poetry": {"file": "juthoor-poetry-1.tar.xz", "sha256": "01940c0df66ba8e46977abf753b9f87a3ebfc31fa977a85f591c89ec43a333dc"},
       "credits": {"file": "juthoor-credits-1.tar.xz", "sha256": "1fb4b2755c97b51e97c8f9ca66b30c004be4f6d993bc46d6027275a7572a0b40"},
+      "english": {"file": "juthoor-english-2.tar.xz", "sha256": "2ef7b4ac6004b674ea8857c9ed6a5a7008f6b14126929a13c21999dd91c2782f"},
       "modern": {"file": "juthoor-modern-1.tar.xz", "sha256": "bf73ca9e7c91ae2bb1445892a760868d24fe084aeb4ac5ab4ec3d846e4e22f43"},
       "more": {"file": "juthoor-books-494-1.tar.xz", "sha256": "55a38d13b6861910d3cba049955d0e7dd6598cdc328ff3e5898ee9bdc6f9909b"}},
     "spellings": {"store": "words/21cb6bfb54217465.bin", "sha256": "21cb6bfb54217465e2e66e6fd6c5db431c183499d28ea303f05b1f82a4badc9c"}}

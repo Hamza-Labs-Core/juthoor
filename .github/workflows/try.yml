@@ -88,6 +88,7 @@ jobs:
           node tests/api.mjs
           node tests/sarf.mjs
           node tests/data.mjs
+          node tests/translate.mjs
           python3 tests/mended.py page/data
           python3 tests/delta.py
           node tests/reports.mjs
