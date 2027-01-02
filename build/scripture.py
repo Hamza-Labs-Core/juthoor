@@ -14,6 +14,8 @@ GOD, HIS = re.compile(r'(?:قال|قول|يقول) اللا?ه (?:تعالى|ع�
 # the place in the Quran that an editor puts after a verse: «[يوسف/ ٩١]»
 PLACE = re.compile(r'\[[^\]]*[٠-٩\d][^\]]*\]?'); CITED = re.compile(r'\[\s*[\u0621-\u064a ]+\s*[:/]\s*[٠-٩\d]|[\u0621-\u064a] [٠-٩\d]{1,3}/ ?[٠-٩\d]{1,3}')
 COMMENT, TALK = re.compile(r'^[\s\[(«"]*[وف]?(?:أما |اما )?[ك]?(?:قوله|قول الله|قال الله)(?=[\s:«])'), re.compile(r'(?:^|\s)(?:إلخ|الخ|آخره|البيت|الآية|أي|اي|يريد|يعني|يقول|يقال)(?![\u0621-\u064a])')
+# what the books say of a reading of a verse, with the sura in brackets or a reader named: «وقول ابن عامر: واتبعتهم ذرياتهم ... ألحقنا بهم ذرياتهم أنه جمع الموضعين»
+SURA, READ = re.compile(r'\[\s*[\u0621-\u064a ]+\s*[:/]\s*[٠-٩\d]'), re.compile(r'(?:^|\s)[وفبلك]{0,2}(?:قراءة|قراءته|قراءتهم|القراءة|القراءتين|قرأ|قرأها|قرئ|قرؤوا|قرءوا|الآية|التنزيل)(?![\u0621-\u064a])')
 KEY = 5
 class Quran:
     def __init__(self, folder=None, suras=None):
@@ -84,7 +86,12 @@ class Quran:
         if GOD.search(b) and k > 2 or HIS.search(b) or COMMENT.match(b) and TALK.search(b): return 'comment'
         # «وقوله: ...» begins a comment, on a verse or on a line of poetry. What has two halves and nothing of a comment in it is a line all the same
         if COMMENT.match(b) and not (two and len(l) < 15 and min(len(words(x)) for x in halves[:2]) > 2 and k < 4): return 'comment'
-        if k > 4 and (len(l) > 20 or '﴿' in t or BEFORE.search(b)) or k > 2 and CITED.search(b) or k > 3 and 'قال تعالى' in b: return 'comment'
+        if k > 4 and (len(l) > 20 or '﴿' in t or BEFORE.search(b)) or k > 2 and CITED.search(b) and (SURA.search(b) or 2 * n > size) or k > 3 and 'قال تعالى' in b: return 'comment'
+        # no half of a line of poetry has nine words. What is longer is the book's own speech, and with words of a verse in it, or a word of its readings, it speaks of the verse
+        long = max(len(words(x)) for x in halves) > 8; read = READ.search(b)
+        if SURA.search(b) or '﴿' in t and k > 1 and long or read and k > 1 and long or k > 2 and 'الآية' in b.split(): return 'comment'
+        said = re.search('﴿([^﴾]{6,})', t); said = said and self.own(said[1]); said = said and (lambda r: r[1] > 2 and r[0] >= .7 * sum(map(len, said)))(self.longest(said))      # the words that the book itself puts between ﴿ and ﴾
+        if k > 2 and (long and n > 9 or said): return 'unclear'
         return 'unclear' if near >= .7 or k > 3 and size > 11 and n >= .75 * size else 'line'
 def note(what, kind, text, *place):
     "what the rule moved, for the count, and what it can't tell, for a look: LOOK is a file of this build, one line of json for each"

@@ -203,7 +203,7 @@ dialog{border:0;padding:0;margin:0;width:100vw;max-width:none;height:100dvh;max-
 /* down in the ground the bar over the page is of the same earth */
 .deep:not(.wide) #top{background:#2a1b12f7;--air:#f8ead2;--soft:#d9c4a3;--root:#ffc56e;--line:#ffffff3d;box-shadow:0 1px 0 #ffffff1f}[data-theme=dark].deep:not(.wide) #top{background:#120b07f7}
 /* the first page asks for a word, large, in the middle of the sky */
-.at-home:not(.down) #f{position:absolute;z-index:3;top:calc(66px + clamp(44px,6.4vw,84px)*1.25 + 40px);left:50%;transform:translateX(-50%);width:min(600px,calc(100vw - 36px));max-width:none;height:62px;padding:0 20px 0 8px;border:2px solid #8a5a1e66;border-radius:31px;background:#fff8e6f2;box-shadow:0 10px 30px #0b1d2a40;--air:#29180a;--soft:#6b5233;--root:#8a3d00}.at-home:not(.down) #q{font-size:24px;color:#29180a}.at-home:not(.down) #f button{height:46px;padding:0 20px;border-radius:23px;background:#8a3d00;color:#fff6e0}
+.at-home:not(.down) #f{position:absolute;z-index:3;top:calc(66px + var(--path) + clamp(44px,6.4vw,84px)*1.25 + 40px);left:50%;transform:translateX(-50%);width:min(600px,calc(100vw - 36px));max-width:none;height:62px;padding:0 20px 0 8px;border:2px solid #8a5a1e66;border-radius:31px;background:#fff8e6f2;box-shadow:0 10px 30px #0b1d2a40;--air:#29180a;--soft:#6b5233;--root:#8a3d00}.at-home:not(.down) #q{font-size:24px;color:#29180a}.at-home:not(.down) #f button{height:46px;padding:0 20px;border-radius:23px;background:#8a3d00;color:#fff6e0}
 [data-theme=dark].at-home:not(.down) #f{background:#1b2440f2;border-color:#ffd78f55;--air:#eaeefc;--soft:#b9c4e2}[data-theme=dark].at-home:not(.down) #q{color:#fff}[data-theme=dark].at-home:not(.down) #f button{background:#ffc15e;color:#2a1504}
 .at-home #fsay p:not(#count){display:none}.at-home #count{margin-top:2px!important}
 
@@ -217,7 +217,9 @@ dialog{border:0;padding:0;margin:0;width:100vw;max-width:none;height:100dvh;max-
 .others{position:relative;background:#1c110a;color:#f6e9d2;padding:26px 20px 120px}.others h2{font:400 32px/1.5 Rakkas,serif;margin:0}.wide .others{padding:28px 34px 60px 21%}.others h2:not(:first-child){margin-top:34px}.others h3{font:400 23px/1.6 Rakkas,serif;margin:16px 0 0}.others .where{font:400 14.5px/1.8 "Readex Pro",sans-serif;margin:0;opacity:.85}.others .open{min-height:0}.others button.open{min-height:54px}
 
 /* the title and the search stand together, high in the sky, so that the trees keep the rest of it */
-.at-home #fsay{top:62px}.at-home #fsay h1{font-size:clamp(44px,6.4vw,84px)}.at-home:not(.down) #f{height:58px}
+/* and under the words that the reader went through, when those stand over them: --path is the height of #trail */
+html{--path:0px}.trodden{--path:38px}@media(min-width:900px){.trodden{--path:40px}}
+.at-home #fsay{top:calc(62px + var(--path))}.at-home #fsay h1{font-size:clamp(44px,6.4vw,84px)}.at-home:not(.down) #f{height:58px}
 @media(max-width:899px){.deep:not(.at-home) #q{color:#f8ead2}#up:not([hidden]){align-items:center}}
 /* for a reader with a keyboard: seen only when it is reached */
 #down{position:absolute;z-index:9;inset-inline-start:12px;top:70px;background:#2a1a0e;color:#ffe9c4;border-radius:22px;padding:0 18px;clip-path:inset(50%);pointer-events:none}#down:focus-visible{clip-path:none;outline:3px solid #ffc56e;outline-offset:2px}.at-home #down{display:none}
