@@ -50,7 +50,9 @@ function sign(c, v, x, y, P) { const h = 150 * k, w = 116 * k, dark = night(); c
 
 let raf = 0; const paintSoon = () => { raf ||= requestAnimationFrame(step); };
 // the place of the reader: the letter, and how far into its trees the middle of the window is, so that it holds in a window of another size. It is kept in the reader's own browser, so home comes back to it after a refresh too, and when a word was opened from its address
-const PLACE = 'forest', spot = () => { const x = pos() + W / 2, g = groves.findLast(g => g.x <= x) || groves[0]; const by = t => g.x + wide(t.x) > x ? 1e9 : x - g.x - wide(t.x), r = g.items?.reduce((a, t) => by(t) < by(a) ? t : a).root; return [g.l, Math.round((x - g.x) / k), ...(phone || r ? [+phone, r] : [])].join(' ').trim(); };
+// the tree of a grove that was passed last on the way to x
+const passed = (g, x) => { let best = null; for (const t of g.items || []) if (g.x + wide(t.x) <= x && (!best || t.x > best.x)) best = t; return best; };
+const PLACE = 'forest', spot = () => { const x = pos() + W / 2, g = groves.findLast(g => g.x <= x) || groves[0]; const r = passed(g, x)?.root; return [g.l, Math.round((x - g.x) / k), ...(phone || r ? [+phone, r] : [])].join(' ').trim(); };
 const placeOf = s => { const [l, u, on, r] = String(s ?? '').split(' '), g = groves.find(g => g.l === l), same = +(on || 0) === +phone, t = !same && g?.items?.find(t => t.root === r), x = t ? t.x + 3 : same ? +u : +u * g?.w / (g?.other || 1); return g && u && +u >= 0 ? clamp(g.x + wide(Math.min(x, g.w)) - W / 2, 0, Math.max(0, total - W)) : null; };
 // a phone's forest and a wide one are not as long as each other, so there the place is the root that stood in the middle
 const placed = async s => { const at = placeOf(s); if (at == null || +(s.split(' ')[2] || 0) === +phone) return at; const g = groves.find(g => g.l === s[0]); load(g.x); await g.wait; return placeOf(s); };
@@ -71,8 +73,8 @@ const noun = (n, one, few, many) => n % 100 > 10 ? many : n % 100 > 2 ? few : on
 const count = n => n === 1 ? 'كلمة واحدة' : n === 2 ? 'كلمتان' : n < 11 ? `${ar(n)} كلمات` : `${ar(n)} كلمة`;
 let letter = ''; function where(p) {
   const x = p + W / 2, g = groves.findLast(g => g.x <= x) || groves[0]; if (!g) return; if (letter !== g.l) { letter = g.l; for (const b of $('letters').children) { const on = b.dataset.l === g.l; b.ariaCurrent = on ? 'true' : null; if (on) { const n = $('letters'); n.scrollTo?.({ left: b.offsetLeft - n.clientWidth / 2 + b.offsetWidth / 2, behavior: 'smooth' }); } } $('second').replaceChildren(); $('second').of = ''; }
-  if (g.items && $('second').of !== g.l) { const s = $('second'), had = new Set(); s.of = g.l; s.replaceChildren(); for (const t of [...g.items].sort((a, b) => a.n0 - b.n0)) { const c = t.root[1]; if (!c || had.has(c)) continue; had.add(c); const b = el('button', '', `${g.l}${c}`.replace(/^ء/, 'أ')); b.type = 'button'; b.dataset.c = c; b.onclick = () => glide(g.x + wide(g.items.find(q => q.root[1] === c).x) - W / 2); s.append(b); } }
-  if (g.items) { let c = ''; for (const t of g.items) if (g.x + wide(t.x) <= x) c = t.root[1]; for (const b of $('second').children) { const on = b.dataset.c === c; if ((b.ariaCurrent === 'true') !== on) { b.ariaCurrent = on ? 'true' : null; if (on) { const n = $('second'); n.scrollTo?.({ left: b.offsetLeft - n.clientWidth / 2 + b.offsetWidth / 2 }); } } } }
+  if (g.items && $('second').of !== g.l) { const s = $('second'), had = new Set(); s.of = g.l; s.replaceChildren(); for (const t of [...g.items].sort((a, b) => a.n0 - b.n0)) { const c = t.root[1]; if (!c || had.has(c)) continue; had.add(c); const b = el('button', '', `${g.l}${c}`.replace(/^ء/, 'أ')); b.type = 'button'; b.dataset.c = c; b.onclick = () => glide(g.x + wide(g.items.find(q => q.root[1] === c).x) - W / 2 + 2); s.append(b); } }
+  if (g.items) { const c = passed(g, x)?.root[1] || ''; for (const b of $('second').children) { const on = b.dataset.c === c; if ((b.ariaCurrent === 'true') !== on) { b.ariaCurrent = on ? 'true' : null; if (on) { const n = $('second'); n.scrollTo?.({ left: b.offsetLeft - n.clientWidth / 2 + b.offsetWidth / 2 }); } } } }
 }
 const glide = (x, now) => { const w = walk(), to = clamp(x, 0, Math.max(0, total - W)), far = Math.abs(to - pos()) > W * 3; w.scrollTo({ left: -to, behavior: still() || now || far ? 'auto' : 'smooth' }); paintSoon(); };
 
