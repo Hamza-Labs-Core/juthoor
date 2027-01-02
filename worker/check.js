@@ -10,7 +10,7 @@ export async function setup(morph, asset, top, first, spoken) {
   spokenOf = spoken;
   checker = new Checker(morph, asset); checker.first = first; checker.judge = table; checker.top = new Map(top.split('\n').map(l => { const i = l.indexOf('\t'); return [l.slice(0, i), +l.slice(i + 1) / 100]; })); await checker.init(); return checker;
 }
-const SAY = { books: 'found in the dictionaries', held: 'stands in the text of the dictionaries', form: 'a correct form of a known word', spoken: 'a spoken word', name: 'a name', borrowed: 'a modern or borrowed word', printed: 'in use in many books', letter: 'a letter', spelling: 'a known word, spelled loosely', unknown: 'not found', noted: "called a mistake in an editor's note or a book of errors, and found nowhere else" };
+const SAY = { books: 'found in the dictionaries', held: 'stands in the text of the dictionaries', form: 'a correct form of a known word', listed: 'given by academies of the Arabic language in their lists of terms', spoken: 'a spoken word', name: 'a name', borrowed: 'a modern or borrowed word', printed: 'in use in many books', letter: 'a letter', spelling: 'a known word, spelled loosely', unknown: 'not found', noted: "called a mistake in an editor's note or a book of errors, and found nowhere else" };
 export async function checkWords(env, q) { ENV = env;
   const words = String(q || '').trim().split(/\s+/).filter(w => /[\u0621-\u064a]/.test(w)); if (!words.length) throw new BadRequest('Give Arabic words in q, such as q=أصتاذ.');
   if (words.length > MAX_WORDS) throw new BadRequest(`At most ${MAX_WORDS} words a call.`);
