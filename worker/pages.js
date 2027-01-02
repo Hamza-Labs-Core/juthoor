@@ -3,7 +3,7 @@
 import { rootKey, dediac } from '../page/morph.js';
 import { clean, entriesOf, keysOf, MAX_LENGTH } from '../page/lookup.js';
 import { look } from '../page/lib/placed.js'; import { madeOf, standing, borrowed, fusha, fushaSays, letters, sources } from '../page/lib/standing.js';
-import { articleOf, says, toldAs } from '../page/lib/small.js';
+import { articleOf, says, toldAs } from '../page/lib/small.js'; import { termsOf, termsLead, termsName } from '../page/lib/terms.js';
 import { matches, which } from '../page/lib/which.js';
 import { pathOf, wordAt, titleOf, slug, tribeAt } from '../page/lib/names.js'; import { tribes } from './tribes.js';
 import man from '../page/data/said/manifest.json' with { type: 'json' };
@@ -38,10 +38,12 @@ export const aboutOf = (env, w) => /^\S( \S)+$/.test(w) ? ofRoot(env, w) : ofWor
 const topOf = x => { const l = x?.rows || [], t = l.filter(r => !(r[5] >= 0)); return t.length ? t : l; };       // the meanings that stand under another are not told apart, unless there are no others
 const firstOf = x => x?.made && !x.listed ? '' : (r => r ? tidy(r[1]) : '')(topOf(x)[0]);
 const made = a => !!madeOf(a) && !a.more.use;      // made by rule, or found in other books: no dictionary has it, not even in what it says of others
+// A list of terms of an academy is a book too: the word, and the list that gives it (page/lib/terms.js)
+const givenBy = async (env, a, w) => { const T = await termsOf(a, w, async f => (await asset(env, f)).json()).catch(() => null); return T?.how === 'word' ? `${w}: ${termsLead(T)}${termsName(T.lists[0])}.` : ''; };
 export const offered = x => !!x?.listed && !!(firstOf(x) || x.told);
 // What sources say of a word that no book here explains: what it is, who has it, and its fusha word. كمبيوتر: كلمة حديثة. الفصيح: حاسوب. A source with a foreign name is left to the page itself, which names them all
 async function toldOf(env, a, w) {
-  const get = async f => (await asset(env, f)).json(), S = await standing(a, get), F = borrowed(a, S) || letters(a.listed || a.lex || '') !== letters(w) ? await fusha(w, a, get, false) : null; if (madeOf(a) && !S?.says.length) return a.more.use ? `${w}: ${madeOf(a).says}` : ''; if (!S?.short) { const t = a.segs?.find(s => s.k === 'stem')?.ar; return t ? `${w}: ${t}.` : ''; } const names = await sources(get), by = [...new Set([...S.src, ...S.says.flatMap(s => s.by)])].map(k => typeof k === 'number' ? books[k]?.title : names[k]?.title).filter(t => /^[^A-Za-z]+$/.test(t || ''));
+  const get = async f => (await asset(env, f)).json(), S = await standing(a, get), F = borrowed(a, S) || letters(a.listed || a.lex || '') !== letters(w) ? await fusha(w, a, get, false) : null; if (madeOf(a) && !S?.says.length || !S?.short) { const given = await givenBy(env, a, w); if (given) return given; } if (madeOf(a) && !S?.says.length) return a.more.use ? `${w}: ${madeOf(a).says}` : ''; if (!S?.short) { const t = a.segs?.find(s => s.k === 'stem')?.ar; return t ? `${w}: ${t}.` : ''; } const names = await sources(get), by = [...new Set([...S.src, ...S.says.flatMap(s => s.by)])].map(k => typeof k === 'number' ? books[k]?.title : names[k]?.title).filter(t => /^[^A-Za-z]+$/.test(t || ''));
   const says = F && !F.none ? fushaSays(F).map(([lead, l]) => lead + l.map(x => x.t).join('، ')) : [], right = [...new Set(S.says.filter(s => s.other && /^(wrong|spelling|people|weak)$/.test(s.is)).map(s => s.other))]; return [`${w}: ${/^\S+ة$/.test(S.short) ? 'كلمة ' : ''}${S.short}`, ...(right.length ? [`${S.is === 'differ' ? 'ومنهم من يرى الصواب' : 'والصواب'}: ${right.join('، ')}`] : []), ...says].join('. ') + '.' + (by.length ? ` المصدر: ${by.slice(0, 4).join('، ')}.` : '');
 }
 async function ofRoot(env, w) {
@@ -62,7 +64,8 @@ async function ofWord(env, w) {
   }
   const keys = keysOf(a).filter(k => roots.has(k)), [lists, trees] = await Promise.all([Promise.all(keys.map(k => meanings(env, k))), Promise.all(keys.map(k => family(env, k)))]), words = trees[keys.indexOf(key)], all = lists.flat(), me = plain(a.lex), said = t => Math.max(matches(a.lex, t), which(a.diac || a.lex, t)), at = r => plain(r[0]) === me ? said(r[0].trim().split(' ')[0]) : 0;      // the harakat inside a word make it another word: رَبّ is not رُبّ
   const mine = [2, 1].flatMap(n => all.filter(r => at(r) === n)), near = all.filter(r => !mine.includes(r) && plain(r[0]) !== me && r[1].split(/[^\u0621-\u0652\u0670\u0671]+/).some(x => plain(x) === me && said(x)));
-  return { of: w, self, key, both: keys.length > 1 ? keys.map(k => wsp(slug(k))).join('، ') : '', a, rows: [...mine, ...near, ...(mine.length + near.length ? [] : all)], kin: !(mine.length + near.length), words, more: keys.map((k, i) => [k, trees[i]]).filter(([k]) => k !== key), made: madeOf(a), listed: (trees.flat().some(x => dediac(x) === lex) || list.some(x => x.x === 'book' && own(x))) && !made(a) };      // a word that no dictionary has, made by rule or found in other books, is not offered to search engines. One that the dictionaries use in what they say of others is
+  const sure_ = !made(a) && (trees.flat().some(x => dediac(x) === lex) || list.some(x => x.x === 'book' && own(x))), told = sure_ ? '' : await givenBy(env, a, w);
+  return { of: w, self, key, both: keys.length > 1 ? keys.map(k => wsp(slug(k))).join('، ') : '', a, rows: [...mine, ...near, ...(mine.length + near.length ? [] : all)], kin: !(mine.length + near.length), words, more: keys.map((k, i) => [k, trees[i]]).filter(([k]) => k !== key), made: madeOf(a), told, listed: sure_ || !!told };      // a word that no dictionary has, made by rule or found in other books, is not offered to search engines. One that the dictionaries use in what they say of others is
 }
 function fill(html, w, x) {
   const top = topOf(x), title = titleOf(w), root = x?.key ? wsp(slug(x.key)) : '', hex = b => [...b].map(c => books[parseInt(c, 16)]?.title).filter(Boolean);

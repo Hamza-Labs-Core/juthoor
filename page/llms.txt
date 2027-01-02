@@ -16,7 +16,7 @@ Server address: https://juthoor.hamzalabs.dev/mcp (Streamable HTTP, no sign-in)
 - `GET https://juthoor.hamzalabs.dev/api/check?q=أصتاذ`
 - `GET https://juthoor.hamzalabs.dev/api/books`
 
-The page of a word or a root, for a person: `https://juthoor.hamzalabs.dev/كلمة/كتاب` and `https://juthoor.hamzalabs.dev/جذر/كتب`. The first meanings are in its HTML. Every root is in /sitemap.xml, and every word that a dictionary here has, whether or not it has an English meaning. A word that is only made by rule, or found in other books alone, has its page too and is not in that list. A form (كتبهم) has a page that names its word.
+The page of a word or a root, for a person: `https://juthoor.hamzalabs.dev/كلمة/كتاب` and `https://juthoor.hamzalabs.dev/جذر/كتب`. The first meanings are in its HTML. Every root is in /sitemap.xml, and every word that a dictionary here or an academy's list of terms has, whether or not it has an English meaning. A word that is only made by rule, or found in other books alone, has its page too and is not in that list. A form (كتبهم) has a page that names its word.
 
 Parameters of /api/lookup:
 
